@@ -50,6 +50,73 @@ Describe "Dynamic Argument Completers & TTL Cache" {
             $val = [SnipeitCache]::Store["ConcurrentKey"].Value
             $val.id | Should -Be 42
         }
+
+        It "Evicts the oldest inserted entries first in deterministic FIFO order when MaxCapacity is exceeded" {
+            $savedCapacity = [SnipeitCache]::MaxCapacity
+            try {
+                [SnipeitCache]::MaxCapacity = 3
+                [SnipeitCache]::GetOrAdd("FirstKey", 300, { "v1" }) | Should -Be "v1"
+                [SnipeitCache]::GetOrAdd("SecondKey", 300, { "v2" }) | Should -Be "v2"
+                [SnipeitCache]::GetOrAdd("ThirdKey", 300, { "v3" }) | Should -Be "v3"
+                [SnipeitCache]::GetOrAdd("FourthKey", 300, { "v4" }) | Should -Be "v4"
+
+                [SnipeitCache]::Store.Count | Should -Be 3
+                [SnipeitCache]::Store.ContainsKey("FirstKey") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("SecondKey") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("ThirdKey") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("FourthKey") | Should -BeTrue
+
+                [SnipeitCache]::GetOrAdd("FifthKey", 300, { "v5" }) | Should -Be "v5"
+                [SnipeitCache]::Store.Count | Should -Be 3
+                [SnipeitCache]::Store.ContainsKey("SecondKey") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("ThirdKey") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("FourthKey") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("FifthKey") | Should -BeTrue
+            } finally {
+                [SnipeitCache]::MaxCapacity = $savedCapacity
+            }
+        }
+
+        It "Prunes expired entries before evicting live FIFO entries and tracks case-insensitive refreshes" {
+            $savedCapacity = [SnipeitCache]::MaxCapacity
+            try {
+                [SnipeitCache]::MaxCapacity = 2
+                [SnipeitCache]::GetOrAdd("LiveFirst", 300, { "live1" }) | Should -Be "live1"
+                [SnipeitCache]::GetOrAdd("ExpiredSecond", -5, { "stale" }) | Should -Be "stale"
+                [SnipeitCache]::GetOrAdd("LiveThird", 300, { "live3" }) | Should -Be "live3"
+
+                [SnipeitCache]::Store.Count | Should -Be 2
+                [SnipeitCache]::Store.ContainsKey("LiveFirst") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("ExpiredSecond") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("LiveThird") | Should -BeTrue
+
+                [SnipeitCache]::Store["LiveFirst"].ExpiresAt = [DateTime]::UtcNow.AddSeconds(-5)
+                [SnipeitCache]::GetOrAdd("livefirst", 300, { "refreshed" }) | Should -Be "refreshed"
+                [SnipeitCache]::Store.Count | Should -Be 2
+                [SnipeitCache]::GetOrAdd("LiveFourth", 300, { "live4" }) | Should -Be "live4"
+                [SnipeitCache]::Store.ContainsKey("LiveThird") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("livefirst") | Should -BeTrue
+                [SnipeitCache]::Store.ContainsKey("LiveFourth") | Should -BeTrue
+            } finally {
+                [SnipeitCache]::MaxCapacity = $savedCapacity
+            }
+        }
+
+        It "Clears existing entries and bypasses caching when MaxCapacity is nonpositive" {
+            $savedCapacity = [SnipeitCache]::MaxCapacity
+            try {
+                [SnipeitCache]::GetOrAdd("SeedKey", 300, { "seed" }) | Should -Be "seed"
+                [SnipeitCache]::Store.ContainsKey("SeedKey") | Should -BeTrue
+
+                [SnipeitCache]::MaxCapacity = 0
+                [SnipeitCache]::GetOrAdd("UncachedKey", 300, { "fresh" }) | Should -Be "fresh"
+                [SnipeitCache]::Store.Count | Should -Be 0
+                [SnipeitCache]::Store.ContainsKey("SeedKey") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("UncachedKey") | Should -BeFalse
+            } finally {
+                [SnipeitCache]::MaxCapacity = $savedCapacity
+            }
+        }
     }
 
     Context "IArgumentCompleter Implementations" {

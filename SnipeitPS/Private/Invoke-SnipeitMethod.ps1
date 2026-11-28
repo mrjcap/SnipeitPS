@@ -132,10 +132,6 @@ function Invoke-SnipeitMethod {
         }
 
         $effectiveBody = if ($null -ne $Body) { $Body.Clone() } else { $null }
-        if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('name') -and
-            ([uri]$apiUri).AbsolutePath -match '/api/v1/maintenances(?:/[0-9]+)?$') {
-            $effectiveBody.Remove('title')
-        }
 
         if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('image')) {
             try {

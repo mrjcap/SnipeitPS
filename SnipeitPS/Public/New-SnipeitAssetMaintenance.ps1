@@ -200,6 +200,7 @@ function New-SnipeitAssetMaintenance {
             if ($PSBoundParameters.ContainsKey('url')) { $Values['url'] = $url }
 
             $Values['name'] = $title
+            [void]$Values.Remove('title')
             $Values.Remove('asset_maintenance_type')
             $Values.Remove('preserveResponse')
             $Values.Remove('Confirm')

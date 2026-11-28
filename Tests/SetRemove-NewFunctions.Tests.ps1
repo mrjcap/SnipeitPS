@@ -106,12 +106,13 @@ Describe "Set-SnipeitAssetMaintenance" {
         }
     }
 
-    It "Body contains title when provided" {
+    It "Maps title to name and omits title from body when provided" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitAssetMaintenance -id 2 -title "Disk Replacement" -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                 $Api -eq "/api/v1/maintenances/2" -and
-                $Body.title -eq "Disk Replacement"
+                $Body.name -eq "Disk Replacement" -and
+                -not $Body.ContainsKey('title')
             }
         }
     }
