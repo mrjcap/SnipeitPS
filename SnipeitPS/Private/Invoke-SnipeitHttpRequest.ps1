@@ -12,7 +12,6 @@ function Invoke-SnipeitHttpRequest {
 
     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
 
-    # Helper to read session properties whether dictionary or object
     $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
     $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['apiKey'] } else { $activeSession.ApiKey }
 
@@ -39,7 +38,6 @@ function Invoke-SnipeitHttpRequest {
     $reqUri = [string]$Request['Uri']
     $reqMethod = if ($Request.ContainsKey('Method') -and $Request['Method']) { [string]$Request['Method'] } else { 'GET' }
 
-    # Headers isolation
     $_headers = @{
         'Authorization' = "Bearer $Token"
         'Content-Type'  = 'application/json; charset=utf-8'
@@ -65,7 +63,6 @@ function Invoke-SnipeitHttpRequest {
         $splatParameters['TimeoutSec'] = [int]$Request['TimeoutSec']
     }
 
-    # Form or Body handling
     if ($Request.ContainsKey('Form') -and $null -ne $Request['Form']) {
         $splatParameters['Form'] = $Request['Form']
         $_headers.Remove('Content-Type')
@@ -80,7 +77,6 @@ function Invoke-SnipeitHttpRequest {
         }
     }
 
-    # Request throttling
     $tLimit = if ($activeSession -is [System.Collections.IDictionary]) { [int]$activeSession['throttleLimit'] } else { [int]$activeSession.ThrottleLimit }
     $tPeriod = if ($activeSession -is [System.Collections.IDictionary]) { [int]$activeSession['throttlePeriod'] } else { [int]$activeSession.ThrottlePeriod }
     $tMode = if ($activeSession -is [System.Collections.IDictionary]) { [string]$activeSession['throttleMode'] } else { [string]$activeSession.ThrottleMode }
@@ -159,7 +155,6 @@ function Invoke-SnipeitHttpRequest {
         }
     }
 
-    # Debug logging with sensitive field redaction
     if ($DebugPreference -ne 'SilentlyContinue') {
         $debugSplat = $splatParameters.Clone()
         if ($debugSplat.ContainsKey('Headers') -and $debugSplat['Headers'].ContainsKey('Authorization')) {
@@ -223,7 +218,6 @@ function Invoke-SnipeitHttpRequest {
             }
         }
 
-        # Sanitize reverse-proxy HTML errors
         if ($responseBody -match '(?si)<html.*?>.*?<title>(.*?)</title>') {
             $htmlTitle = $matches[1].Trim()
             $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
@@ -260,7 +254,6 @@ function Invoke-SnipeitHttpRequest {
             $jsonObj | Add-Member -NotePropertyName StatusCode -NotePropertyValue $statusCode -Force
         }
 
-        # The dispatcher formats API envelopes and retains nonterminating HTTP errors.
         if ($LegacyErrors) {
             if ($responseBody -and -not $responseParsed) {
                 Write-Error "${codeDisplay}error from Snipe-IT API: $responseBody"
@@ -278,7 +271,6 @@ function Invoke-SnipeitHttpRequest {
             $errorId = 'SnipeitApiError'
         }
 
-        # Redact any sensitive fields from the payload in TargetObject
         $targetPayload = if ($LegacyErrors) {
             $reqUri
         } elseif ($null -ne $jsonObj -and ($jsonObj.status -eq 'import-errors' -or $jsonObj.status -eq 'error')) {

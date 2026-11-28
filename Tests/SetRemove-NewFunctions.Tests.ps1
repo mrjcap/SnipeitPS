@@ -2,10 +2,6 @@
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# SET FUNCTIONS
-# ============================================================
-
 Describe "Set-SnipeitGroup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -150,10 +146,6 @@ Describe "Set-SnipeitAssetMaintenance" {
         }
     }
 }
-
-# ============================================================
-# REMOVE FUNCTIONS
-# ============================================================
 
 Describe "Remove-SnipeitStatus" {
     BeforeAll {

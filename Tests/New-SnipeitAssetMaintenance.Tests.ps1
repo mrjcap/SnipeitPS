@@ -56,7 +56,6 @@ Describe 'New-SnipeitAssetMaintenance' {
                 $call.Body.cost | Should -Be 120.50
                 $call.Body.notes | Should -Be 'Replaced failing CPU fan'
                 $call.Body.responsible_party_id | Should -Be 12
-                # Snapshot exclusion on create: checked_out_to fields must NOT be present
                 $call.Body.ContainsKey('checked_out_to_id') | Should -BeFalse
                 $call.Body.ContainsKey('checked_out_to_type') | Should -BeFalse
             }
@@ -119,7 +118,6 @@ Describe 'New-SnipeitAssetMaintenance' {
             It 'Preserves partial success without fabricating failures for omitted rows' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Body)
-                    # Server created only 1 out of 3 requested assets due to permissions on the other 2
                     return [pscustomobject]@{
                         total = 1
                         rows  = @(

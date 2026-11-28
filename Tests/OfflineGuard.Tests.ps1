@@ -4,7 +4,6 @@ BeforeDiscovery {
 
 Describe 'Offline Process Guards and Seams' {
     BeforeAll {
-        # Ensure offline guards are installed for the test suite
         foreach ($cmdletName in @('Invoke-RestMethod', 'Invoke-WebRequest')) {
             $cmd = Get-Command -Name "Microsoft.PowerShell.Utility\$cmdletName" -CommandType Cmdlet -ErrorAction SilentlyContinue
             if ($null -ne $cmd) {

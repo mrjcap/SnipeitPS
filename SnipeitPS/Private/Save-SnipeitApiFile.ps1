@@ -47,7 +47,6 @@ function Save-SnipeitApiFile {
         $Token = [string]$sessApiKey
     }
 
-    # Resolve destination path
     $resolvedOutFile = if ([System.IO.Path]::IsPathRooted($OutFile)) {
         $OutFile
     } else {
@@ -85,12 +84,10 @@ function Save-SnipeitApiFile {
     try {
         $response = Invoke-WebRequest @splat
 
-        # Validate that temporary file was created
         if (-not (Test-Path -LiteralPath $tempFile -PathType Leaf)) {
             throw [System.IO.FileNotFoundException]::new("Downloaded temporary file was not created.", $tempFile)
         }
 
-        # Check for API status=error envelope
         $fi = [System.IO.FileInfo]::new($tempFile)
         $isErrorEnvelope = $false
         $errMsg = $null

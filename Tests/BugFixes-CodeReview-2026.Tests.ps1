@@ -2,14 +2,9 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Fix 1: API key redacted from Write-Debug output
-# ============================================================
-
 Describe "Invoke-SnipeitMethod debug output" {
     It "Does not contain Authorization header value in debug parameters" {
         InModuleScope 'SnipeitPS' {
-            # The Write-Debug line in Invoke-SnipeitMethod should use [REDACTED]
             $funcBody = (Get-Command Invoke-SnipeitMethod).ScriptBlock.ToString()
             $funcBody | Should -Match '\[REDACTED\]'
             $funcBody | Should -Not -Match 'Write-Debug.*\$splatParameters \| Out-String'
@@ -27,10 +22,6 @@ Describe "Connect-SnipeitPS debug output" {
     }
 }
 
-# ============================================================
-# Fix 2: ConfirmImpact = "High" on all Remove-* functions
-# ============================================================
-
 Describe "Remove-* functions ConfirmImpact" {
     BeforeAll {
         $removeCommands = Get-Command -Module SnipeitPS -Name 'Remove-Snipeit*'
@@ -47,10 +38,6 @@ Describe "Remove-* functions ConfirmImpact" {
         $removeCommands.Count | Should -BeGreaterOrEqual 20
     }
 }
-
-# ============================================================
-# Fix 3: Get-SnipeitFieldsetField uses POST with Body per Snipe-IT API
-# ============================================================
 
 Describe "Get-SnipeitFieldsetField HTTP method" {
     BeforeAll {
@@ -78,20 +65,12 @@ Describe "Get-SnipeitFieldsetField HTTP method" {
     }
 }
 
-# ============================================================
-# Fix 4: Get-SnipeitAsset -requestable is [switch], not [bool]
-# ============================================================
-
 Describe "Get-SnipeitAsset requestable parameter" {
     It "Parameter -requestable is a switch, not bool" {
         $param = (Get-Command Get-SnipeitAsset).Parameters['requestable']
         $param.ParameterType.Name | Should -Be 'SwitchParameter'
     }
 }
-
-# ============================================================
-# Fix 5: Get-SnipeitUser -id is [int], not [string]
-# ============================================================
 
 Describe "Get-SnipeitUser parameter types" {
     It "Parameter -id is Int32" {

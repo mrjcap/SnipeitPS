@@ -1,7 +1,6 @@
 function Test-SnipeitPSConnection {
     [CmdletBinding()]
     param()
-    #test API connection
     $Parameters = @{
         Api           = "$script:SnipeitApiPrefix/statuslabels"
         Method        = 'Get'

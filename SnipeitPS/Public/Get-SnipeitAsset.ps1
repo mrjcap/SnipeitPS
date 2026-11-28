@@ -328,7 +328,6 @@ $SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Para
             if ($null -ne $SearchParameter[$field]) { $SearchParameter[$field] = [int][bool]$SearchParameter[$field] }
         }
 
-        # Add in custom fields.
         if ($customfields.Count -gt 0) {
             foreach ($pair in $customfields.GetEnumerator()) {
                 if (-Not $SearchParameter.ContainsKey($pair.Name)) {
@@ -366,7 +365,6 @@ $SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Para
             }
         }
 
-        # Remove 'all' switch from query parameters before passing to dispatcher
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }

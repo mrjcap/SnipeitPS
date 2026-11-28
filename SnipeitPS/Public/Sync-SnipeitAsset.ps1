@@ -95,7 +95,6 @@ function Sync-SnipeitAsset {
 
         $sessionArgs = if ($PSBoundParameters.ContainsKey('Session')) { @{ Session = $Session } } else { @{} }
 
-        # Check if asset exists by tag
         $existing = Get-SnipeitAsset -asset_tag $asset_tag @sessionArgs -ErrorAction Stop
 
         if ($Ensure -eq 'Absent') {
@@ -109,9 +108,7 @@ function Sync-SnipeitAsset {
             return
         }
 
-        # Ensure: Present
         if ($null -eq $existing -or -not $existing.id) {
-            # Asset does not exist -> Create
             $createArgs = @{
                 asset_tag = $asset_tag
             }
@@ -128,7 +125,6 @@ function Sync-SnipeitAsset {
                 New-SnipeitAsset @createArgs @sessionArgs
             }
         } else {
-            # Asset exists -> Check for property drift
             $driftDetected = $false
             $updatePayload = @{
                 id = $existing.id

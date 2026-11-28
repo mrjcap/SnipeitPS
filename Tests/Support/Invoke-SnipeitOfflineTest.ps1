@@ -26,7 +26,6 @@ exit `$LASTEXITCODE
 }
 $ConfirmPreference = 'None'
 
-# Clean PSModulePath for PS5 child process
 if ($PSVersionTable.PSVersion.Major -le 5) {
     if ($env:PSModulePath) {
         $cleanEntries = @($env:PSModulePath -split ';' | Where-Object {
@@ -36,7 +35,6 @@ if ($PSVersionTable.PSVersion.Major -le 5) {
     }
 }
 
-# Install process-local guard proxies with real command parameter metadata
 function Install-SnipeitOfflineGuard {
     [CmdletBinding()]
     param()
@@ -65,10 +63,8 @@ $paramBlock
 
 Install-SnipeitOfflineGuard
 
-# Import Pester 5.8
 Import-Module Pester -RequiredVersion 5.8.0 -Force
 
-# Resolve test paths (default to root Tests/*.Tests.ps1 excluding Integration)
 $rootDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $Path -or $Path.Count -eq 0) {
     $testFiles = Get-ChildItem -Path $rootDir -Filter '*.Tests.ps1' -File |
@@ -84,7 +80,6 @@ if ($resolvedPaths.Count -eq 0) {
     exit 1
 }
 
-# Configure Pester 5.8
 $config = New-PesterConfiguration
 $config.Run.Path = $resolvedPaths
 $config.Filter.ExcludeTag = @('Integration')
@@ -99,7 +94,6 @@ if ($ResultFile) {
 
 $result = Invoke-Pester -Configuration $config
 
-# Assertions: nonzero total count, zero failed containers, zero failed tests, zero skipped tests
 $totalCount = if ($result.PSObject.Properties['TotalCount']) { $result.TotalCount } else { 0 }
 $failedCount = if ($result.PSObject.Properties['FailedCount']) { $result.FailedCount } else { 0 }
 $skippedCount = if ($result.PSObject.Properties['SkippedCount']) { $result.SkippedCount } else { 0 }

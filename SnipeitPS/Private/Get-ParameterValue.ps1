@@ -1,27 +1,17 @@
 function Get-ParameterValue {
-    #.Synopsis
-    #  Get the actual values of parameters which have manually set (non-null) default values or values passed in the call
-    #.Description
-    #  Unlike $PSBoundParameters, the hashtable returned from Get-ParameterValue includes non-empty default parameter values.
-    #  NOTE: Default values that are the same as the implied values are ignored (e.g.: empty strings, zero numbers, nulls).
-    #.Example
-    #  function Test-Parameters {
-    #      [CmdletBinding()]
-    #      param(
-    #          $Name = $Env:UserName,
-    #          $Age
-    #      )
-    #      $Parameters = . Get-ParameterValue
-    #
-    #      # This WILL ALWAYS have a value...
-    #      Write-Host $Parameters["Name"]
-    #
-    #      # But this will NOT always have a value...
-    #      Write-Host $PSBoundParameters["Name"]
-    #  }
+    <#
+    .SYNOPSIS
+    Get the actual values of parameters which have manually set (non-null) default values or values passed in the call.
+
+    .DESCRIPTION
+    Unlike $PSBoundParameters, the hashtable returned from Get-ParameterValue includes non-empty default parameter values.
+    Default values that are the same as the implied values are ignored (empty strings, zero numbers, nulls).
+
+    .EXAMPLE
+    $Parameters = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+    #>
     [CmdletBinding()]
     param(
-        # Pass $MyInvocation.MyCommand.Parameters to function, PowerShell 7 seems to only populate variables with dot sourcing
         [parameter(mandatory = $true)]
         $Parameters
         ,
@@ -53,20 +43,17 @@ function Get-ParameterValue {
     foreach ($parameter in $Parameters.GetEnumerator()) {
         $key = $parameter.Key
         if (-not $excludeLookup.Contains($key)) {
-            #Fill in default parameters values from scope 0 (local scope of dot-sourced caller)
             if ($null -ne ($value = Get-Variable -Name $key -Scope 0 -ValueOnly -ErrorAction Ignore )) {
                 if ($value -ne ($null -as $parameter.Value.ParameterType)) {
                     $ParameterValues[$key] = $value
                 }
             }
-            #Fill in all given parameters even empty
             if ($BoundParameters.ContainsKey($key)) {
                 $ParameterValues[$key] = $BoundParameters[$key]
             }
         }
     }
 
-    #Convert switch parameters to booleans so it converts nicely to json
     foreach ( $key in @($ParameterValues.Keys)) {
       if ($ParameterValues[$key] -is [System.Management.Automation.SwitchParameter]){
         $ParameterValues[$key] = $ParameterValues[$key].IsPresent

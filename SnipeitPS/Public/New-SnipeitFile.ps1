@@ -56,7 +56,6 @@ function New-SnipeitFile {
     }
 
     process {
-        # Fail fast if file paths do not exist before making HTTP requests
         $resolvedFiles = [System.Collections.Generic.List[string]]::new()
         foreach ($item in $File) {
             $path = if ($item -is [System.IO.FileInfo]) { $item.FullName } else { [string]$item }

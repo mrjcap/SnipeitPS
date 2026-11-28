@@ -58,7 +58,6 @@ Describe 'Depreciation CRUD Commands' {
                 $script:capturedCalls[0].GetParameters.limit | Should -Be 50
                 $script:capturedCalls[0].Paginate | Should -BeTrue
 
-                # Preserves human-formatted string months and counts without integer coercion
                 $res[0].months | Should -Be '36 months'
                 $res[0].assets_count | Should -Be 10
                 $res[1].depreciation_min | Should -Be '10%'
@@ -165,7 +164,6 @@ Describe 'Depreciation CRUD Commands' {
                 $script:capturedCalls[0].Method | Should -Be 'PUT'
                 $script:capturedCalls[0].Body.name | Should -Be 'Laptops 48M'
                 $script:capturedCalls[0].Body.months | Should -Be 48
-                # Never sends read-only fields
                 $script:capturedCalls[0].Body.ContainsKey('depreciation_min') | Should -BeFalse
                 $script:capturedCalls[0].Body.ContainsKey('depreciation_type') | Should -BeFalse
             }

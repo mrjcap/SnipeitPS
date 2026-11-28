@@ -30,7 +30,6 @@ class SnipeitCache {
             foreach ($k in $keysToRemove) {
                 [SnipeitCache]::Store.Remove($k)
             }
-            # If still over capacity, enforce FIFO eviction
             if ([SnipeitCache]::Store.Count -ge [SnipeitCache]::MaxCapacity) {
                 $excess = [SnipeitCache]::Store.Count - [SnipeitCache]::MaxCapacity + 10
                 $evictKeys = [System.Collections.Generic.List[string]]::new()
@@ -58,7 +57,6 @@ class SnipeitCache {
             }
 
             $val = & $factory
-            # PS5 cannot marshal AutomationNull from an object-returning class method.
             if ($null -eq $val) {
                 return $null
             }

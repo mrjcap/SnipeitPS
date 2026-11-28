@@ -2,11 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Fix 1: return bug — Set-*Owner functions must process ALL IDs
-# Previously `return $result` inside foreach exited after first ID
-# ============================================================
-
 Describe "Set-SnipeitAccessoryOwner processes multiple IDs" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -115,10 +110,6 @@ Describe "Set-SnipeitConsumableOwner processes multiple IDs" {
     }
 }
 
-# ============================================================
-# Fix 2: ValueFromPipelineByPropertyName on Set-* -id params
-# ============================================================
-
 Describe "Set-SnipeitCategory accepts pipeline input" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -170,10 +161,6 @@ Describe "Set-SnipeitLicenseSeat accepts pipeline input" {
     }
 }
 
-# ============================================================
-# Fix 3: ConvertTo-GetParameter cross-platform URL encoding
-# ============================================================
-
 Describe "ConvertTo-GetParameter error handling" {
     It "Uses System.Net.WebUtility for cross-platform encoding" {
         InModuleScope 'SnipeitPS' {
@@ -182,10 +169,6 @@ Describe "ConvertTo-GetParameter error handling" {
         }
     }
 }
-
-# ============================================================
-# Fix 4: Get-ParameterValue has no empty try/finally
-# ============================================================
 
 Describe "Get-ParameterValue code quality" {
     It "Does not contain empty finally blocks" {

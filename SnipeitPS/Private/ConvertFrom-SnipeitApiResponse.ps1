@@ -18,7 +18,6 @@ function ConvertFrom-SnipeitApiResponse {
         return $null
     }
 
-    # Helper to check properties across hashtables and PSCustomObjects
     $hasProp = {
         param($obj, [string]$name)
         if ($null -eq $obj) { return $false }
@@ -45,7 +44,6 @@ function ConvertFrom-SnipeitApiResponse {
     $statusVal = & $getProp $Response 'status'
     $messagesVal = & $getProp $Response 'messages'
 
-    # Error handling for envelopes
     if ($statusVal -eq 'error' -or $statusVal -eq 'import-errors') {
         $formattedParts = [System.Collections.Generic.List[string]]::new()
         if ($statusVal -eq 'import-errors') {
@@ -177,7 +175,6 @@ function ConvertFrom-SnipeitApiResponse {
         }
 
         default {
-            # Legacy default unwrap
             $hasPayload = & $hasProp $Response 'payload'
             $hasRows = & $hasProp $Response 'rows'
             $hasTotal = & $hasProp $Response 'total'

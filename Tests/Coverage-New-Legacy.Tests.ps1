@@ -2,7 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-#region New-SnipeitAccessory
 Describe "New-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -67,9 +66,7 @@ Describe "New-SnipeitAccessory" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitAsset
 Describe "New-SnipeitAsset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -177,9 +174,7 @@ Describe "New-SnipeitAsset" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitAssetMaintenance
 Describe "New-SnipeitAssetMaintenance" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -244,9 +239,7 @@ Describe "New-SnipeitAssetMaintenance" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitCategory
 Describe "New-SnipeitCategory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -311,9 +304,7 @@ Describe "New-SnipeitCategory" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitCompany
 Describe "New-SnipeitCompany" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -346,9 +337,7 @@ Describe "New-SnipeitCompany" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitComponent
 Describe "New-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -408,9 +397,7 @@ Describe "New-SnipeitComponent" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitConsumable
 Describe "New-SnipeitConsumable" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -477,9 +464,7 @@ Describe "New-SnipeitConsumable" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitCustomField
 Describe "New-SnipeitCustomField" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -534,9 +519,7 @@ Describe "New-SnipeitCustomField" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitDepartment
 Describe "New-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -582,9 +565,7 @@ Describe "New-SnipeitDepartment" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitLocation
 Describe "New-SnipeitLocation" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -638,9 +619,7 @@ Describe "New-SnipeitLocation" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitModel
 Describe "New-SnipeitModel" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -682,9 +661,7 @@ Describe "New-SnipeitModel" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitUser
 Describe "New-SnipeitUser" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -781,9 +758,7 @@ Describe "New-SnipeitUser" {
         }
     }
 }
-#endregion
 
-#region New-SnipeitAudit
 Describe "New-SnipeitAudit" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -821,4 +796,3 @@ Describe "New-SnipeitAudit" {
         }
     }
 }
-#endregion

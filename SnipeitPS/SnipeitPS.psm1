@@ -3,7 +3,6 @@
 PowerShell API for Snipe-IT Asset Management
 #>
 
-# Import Classes first (custom types, completers, cache, session)
 $classesRoot = Join-Path -Path $PSScriptRoot -ChildPath 'Classes'
 if (Test-Path -Path $classesRoot) {
     Get-ChildItem -Path $classesRoot -Filter '*.ps1' | ForEach-Object {
@@ -11,7 +10,6 @@ if (Test-Path -Path $classesRoot) {
     }
 }
 
-# Import Private functions
 $privateRoot = Join-Path -Path $PSScriptRoot -ChildPath 'Private'
 if (Test-Path -Path $privateRoot) {
     Get-ChildItem -Path $privateRoot -Filter '*.ps1' | ForEach-Object {
@@ -19,7 +17,6 @@ if (Test-Path -Path $privateRoot) {
     }
 }
 
-# Import Public cmdlets
 $publicRoot = Join-Path -Path $PSScriptRoot -ChildPath 'Public'
 if (Test-Path -Path $publicRoot) {
     Get-ChildItem -Path $publicRoot -Filter '*.ps1' | ForEach-Object {
@@ -33,7 +30,6 @@ $script:SnipeitModuleVersion = $loadedManifest.Version.ToString()
 
 Set-SnipeitAlias
 
-# Session variable for storing current session information (supports both dictionary and object properties)
 $SnipeitPSSession = [ordered]@{
     'url'               = $null
     'apiKey'            = $null

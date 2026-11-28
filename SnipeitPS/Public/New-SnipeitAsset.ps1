@@ -250,12 +250,9 @@ function New-SnipeitAsset() {
             }
         }
 
-        #These are not needed for the API; remove unconditionally to prevent
-        #checkout_to_type default value leaking into the body on non-checkout calls
         if ($Values.ContainsKey('checkout_to_type')) {$Values.Remove('checkout_to_type')}
         if ($Values.ContainsKey('assigned_id')) {$Values.Remove('assigned_id')}
 
-        #Checkout asset when creating it
         if ($PsCmdlet.ParameterSetName -eq 'Checkout asset when creating') {
             switch ($checkout_to_type) {
                 'location' { $Values['assigned_location'] = $assigned_id }
@@ -292,7 +289,6 @@ function New-SnipeitAsset() {
 
     end {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
-        # reset legacy sessions
         if (($PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url) -or ($PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey)) {
             Reset-SnipeitPSLegacyApi
         }

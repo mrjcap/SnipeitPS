@@ -38,10 +38,8 @@ if (-not (Test-Path $enUsRoot)) {
     New-Item -Path $enUsRoot -ItemType Directory -Force | Out-Null
 }
 
-# Import module to get command metadata
 Import-Module (Join-Path $moduleRoot 'SnipeitPS.psd1') -Force
 
-# Set dummy session in case any default values evaluate
 $dummyKey = ConvertTo-SecureString "doc-build-key" -AsPlainText -Force
 $script:SnipeitPSSession = [SnipeitSession]::new("https://docbuild.snipeit.local", $dummyKey)
 
@@ -98,7 +96,6 @@ foreach ($docFile in Get-ChildItem $docsRoot -Filter '*.md' -File) {
 Write-Host "Compiling external MAML XML help to $enUsRoot/SnipeitPS-help.xml..." -ForegroundColor Cyan
 New-ExternalHelp -Path $docsRoot -OutputPath $enUsRoot -Force | Out-Null
 
-# Generate / Copy about_SnipeitPS.help.txt
 $aboutSource = Join-Path $docsRoot 'about_SnipeitPS.md'
 $aboutTarget = Join-Path $enUsRoot 'about_SnipeitPS.help.txt'
 if (Test-Path $aboutSource) {
