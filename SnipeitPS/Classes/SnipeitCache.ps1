@@ -89,6 +89,17 @@ class SnipeitCache {
     static [object] GetOrAdd([string]$key, [int]$ttlSeconds, [scriptblock]$factory) {
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
+            if ([SnipeitCache]::MaxCapacity -le 0) {
+                [SnipeitCache]::Store.Clear()
+                [SnipeitCache]::InsertionOrder.Clear()
+                [SnipeitCache]::OrderNodes.Clear()
+                $val = & $factory
+                if ($null -eq $val) {
+                    return $null
+                }
+                return $val
+            }
+
             if ([SnipeitCache]::Store.ContainsKey($key)) {
                 $entry = [SnipeitCache]::Store[$key]
                 if ($null -ne $entry -and ([DateTime]::UtcNow -lt $entry.ExpiresAt)) {
@@ -100,9 +111,6 @@ class SnipeitCache {
             if ($null -eq $val) {
                 [SnipeitCache]::RemoveKeyUnsafe($key)
                 return $null
-            }
-            if ([SnipeitCache]::MaxCapacity -le 0) {
-                return $val
             }
             if ([SnipeitCache]::Store.ContainsKey($key)) {
                 [SnipeitCache]::RemoveKeyUnsafe($key)

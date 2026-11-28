@@ -101,6 +101,22 @@ Describe "Dynamic Argument Completers & TTL Cache" {
                 [SnipeitCache]::MaxCapacity = $savedCapacity
             }
         }
+
+        It "Clears existing entries and bypasses caching when MaxCapacity is nonpositive" {
+            $savedCapacity = [SnipeitCache]::MaxCapacity
+            try {
+                [SnipeitCache]::GetOrAdd("SeedKey", 300, { "seed" }) | Should -Be "seed"
+                [SnipeitCache]::Store.ContainsKey("SeedKey") | Should -BeTrue
+
+                [SnipeitCache]::MaxCapacity = 0
+                [SnipeitCache]::GetOrAdd("UncachedKey", 300, { "fresh" }) | Should -Be "fresh"
+                [SnipeitCache]::Store.Count | Should -Be 0
+                [SnipeitCache]::Store.ContainsKey("SeedKey") | Should -BeFalse
+                [SnipeitCache]::Store.ContainsKey("UncachedKey") | Should -BeFalse
+            } finally {
+                [SnipeitCache]::MaxCapacity = $savedCapacity
+            }
+        }
     }
 
     Context "IArgumentCompleter Implementations" {
