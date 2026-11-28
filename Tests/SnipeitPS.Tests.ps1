@@ -261,5 +261,59 @@ $x = 1
                 $env:SNIPEITPS_COMMENT_RATCHET_PATH = $prevRatchet
             }
         }
+
+        It 'Preserves leading dots in baseline keys and detects comments inside expandable-string subexpressions' {
+            $sandbox = Join-Path $TestDrive 'ratchet-edge-cases'
+            New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+            $sandboxRatchet = Join-Path $sandbox '.comment-ratchet.json'
+            Set-Content -LiteralPath $sandboxRatchet -Value '{"schemaVersion":1,"files":{".hidden.ps1":1,"./.prefixed.ps1":1}}' -Encoding utf8
+
+            $hiddenFile = Join-Path $sandbox '.hidden.ps1'
+            @'
+# allowed under dotfile baseline
+$value = 1
+'@ | Set-Content -LiteralPath $hiddenFile -Encoding utf8
+
+            $prefixedFile = Join-Path $sandbox '.prefixed.ps1'
+            @'
+# allowed under ./dotfile baseline
+$value = 2
+'@ | Set-Content -LiteralPath $prefixedFile -Encoding utf8
+
+            $subexprFile = Join-Path $sandbox 'SubExprComment.ps1'
+            @'
+$text = "$(
+    # nested subexpression comment
+    1
+)"
+'@ | Set-Content -LiteralPath $subexprFile -Encoding utf8
+
+            $literalHashFile = Join-Path $sandbox 'LiteralHash.ps1'
+            @'
+$a = "literal # inside double quotes"
+$b = 'literal # inside single quotes'
+$c = "$("nested # literal")"
+'@ | Set-Content -LiteralPath $literalHashFile -Encoding utf8
+
+            $prevRatchet = $env:SNIPEITPS_COMMENT_RATCHET_PATH
+            try {
+                $env:SNIPEITPS_COMMENT_RATCHET_PATH = $sandboxRatchet
+
+                $hiddenFindings = @(Invoke-ScriptAnalyzer -Path $hiddenFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
+                $hiddenFindings.Count | Should -Be 0
+
+                $prefixedFindings = @(Invoke-ScriptAnalyzer -Path $prefixedFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
+                $prefixedFindings.Count | Should -Be 0
+
+                $subexprFindings = @(Invoke-ScriptAnalyzer -Path $subexprFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
+                $subexprFindings.Count | Should -Be 1
+                $subexprFindings[0].Severity | Should -Be 'Error'
+
+                $literalFindings = @(Invoke-ScriptAnalyzer -Path $literalHashFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
+                $literalFindings.Count | Should -Be 0
+            } finally {
+                $env:SNIPEITPS_COMMENT_RATCHET_PATH = $prevRatchet
+            }
+        }
     }
 }
