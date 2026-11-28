@@ -26,7 +26,7 @@ Describe 'Targeted Core Hardening Suite' {
             InModuleScope 'SnipeitPS' {
                 $cmd = Get-Command Get-SnipeitAsset
                 $bound = @{ 'name' = 'Laptop' }
-                $params = . Get-ParameterValue -Parameters $cmd.Parameters -BoundParameters $bound
+                $params = Get-ParameterValue -Command $cmd -BoundParameters $bound
                 $params.ContainsKey('PID') | Should -BeFalse
                 $params.ContainsKey('Host') | Should -BeFalse
                 $params.ContainsKey('Profile') | Should -BeFalse
@@ -45,7 +45,7 @@ Describe 'Targeted Core Hardening Suite' {
                     'WhatIf'      = [System.Management.Automation.SwitchParameter]::new($true)
                     'ErrorAction' = 'Stop'
                 }
-                $params = . Get-ParameterValue -Parameters $cmd.Parameters -BoundParameters $bound
+                $params = Get-ParameterValue -Command $cmd -BoundParameters $bound
                 $params.ContainsKey('name') | Should -BeTrue
                 $params.ContainsKey('Confirm') | Should -BeFalse
                 $params.ContainsKey('WhatIf') | Should -BeFalse

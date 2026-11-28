@@ -47,7 +47,7 @@ function New-SnipeitGroup() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/groups"

@@ -83,7 +83,7 @@ function Get-SnipeitGroup() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {

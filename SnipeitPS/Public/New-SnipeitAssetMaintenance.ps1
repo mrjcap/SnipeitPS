@@ -178,7 +178,7 @@ function New-SnipeitAssetMaintenance {
         }
 
         if ($PSCmdlet.ShouldProcess($targetDesc, $MyInvocation.MyCommand.Name)) {
-            $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+            $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
             if ($PSCmdlet.ParameterSetName -eq 'ByAssetIds') {
                 $Values['asset_ids'] = $asset_ids

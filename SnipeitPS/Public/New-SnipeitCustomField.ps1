@@ -124,7 +124,7 @@ function New-SnipeitCustomField() {
             throw "custom_format must be a complete Laravel regex rule, such as 'regex:/^\d+$/'."
         }
 
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         $Values['format'] = $format.ToUpperInvariant()
         $Values['element'] = $element.ToLowerInvariant()
         if ($format -eq 'CUSTOM REGEX') {

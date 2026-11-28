@@ -90,7 +90,7 @@ function Set-SnipeitCompany() {
 
     begin{
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         foreach ($field in @('phone', 'fax', 'email')) {
             if ($Values.ContainsKey($field) -and [string]::IsNullOrEmpty($Values[$field])) {
                 $Values[$field] = $null

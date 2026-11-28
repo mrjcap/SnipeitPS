@@ -49,7 +49,7 @@ function New-SnipeitAssetFile() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters `
+$Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
                                        -BoundParameters $PSBoundParameters `
                                        -DefaultExcludeParameter 'id', 'url', 'apiKey', 'Debug', 'Verbose'
     }

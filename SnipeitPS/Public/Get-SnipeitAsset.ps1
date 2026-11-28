@@ -321,7 +321,7 @@ function Get-SnipeitAsset() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($model_id.Count -eq 1) { $SearchParameter['model_id'] = $model_id[0] }
         foreach ($field in @('byod', 'components')) {
