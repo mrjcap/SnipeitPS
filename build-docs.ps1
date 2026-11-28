@@ -40,9 +40,6 @@ if (-not (Test-Path $enUsRoot)) {
 
 Import-Module (Join-Path $moduleRoot 'SnipeitPS.psd1') -Force
 
-$dummyKey = ConvertTo-SecureString "doc-build-key" -AsPlainText -Force
-$script:SnipeitPSSession = [SnipeitSession]::new("https://docbuild.snipeit.local", $dummyKey)
-
 Write-Host "Checking for missing cmdlet markdown documentation in $docsRoot..." -ForegroundColor Cyan
 $exportedFunctions = Get-Command -Module SnipeitPS -CommandType Function
 foreach ($cmd in $exportedFunctions) {

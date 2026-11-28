@@ -81,7 +81,12 @@ Describe "New-SnipeitAsset" {
                 $Api -eq "/api/v1/hardware" -and
                 $Method -eq "Post" -and
                 $Body.status_id -eq 1 -and
-                $Body.model_id -eq 2
+                $Body.model_id -eq 2 -and
+                -not $Body.ContainsKey('checkout_to_type') -and
+                -not $Body.ContainsKey('assigned_id') -and
+                -not $Body.ContainsKey('assigned_user') -and
+                -not $Body.ContainsKey('assigned_location') -and
+                -not $Body.ContainsKey('assigned_asset')
             }
         }
     }

@@ -32,8 +32,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
             $inner = $cp.ParameterType.GenericTypeArguments[0].Name
             $codeType = "Nullable[$inner]"
         }
-        $codeMandatory = ($cp.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] } |
-                          ForEach-Object { $_.Mandatory } | Sort-Object -Unique) -join ','
 
         if (-not $docParams.ContainsKey($pName)) {
             $mismatches.Add([PSCustomObject]@{Function=$cmd.Name;Param=$pName;Issue="In code but missing from docs"})
@@ -42,31 +40,11 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
         $dp = $docParams[$pName]
 
         $docType = $dp.Type
-        $typeMap = @{
-            'SwitchParameter' = 'SwitchParameter'
-            'String'          = 'String'
-            'String[]'        = 'String[]'
-            'Int32'           = 'Int32'
-            'Int32[]'         = 'Int32[]'
-            'Int64'           = 'Int64'
-            'Boolean'         = 'Boolean'
-            'Hashtable'       = 'Hashtable'
-            'DateTime'        = 'DateTime'
-            'Single'          = 'Single'
-            'Object'          = 'Object'
-            'SecureString'    = 'SecureString'
-            'PSCredential'    = 'PSCredential'
-            'MailAddress'     = 'MailAddress'
-        }
-
-        $codeDisplay = $codeType
-        $docDisplay  = $docType
-
-        if ($codeDisplay -ne $docDisplay) {
+        if ($codeType -ne $docType) {
             $mismatches.Add([PSCustomObject]@{
                 Function = $cmd.Name
                 Param    = $pName
-                Issue    = "Type mismatch: code=$codeDisplay, doc=$docDisplay"
+                Issue    = "Type mismatch: code=$codeType, doc=$docType"
             })
         }
 

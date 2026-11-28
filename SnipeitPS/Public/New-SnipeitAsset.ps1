@@ -222,12 +222,8 @@ function New-SnipeitAsset() {
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
-        if (-not $PSBoundParameters.ContainsKey('checkout_to_type')) {
-            $checkout_to_type = 'user'
-        }
 
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
-        [void]$Values.Remove('PreserveResponse')
+        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters -DefaultExcludeParameter @('id', 'url', 'apiKey', 'Session', 'Debug', 'Verbose', 'RequestType', 'customfields', 'PreserveResponse', 'checkout_to_type', 'assigned_id')
 
         if ($values['purchase_date']) {
             $values['purchase_date'] = $values['purchase_date'].ToString("yyyy-MM-dd")
@@ -250,11 +246,9 @@ function New-SnipeitAsset() {
             }
         }
 
-        if ($Values.ContainsKey('checkout_to_type')) {$Values.Remove('checkout_to_type')}
-        if ($Values.ContainsKey('assigned_id')) {$Values.Remove('assigned_id')}
-
         if ($PsCmdlet.ParameterSetName -eq 'Checkout asset when creating') {
-            switch ($checkout_to_type) {
+            $resolvedCheckoutType = if ($PSBoundParameters.ContainsKey('checkout_to_type')) { $checkout_to_type } else { 'user' }
+            switch ($resolvedCheckoutType) {
                 'location' { $Values['assigned_location'] = $assigned_id }
                 'user'     { $Values['assigned_user'] = $assigned_id }
                 'asset'    { $Values['assigned_asset'] = $assigned_id }
