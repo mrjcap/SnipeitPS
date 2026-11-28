@@ -56,7 +56,7 @@ function Get-CommentRatchetBaseline {
 
     if ($null -ne $parsed -and $null -ne $parsed.PSObject.Properties['files'] -and $null -ne $parsed.files) {
         foreach ($prop in $parsed.files.PSObject.Properties) {
-            $normalizedKey = ($prop.Name -replace '\\', '/').TrimStart('./')
+            $normalizedKey = (($prop.Name -replace '\\', '/') -replace '^(\./)+', '').TrimStart('/')
             $map[$normalizedKey] = [int]$prop.Value
         }
     }
@@ -109,6 +109,36 @@ function Test-IsExemptCommentToken {
     return $false
 }
 
+function Add-ProhibitedCommentToken {
+    [CmdletBinding()]
+    param(
+        [AllowEmptyCollection()]
+        [System.Collections.IEnumerable]$Tokens,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [ValidateNotNull()]
+        [System.Collections.Generic.List[System.Management.Automation.Language.Token]]$Results
+    )
+
+    if ($null -eq $Tokens) {
+        return
+    }
+
+    foreach ($token in $Tokens) {
+        if ($token.Kind -eq [System.Management.Automation.Language.TokenKind]::Comment) {
+            if (-not (Test-IsExemptCommentToken -Token $token)) {
+                $Results.Add($token)
+            }
+            continue
+        }
+
+        if ($token -is [System.Management.Automation.Language.StringExpandableToken] -and $null -ne $token.NestedTokens) {
+            Add-ProhibitedCommentToken -Tokens $token.NestedTokens -Results $Results
+        }
+    }
+}
+
 function Measure-NoCodeComment {
     <#
     .SYNOPSIS
@@ -153,13 +183,7 @@ function Measure-NoCodeComment {
     }
 
     $prohibited = [System.Collections.Generic.List[System.Management.Automation.Language.Token]]::new()
-    foreach ($token in $tokens) {
-        if ($token.Kind -eq [System.Management.Automation.Language.TokenKind]::Comment) {
-            if (-not (Test-IsExemptCommentToken -Token $token)) {
-                $prohibited.Add($token)
-            }
-        }
-    }
+    Add-ProhibitedCommentToken -Tokens $tokens -Results $prohibited
 
     $allowed = 0
     $displayPath = $filePath
