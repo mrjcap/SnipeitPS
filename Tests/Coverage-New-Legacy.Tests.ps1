@@ -202,7 +202,8 @@ Describe "New-SnipeitAssetMaintenance" {
                 $Body.asset_id -eq 1 -and
                 $Body.supplier_id -eq 2 -and
                 $Body.maintenance_type_id -eq 29 -and
-                $Body.title -eq "Replace KB"
+                $Body.name -eq "Replace KB" -and
+                -not $Body.ContainsKey('title')
             }
         }
     }

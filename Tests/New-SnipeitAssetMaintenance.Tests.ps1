@@ -49,7 +49,7 @@ Describe 'New-SnipeitAssetMaintenance' {
                 $call.Body.supplier_id | Should -Be 5
                 $call.Body.maintenance_type_id | Should -Be 77
                 $call.Body.name | Should -Be 'Repair fan'
-                $call.Body.title | Should -Be 'Repair fan'
+                $call.Body.ContainsKey('title') | Should -BeFalse
                 $call.Body.start_date | Should -Be '2026-04-01'
                 $call.Body.expected_completion_date | Should -Be '2026-04-05'
                 $call.Body.is_warranty | Should -BeTrue

@@ -172,6 +172,7 @@ function Set-SnipeitAssetMaintenance() {
         if ($PSBoundParameters.ContainsKey('title')) {
             $Values['name'] = $title
         }
+        [void]$Values.Remove('title')
         $Values.Remove('asset_maintenance_type')
         if ($hasSnapshotId -and $null -eq $checked_out_to_id) { $Values['checked_out_to_type'] = $null }
         if ($hasSnapshotId -and $null -ne $checked_out_to_id) {

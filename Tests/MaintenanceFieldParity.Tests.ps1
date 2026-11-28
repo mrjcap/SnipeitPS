@@ -72,19 +72,31 @@ Describe 'Maintenance field parity' {
             }
         }
 
-        It 'Normalizes legacy maintenance title only in the serialized body' {
-            $body = @{ title = 'Inspect'; name = 'Inspect' }
-            Invoke-SnipeitMethod -Api '/api/v1/maintenances/4' -Method Patch -Body $body -Session $script:maintenanceSession
-            $script:maintenanceCalls.Count | Should -Be 1
-            $script:maintenanceCalls[0].Json.name | Should -BeExactly 'Inspect'
-            $script:maintenanceCalls[0].Json.PSObject.Properties.Name | Should -Not -Contain 'title'
-            $body.title | Should -BeExactly 'Inspect'
+        It 'Maps maintenance title to name before dispatch without leaving title in Invoke-SnipeitMethod Body' {
+            $capturedBodies = [System.Collections.Generic.List[hashtable]]::new()
+            Mock Invoke-SnipeitMethod {
+                param($Body)
+                if ($null -ne $Body) { $capturedBodies.Add($Body.Clone()) }
+                [pscustomobject]@{ id = 4 }
+            }
+            Mock Resolve-SnipeitMaintenanceTypeId { 9 }
+
+            New-SnipeitAssetMaintenance -asset_id 2 -title 'Inspect' -start_date '2026-01-01' -asset_maintenance_type '9' -Session $script:maintenanceSession -Confirm:$false
+            Set-SnipeitAssetMaintenance -id 4 -title 'Inspect' -Session $script:maintenanceSession -Confirm:$false
+
+            $capturedBodies.Count | Should -Be 2
+            foreach ($payload in $capturedBodies) {
+                $payload['name'] | Should -BeExactly 'Inspect'
+                $payload.ContainsKey('title') | Should -BeFalse
+            }
         }
 
-        It 'Does not remove title from unrelated endpoint bodies' {
+        It 'Does not apply route-specific title stripping inside Invoke-SnipeitMethod' {
+            Invoke-SnipeitMethod -Api '/api/v1/maintenances/4' -Method Patch -Body @{ name = 'Inspect'; title = 'Explicit' } -Session $script:maintenanceSession
             Invoke-SnipeitMethod -Api '/api/v1/users/4' -Method Patch -Body @{ name = 'Example'; title = 'Engineer' } -Session $script:maintenanceSession
-            $script:maintenanceCalls.Count | Should -Be 1
-            $script:maintenanceCalls[0].Json.title | Should -BeExactly 'Engineer'
+            $script:maintenanceCalls.Count | Should -Be 2
+            $script:maintenanceCalls[0].Json.title | Should -BeExactly 'Explicit'
+            $script:maintenanceCalls[1].Json.title | Should -BeExactly 'Engineer'
         }
 
         It 'Preserves the existing positional maintenance notes argument' {
