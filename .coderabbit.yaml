@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v3.json
+version: 3
+language: en-US
+inheritance: false
+
+reviews:
+  behavior:
+    profile: assertive
+    path_filters:
+      - "!SnipeitPS/en-US/SnipeitPS-help.xml"
+      - "!SnipeitPS/en-US/about_SnipeitPS.help.txt"
+      - "!Release/**"
+      - "!coverage.xml"
+      - "!TestResult.xml"
+    auto_approvals:
+      enabled: false
+      approve_on_skipped_review: false
+      allow_author_approval: false
+      override_requested_reviewers_only: false
+    merge_risk_instructions: >-
+      Treat changes to SnipeitPS/Private/Invoke-SnipeitMethod.ps1,
+      SnipeitPS/Private/Invoke-SnipeitHttpRequest.ps1, SnipeitPS/SnipeitPS.psd1,
+      SnipeitPS/SnipeitPS.psm1, or Tools/PSScriptAnalyzerRules/ as high merge risk. Flag
+      PowerShell 7-only syntax (ternary ?:, null-coalescing ??, &&, ||) because SnipeitPS targets
+      Windows PowerShell 5.1 and PowerShell 7+. Flag any new non-help code comments violating
+      .comment-ratchet.json (block comment-based help and #Requires are exempt), array +=
+      accumulation in loops, ArrayList usage, or wildcard manifest exports.
+    security_risk_instructions: >-
+      Flag any mutative cmdlet (New-*, Set-*, Remove-*, Reset-*, Restore-*, Sync-*, Invoke-*)
+      missing SupportsShouldProcess or $PSCmdlet.ShouldProcess(). Flag unescaped URL path
+      interpolation instead of Route/PathParameter URI escaping. Flag plaintext API keys or
+      passwords in logs, debug output, or ErrorRecord TargetObject, HTTP downgrades, or
+      Invoke-Expression usage.
+    code_guidelines:
+      enabled: true
+      filePatterns: []
+    multi_repo_analysis:
+      automatic_linking_mode: disabled
+      linked_repositories: []
+    status:
+      progress_updates: false
+      fail_on_error: false
+  auto_review:
+    enabled: true
+    description_keyword: ""
+    incremental_review: true
+    pause_after_reviewed_commits: 5
+    labels: []
+    drafts: false
+    base_branches:
+      - "^master$"
+  output:
+    review_info: true
+    review_details: true
+    summary:
+      placement: description
+      placeholder: "@coderabbitai summary"
+      instructions: >-
+        Keep summaries concise. Call out breaking parameter or pipeline changes, Windows
+        PowerShell 5.1 compatibility impacts, and ShouldProcess/WhatIf changes first.
+    walkthrough:
+      collapse: true
+      review_status: true
+      changed_files_summary: true
+      related_issues: true
+      related_prs: true
+    chat:
+      allow_non_org_members: false
+    metadata:
+      labels:
+        mode: "off"
+      reviewers:
+        mode: "off"
+  tools:
+    psscriptanalyzer:
+      enabled: true
+    markdownlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    yamllint:
+      enabled: true
+    languagetool:
+      enabled: false
+
+fun:
+  tone_instructions: >-
+    Be direct, concise, and technical. Skip praise and filler. Cite concrete PowerShell 5.1/7+
+    compatibility risks, parameter binding contracts, and ShouldProcess invariants.
+  in_progress_fortune: false
+  art: false
