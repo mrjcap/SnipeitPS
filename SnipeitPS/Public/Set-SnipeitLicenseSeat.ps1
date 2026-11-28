@@ -75,7 +75,7 @@ function Set-SnipeitLicenseSeat() {
 
     begin{
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         $Values.Remove('seat_id')
         if ($null -ne $assigned_to -and $null -ne $asset_id) {
             throw 'Specify only one non-null assignment target: assigned_to or asset_id.'

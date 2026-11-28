@@ -46,9 +46,72 @@ Describe "Test-SnipeitPSConnection" {
 }
 
 Describe "Get-ParameterValue" {
-    It "Throws when not dot-sourced" {
+    It "Extracts declared non-empty command defaults without dot-sourcing or leaking caller local variables" {
         InModuleScope 'SnipeitPS' {
-            { Get-ParameterValue -Parameters @{} -BoundParameters @{} } | Should -Throw "*must be dot-sourced*"
+            function Invoke-SampleParameterCaller {
+                [CmdletBinding()]
+                param(
+                    [int]$limit = 50,
+                    [string]$order = 'desc',
+                    [bool]$is_warranty = $false,
+                    [switch]$all,
+                    [string]$leaked_name
+                )
+
+                $leaked_name = 'should-not-leak'
+                return Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+            }
+
+            $result = Invoke-SampleParameterCaller
+            $result['limit'] | Should -Be 50
+            $result['order'] | Should -Be 'desc'
+            $result.ContainsKey('is_warranty') | Should -BeFalse
+            $result.ContainsKey('all') | Should -BeFalse
+            $result.ContainsKey('leaked_name') | Should -BeFalse
+        }
+    }
+
+    It "Preserves explicit bound values including false, empty strings, and converts switches to booleans" {
+        InModuleScope 'SnipeitPS' {
+            $cmd = Get-Command Get-SnipeitAsset
+            $bound = @{
+                limit  = 0
+                search = ''
+                all    = [System.Management.Automation.SwitchParameter]::new($true)
+            }
+            $result = Get-ParameterValue -Command $cmd -BoundParameters $bound
+            $result['limit'] | Should -Be 0
+            $result['search'] | Should -Be ''
+            $result['all'] | Should -BeOfType [bool]
+            $result['all'] | Should -BeTrue
+        }
+    }
+
+    It "Supports direct invocation with Parameters and explicit DefaultValues" {
+        InModuleScope 'SnipeitPS' {
+            $cmd = Get-Command Get-SnipeitAsset
+            $result = Get-ParameterValue -Parameters $cmd.Parameters -BoundParameters ([ordered]@{ search = 'Laptop' }) -DefaultValues ([ordered]@{ limit = 25 })
+            $result['search'] | Should -Be 'Laptop'
+            $result['limit'] | Should -Be 25
+            $result.ContainsKey('Session') | Should -BeFalse
+        }
+    }
+
+    It "Skips non-constant default expressions without throwing" {
+        InModuleScope 'SnipeitPS' {
+            function Invoke-DynamicDefaultCaller {
+                [CmdletBinding()]
+                param(
+                    [datetime]$created_at = (Get-Date),
+                    [string]$order = 'asc'
+                )
+
+                return Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+            }
+
+            $result = Invoke-DynamicDefaultCaller
+            $result['order'] | Should -Be 'asc'
+            $result.ContainsKey('created_at') | Should -BeFalse
         }
     }
 }

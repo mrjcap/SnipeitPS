@@ -223,7 +223,7 @@ function New-SnipeitAsset() {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
 
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters -DefaultExcludeParameter @('id', 'url', 'apiKey', 'Session', 'Debug', 'Verbose', 'RequestType', 'customfields', 'PreserveResponse', 'checkout_to_type', 'assigned_id')
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters -DefaultExcludeParameter @('id', 'url', 'apiKey', 'Session', 'Debug', 'Verbose', 'RequestType', 'customfields', 'PreserveResponse', 'checkout_to_type', 'assigned_id')
 
         if ($values['purchase_date']) {
             $values['purchase_date'] = $values['purchase_date'].ToString("yyyy-MM-dd")

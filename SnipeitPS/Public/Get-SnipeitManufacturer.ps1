@@ -126,7 +126,7 @@ function Get-SnipeitManufacturer() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($SearchParameter.ContainsKey('manufacturer_url')) {
             $SearchParameter['url'] = $SearchParameter['manufacturer_url']
             $SearchParameter.Remove('manufacturer_url')

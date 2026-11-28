@@ -85,7 +85,7 @@ if ($eula_text -and $use_default_eula) {
             throw "Don't use -use_default_eula if -eula_text is set"
         }
 
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {

@@ -133,7 +133,7 @@ function Set-SnipeitCustomField() {
             throw [System.NotSupportedException]::new('The supported Snipe-IT API does not support custom regex updates. Omit format and custom_format to update other properties.')
         }
 
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($Values.ContainsKey('format')) { $Values['format'] = $format.ToUpperInvariant() }
         if ($Values.ContainsKey('element')) { $Values['element'] = $element.ToLowerInvariant() }
     }

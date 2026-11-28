@@ -155,7 +155,7 @@ function Set-SnipeitAssetMaintenance() {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-        $Values = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['start_date']) {
             $Values['start_date'] = $Values['start_date'].ToString("yyyy-MM-dd")

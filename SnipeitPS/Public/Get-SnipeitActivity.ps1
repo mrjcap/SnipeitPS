@@ -130,7 +130,7 @@ if (($target_type -and -not $target_id) -or
             throw "Please specify both item_type and item_id"
         }
 
-        $SearchParameter = . Get-ParameterValue -Parameters $MyInvocation.MyCommand.Parameters -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if (-not $uploads) { $SearchParameter.Remove('uploads') }
     }
 
