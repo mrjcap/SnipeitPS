@@ -142,13 +142,14 @@ Describe "Get-ParameterValue" {
         }
     }
 
-    It "Returns isolated copies of cached mutable hashtable and array defaults across calls" {
+    It "Returns isolated copies of cached mutable hashtable, array, and converted List defaults across calls" {
         InModuleScope 'SnipeitPS' {
             function Invoke-MutableDefaultCaller {
                 [CmdletBinding()]
                 param(
                     [hashtable]$meta = @{ nested = @{ tag = 'orig' }; items = @('a') },
-                    [string[]]$tags = @('first')
+                    [string[]]$tags = @('first'),
+                    [System.Collections.Generic.List[hashtable]]$entries = @(@{ tag = 'orig' })
                 )
 
                 return Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
@@ -158,11 +159,13 @@ Describe "Get-ParameterValue" {
             $first['meta']['nested']['tag'] = 'mutated'
             $first['meta']['items'][0] = 'z'
             $first['tags'][0] = 'changed'
+            $first['entries'][0]['tag'] = 'mutated'
 
             $second = Invoke-MutableDefaultCaller
             $second['meta']['nested']['tag'] | Should -Be 'orig'
             $second['meta']['items'][0] | Should -Be 'a'
             $second['tags'][0] | Should -Be 'first'
+            $second['entries'][0]['tag'] | Should -Be 'orig'
         }
     }
 }

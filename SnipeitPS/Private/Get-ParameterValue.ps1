@@ -185,6 +185,10 @@ function Get-ParameterValue {
                 }
 
                 if ($hasDefault -and $null -ne $defaultCandidate) {
+                    if ($fromCache -and ($defaultCandidate -is [hashtable] -or $defaultCandidate -is [array])) {
+                        $defaultCandidate = Copy-DefaultValue -Value $defaultCandidate
+                    }
+
                     $paramType = if ($null -ne $parameter.Value -and $parameter.Value.PSObject.Properties['ParameterType']) {
                         $parameter.Value.ParameterType
                     } else {
@@ -208,9 +212,6 @@ function Get-ParameterValue {
                         $false
                     }
                     if (-not $isImpliedDefault) {
-                        if ($fromCache -and ($defaultCandidate -is [hashtable] -or $defaultCandidate -is [array])) {
-                            $defaultCandidate = Copy-DefaultValue -Value $defaultCandidate
-                        }
                         $ParameterValues[$key] = $defaultCandidate
                     }
                 }
