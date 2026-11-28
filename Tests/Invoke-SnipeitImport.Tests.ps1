@@ -76,13 +76,11 @@ Describe 'Invoke-SnipeitImport' {
                 }
             }
 
-            # Case A: Update omitted -> body must NOT contain 'import-update'
             $null = Invoke-SnipeitImport -import_id 5 -ImportType 'asset' -Session $script:testSession
             $script:capturedRequest.Body.ContainsKey('import-update') | Should -BeFalse
             $script:capturedRequest.Body.ContainsKey('send-welcome') | Should -BeFalse
             $script:capturedRequest.Body.ContainsKey('run-backup') | Should -BeFalse
 
-            # Case B: Update explicit false -> body MUST contain 'import-update' = false
             $null = Invoke-SnipeitImport -import_id 5 -ImportType 'asset' -Update:$false -Session $script:testSession
             $script:capturedRequest.Body.ContainsKey('import-update') | Should -BeTrue
             $script:capturedRequest.Body['import-update'] | Should -BeFalse

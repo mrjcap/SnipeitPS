@@ -2,10 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# ConvertTo-GetParameter
-# ============================================================
-
 Describe "ConvertTo-GetParameter" {
     It "Converts hashtable to URL query string" {
         InModuleScope 'SnipeitPS' {
@@ -31,10 +27,6 @@ Describe "ConvertTo-GetParameter" {
     }
 }
 
-# ============================================================
-# Test-SnipeitPSConnection
-# ============================================================
-
 Describe "Test-SnipeitPSConnection" {
     It "Returns true when API responds" {
         InModuleScope 'SnipeitPS' {
@@ -53,10 +45,6 @@ Describe "Test-SnipeitPSConnection" {
     }
 }
 
-# ============================================================
-# Get-ParameterValue
-# ============================================================
-
 Describe "Get-ParameterValue" {
     It "Throws when not dot-sourced" {
         InModuleScope 'SnipeitPS' {
@@ -64,10 +52,6 @@ Describe "Get-ParameterValue" {
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Credential paths
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - Connect credentials (PS7)" {
     BeforeEach {
@@ -146,10 +130,6 @@ Describe "Invoke-SnipeitMethod - Connect credentials (PS5)" {
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - No credentials / Validation
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - No credentials" {
     BeforeEach {
@@ -235,10 +215,6 @@ Describe "Invoke-SnipeitMethod - POST without Body" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Response handling
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Response handling" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -289,7 +265,6 @@ Describe "Invoke-SnipeitMethod - Response handling" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = $null } }
             $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method DELETE -Body @{note='test'}
-            # success with null payload returns null result
             $result | Should -BeNullOrEmpty
         }
     }
@@ -361,10 +336,6 @@ Describe "Invoke-SnipeitMethod - Response handling" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - GET with parameters
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - GET with GetParameters" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -403,10 +374,6 @@ Describe "Invoke-SnipeitMethod - GET with GetParameters" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - POST with Body
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - POST with Body" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -444,10 +411,6 @@ Describe "Invoke-SnipeitMethod - POST with Body" {
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Image upload paths
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - Image upload (PS7)" {
     BeforeEach {
@@ -536,13 +499,10 @@ Describe "Invoke-SnipeitMethod - Image upload (PS5 base64 path)" {
         InModuleScope 'SnipeitPS' {
             $tempFile = [System.IO.Path]::GetTempFileName()
             try {
-                # Write some bytes so ReadAllBytes works
                 [System.IO.File]::WriteAllBytes($tempFile, [byte[]](0x89, 0x50, 0x4E, 0x47))
                 Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
                 $body = @{ image = $tempFile; name = 'test'; status_id = 1; model_id = 1 }
-                # PS5 path converts image to base64 data URI with fallback mime type
                 $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method PUT -Body $body
-                # Verify it made the request (base64 encoding succeeded)
                 Should -Invoke Invoke-RestMethod -Times 1
             } finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
@@ -589,10 +549,6 @@ Describe "Invoke-SnipeitMethod - Image upload error (bad path)" {
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - File upload paths
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - File upload (PS7)" {
     BeforeEach {
@@ -726,10 +682,6 @@ Describe "Invoke-SnipeitMethod - File upload error (bad path)" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Throttle modes
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Throttle Burst mode" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -837,13 +789,10 @@ Describe "Invoke-SnipeitMethod - Throttle Constant mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Constant'
             $SnipeitPSSession.throttleThreshold = 90
-            # Add a recent request so the constant delay calculation has data
             $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).ToFileTime())
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            # Constant mode always computes a delay (period/limit - timeSinceLast)
-            # With a recent request, the naptime should be positive, triggering Start-Sleep
             Should -Invoke Start-Sleep -Times 1
         }
     }
@@ -927,7 +876,6 @@ Describe "Invoke-SnipeitMethod - Throttle Adaptive mode" {
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            # When remaining < 1, it gets set to 1 and then naptime is computed
             Should -Invoke Start-Sleep -Times 1
         }
     }
@@ -971,26 +919,19 @@ Describe "Invoke-SnipeitMethod - Throttle requests list cleanup" {
 
     It "Cleans up expired requests and reinitializes list when where-filter returns null" {
         InModuleScope 'SnipeitPS' {
-            # Use old timestamps that will be filtered out (all expired)
             $SnipeitPSSession.throttleLimit = 10
-            $SnipeitPSSession.throttlePeriod = 1  # 1ms period so all prior requests expire
+            $SnipeitPSSession.throttlePeriod = 1
             $SnipeitPSSession.throttleMode = 'Burst'
             $SnipeitPSSession.throttleThreshold = 90
-            # Old timestamps from 2 minutes ago - will all be filtered out
             $oldTime = (Get-Date).AddMinutes(-2).ToFileTime()
             $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@($oldTime, $oldTime)
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            # After filtering old requests, list is empty, no sleep needed
             Should -Invoke Start-Sleep -Times 0
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Debug preference
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - Debug preference active" {
     BeforeEach {
@@ -1035,10 +976,6 @@ Describe "Invoke-SnipeitMethod - Debug preference active" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Response parse error (inner catch)
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Response parse error" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1070,9 +1007,6 @@ Describe "Invoke-SnipeitMethod - Response parse error" {
 
     It "Writes warning when response parsing throws" {
         InModuleScope 'SnipeitPS' {
-            # Return a response with status='error' to enter the error branch.
-            # Mock Write-Error to throw, causing the try block to fail and
-            # the catch block to fire with Write-Warning.
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'error'; messages = 'test' } }
             Mock Write-Error { throw "forced error in Write-Error" }
             Mock Write-Warning {}
@@ -1083,10 +1017,6 @@ Describe "Invoke-SnipeitMethod - Response parse error" {
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - DELETE with Body (validation pass)
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - DELETE does not require Body" {
     BeforeEach {
@@ -1120,15 +1050,10 @@ Describe "Invoke-SnipeitMethod - DELETE does not require Body" {
     It "DELETE without Body does not throw" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = $null } }
-            # DELETE is not in the POST/PUT/PATCH validation, should work without body
             { Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method DELETE } | Should -Not -Throw
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Body with POST JSON encoding
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - JSON body encoding for PUT" {
     BeforeEach {
@@ -1177,10 +1102,6 @@ Describe "Invoke-SnipeitMethod - JSON body encoding for PUT" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Debug with body content
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Debug with body" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1224,10 +1145,6 @@ Describe "Invoke-SnipeitMethod - Debug with body" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Throttle with null throttledRequests
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Throttle null requests list reinitialization" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1267,21 +1184,16 @@ Describe "Invoke-SnipeitMethod - Throttle null requests list reinitialization" {
     It "Handles empty throttledRequests list after filtering" {
         InModuleScope 'SnipeitPS' {
             $SnipeitPSSession.throttleLimit = 10
-            $SnipeitPSSession.throttlePeriod = 1  # 1ms - all timestamps will be expired
+            $SnipeitPSSession.throttlePeriod = 1
             $SnipeitPSSession.throttleMode = 'Burst'
             $SnipeitPSSession.throttleThreshold = 90
             $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).AddMinutes(-10).ToFileTime())
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            # Expired timestamps get filtered out, list becomes empty
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Throttle debug output
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - Throttle with debug output" {
     BeforeEach {
@@ -1339,10 +1251,6 @@ Describe "Invoke-SnipeitMethod - Throttle with debug output" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - PSDefaultParameterValues passthrough
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - PSDefaultParameterValues passthrough" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1375,16 +1283,10 @@ Describe "Invoke-SnipeitMethod - PSDefaultParameterValues passthrough" {
     It "Copies global PSDefaultParameterValues to script scope" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-            # This test exercises line 163: $script:PSDefaultParameterValues = $global:PSDefaultParameterValues
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            # Just verifying no exception is thrown
         }
     }
 }
-
-# ============================================================
-# Invoke-SnipeitMethod - Verbose output code paths
-# ============================================================
 
 Describe "Invoke-SnipeitMethod - Verbose output" {
     BeforeEach {
@@ -1464,10 +1366,6 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Throttle Burst mode with naptime verbose
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Throttle verbose naptime message" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1524,10 +1422,6 @@ Describe "Invoke-SnipeitMethod - Throttle verbose naptime message" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - Error messages property (Out-String)
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - Error response with messages object" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1571,10 +1465,6 @@ Describe "Invoke-SnipeitMethod - Error response with messages object" {
     }
 }
 
-# ============================================================
-# Invoke-SnipeitMethod - GetParameters not appended when ? exists
-# ============================================================
-
 Describe "Invoke-SnipeitMethod - GetParameters skip when ? already in URI" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
@@ -1607,7 +1497,6 @@ Describe "Invoke-SnipeitMethod - GetParameters skip when ? already in URI" {
     It "Does not append GetParameters when URI already contains ?" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-            # API path with ? already present - GetParameters should not be appended
             Invoke-SnipeitMethod -Api "/api/v1/hardware?existing=param" -GetParameters @{limit=50}
             Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter { $Uri -like "*existing=param*" }
         }

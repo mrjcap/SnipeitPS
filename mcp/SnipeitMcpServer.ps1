@@ -142,7 +142,6 @@ while ($true) {
         }
 
         'notifications/initialized' {
-            # Client acknowledgment, no reply needed
         }
 
         'tools/list' {

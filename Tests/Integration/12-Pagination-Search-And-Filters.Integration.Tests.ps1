@@ -8,13 +8,11 @@ BeforeAll {
     Connect-SnipeitPS -URL $testUrl -apiKey $testKey
     $script:testTimestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
-    # Pre-requisite Category, Manufacturer, Model, Status
     $script:pgCat = New-SnipeitCategory -name "INT-PgCat-$($script:testTimestamp)" -category_type "asset"
     $script:pgMfg = New-SnipeitManufacturer -name "INT-PgMfg-$($script:testTimestamp)"
     $script:pgStatus = New-SnipeitStatus -name "INT-PgStatus-$($script:testTimestamp)" -type "deployable"
     $script:pgModel = New-SnipeitModel -name "INT-PgModel-$($script:testTimestamp)" -category_id $script:pgCat.id -manufacturer_id $script:pgMfg.id
 
-    # Create 3 assets for pagination & search
     $script:createdAssets = @()
     1..3 | ForEach-Object {
         $script:createdAssets += New-SnipeitAsset -asset_tag "PG-TAG-$($script:testTimestamp)-$_" `

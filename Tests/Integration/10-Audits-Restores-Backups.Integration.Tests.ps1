@@ -16,7 +16,6 @@ BeforeAll {
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)
 
-    # Pre-requisite Category, Manufacturer, Model, Status, Location
     $script:cat = New-SnipeitCategory -name "INT-AudCat-$($script:testTimestamp)" -category_type "asset"
     $script:mfg = New-SnipeitManufacturer -name "INT-AudMfg-$($script:testTimestamp)"
     $script:loc = New-SnipeitLocation -name "INT-AudLoc-$($script:testTimestamp)"

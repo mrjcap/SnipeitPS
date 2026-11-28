@@ -82,18 +82,15 @@ function Invoke-SnipeitMethod {
         $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
         [string]$Url = ([string]$sessUrl).TrimEnd('/')
 
-        # Validation of parameters
         if (($Method -in ("POST", "PUT", "PATCH")) -and (-not $Body)) {
             $message = "The following parameters are required when using the ${Method} parameter: Body."
             throw [System.ArgumentException]::new($message)
         }
 
-        # Validate that at least -Api or -Route was provided
         if (-not $Api -and -not $Route) {
             throw [System.ArgumentException]::new("Either -Api or -Route must be specified.")
         }
 
-        # Route template resolution: replace {token} placeholders with escaped values
         if ($Route) {
             $resolvedRoute = $Route
             if ($PathParameter) {
@@ -110,21 +107,17 @@ function Invoke-SnipeitMethod {
             }
             $apiUri = "$Url$resolvedRoute"
         } else {
-            # Legacy -Api parameter path
             $apiUri = "$Url$Api"
         }
     }
 
     PROCESS {
-        # Defense-in-depth: block mutative HTTP methods under -WhatIf (ADR 0009)
-        # Exempt read-only endpoints implemented by Snipe-IT via POST (Picard amendment)
         $isReadOnlyPost = ($Method -eq 'POST' -and $resolvedRoute -match '(?i)/fieldsets/\{?[^/]+\}?/fields')
         if ($WhatIfPreference -and ($Method -in ("POST", "PUT", "PATCH", "DELETE")) -and -not $isReadOnlyPost) {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] WhatIf active: skipping $Method to $apiUri"
             return
         }
 
-        # Preserve original GetParameters for pagination before they get consumed
         $GetParameters_Original = if ($GetParameters) { $GetParameters.Clone() } else { $null }
 
         if ($GetParameters -and ($apiUri -notlike "*[?]*")) {
@@ -139,13 +132,11 @@ function Invoke-SnipeitMethod {
         }
 
         $effectiveBody = if ($null -ne $Body) { $Body.Clone() } else { $null }
-        # Legacy maintenance callers retain title internally; the server consumes name only.
         if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('name') -and
             ([uri]$apiUri).AbsolutePath -match '/api/v1/maintenances(?:/[0-9]+)?$') {
             $effectiveBody.Remove('title')
         }
 
-        # Send image requests as multipart/form-data if supported
         if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('image')) {
             try {
                 if ($script:IsPowerShell7) {
@@ -173,7 +164,6 @@ function Invoke-SnipeitMethod {
             }
         }
 
-        # Send file upload requests as multipart/form-data
         if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('file')) {
             try {
                 if ($script:IsPowerShell7) {
@@ -219,7 +209,6 @@ function Invoke-SnipeitMethod {
                 $hasRows       = ($webResponse -is [System.Collections.IDictionary] -and $webResponse.Contains('rows')) -or ($null -ne $webResponse.PSObject.Properties['rows'])
                 $hasTotal      = ($webResponse -is [System.Collections.IDictionary] -and $webResponse.Contains('total')) -or ($null -ne $webResponse.PSObject.Properties['total'])
 
-                # Helper to tag PSTypeName based on route target
                 $targetRoute = if ($Route) { $Route } else { $Api }
                 $targetTypeName = $null
                 if ($targetRoute -match '(?i)/dashboard/categories(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardCategorySummary' }
@@ -274,7 +263,6 @@ function Invoke-SnipeitMethod {
 
                 if ($statusVal -eq "error") {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] An error response was received ... resolving"
-                    # Format validation dictionaries into readable messages (ADR 0007)
                     if ($messagesVal -is [System.Management.Automation.PSCustomObject] -or $messagesVal -is [System.Collections.IDictionary]) {
                         $formattedParts = [System.Collections.Generic.List[string]]::new()
                         $msgProps = if ($messagesVal -is [System.Collections.IDictionary]) {
@@ -344,7 +332,6 @@ function Invoke-SnipeitMethod {
                     }
                     if ($hasResults -or $PreserveResponse) {
                         $webResponse
-                    # Dispatcher-managed pagination streaming (ADR 0005)
                     } elseif ($Paginate -and $hasRows -and $hasTotal) {
                         $totalRecords = if ($webResponse -is [System.Collections.IDictionary]) { [int]$webResponse['total'] } else { [int]$webResponse.total }
                         [array]$pageRows = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['rows'] } else { $webResponse.rows }
@@ -352,7 +339,6 @@ function Invoke-SnipeitMethod {
                             [int]$GetParameters_Original['limit']
                         } else { 50 }
 
-                        # Stream first page
                         if ($null -ne $pageRows -and $pageRows.Count -gt 0) {
                             foreach ($row in $pageRows) {
                                 if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
@@ -362,16 +348,14 @@ function Invoke-SnipeitMethod {
                             }
                         }
 
-                        # Paginate remaining pages
                         $offset = if ($GetParameters_Original -and $GetParameters_Original.ContainsKey('offset')) {
                             [int]$GetParameters_Original['offset'] + $pageRows.Count
                         } else { $pageRows.Count }
-                        $maxOffset = [Math]::Min($totalRecords, 10000000) # Hard ceiling to prevent runaway
+                        $maxOffset = [Math]::Min($totalRecords, 10000000)
 
                         while ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
                             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Paginating: offset=$offset / total=$totalRecords"
 
-                            # Build next page URL
                             $baseUri = if ($Route) { "$Url$resolvedRoute" } else { "$Url$Api" }
                             $nextParams = if ($GetParameters_Original) { $GetParameters_Original.Clone() } else { @{} }
                             $nextParams['offset'] = $offset
@@ -394,7 +378,6 @@ function Invoke-SnipeitMethod {
                             try {
                                 $nextResponse = Invoke-SnipeitMethod @nextRequest
                             } catch {
-                                # Picard amendment: mid-stream failure must be terminating
                                 $paginationError = [System.Management.Automation.ErrorRecord]::new(
                                     $_.Exception,
                                     'SnipeitPaginationError',
@@ -418,7 +401,6 @@ function Invoke-SnipeitMethod {
                             }
                         }
                     } else {
-                        # Non-paginated: standard result extraction and emission
                         if ($hasPayload) {
                             $result = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['payload'] } else { $webResponse.payload }
                         } elseif ($hasRows) {

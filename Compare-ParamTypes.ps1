@@ -1,4 +1,3 @@
-# Compare-ParamTypes.ps1 — Hostile review: code vs docs param type/mandatory mismatches
 Import-Module ./SnipeitPS/SnipeitPS.psd1 -Force -ErrorAction Stop
 $docsPath = Join-Path $PSScriptRoot 'docs'
 $mismatches = [System.Collections.Generic.List[PSCustomObject]]::new()
@@ -11,7 +10,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
     }
     $md = Get-Content $mdFile -Raw
 
-    # Parse doc params: ### -name ... Type: X ... Required: True/False
     $docParams = @{}
     $pattern = '(?ms)^### -(\w+).*?```yaml\s*\n(.*?)```'
     foreach ($m in [regex]::Matches($md, $pattern)) {
@@ -23,7 +21,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
     }
 
     $codeParams = $cmd.Parameters
-    # Skip common params
     $common = [System.Management.Automation.PSCmdlet]::CommonParameters +
               [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
 
@@ -31,7 +28,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
         if ($pName -in $common) { continue }
         $cp = $codeParams[$pName]
         $codeType = $cp.ParameterType.Name
-        # Normalize Nullable types
         if ($cp.ParameterType.IsGenericType -and $cp.ParameterType.GetGenericTypeDefinition() -eq [Nullable`1]) {
             $inner = $cp.ParameterType.GenericTypeArguments[0].Name
             $codeType = "Nullable[$inner]"
@@ -45,9 +41,7 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
         }
         $dp = $docParams[$pName]
 
-        # Normalize doc type for comparison
         $docType = $dp.Type
-        # Map common platyPS display names to .NET type names
         $typeMap = @{
             'SwitchParameter' = 'SwitchParameter'
             'String'          = 'String'
@@ -65,7 +59,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
             'MailAddress'     = 'MailAddress'
         }
 
-        # Normalize code type for display
         $codeDisplay = $codeType
         $docDisplay  = $docType
 
@@ -77,9 +70,7 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
             })
         }
 
-        # Check mandatory
         $docReq = $dp.Required
-        # Code can have multiple ParameterAttribute with different Mandatory per set
         $mandatoryAttrs = $cp.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] }
         $anyMandatory  = ($mandatoryAttrs | Where-Object { $_.Mandatory }) | Measure-Object | Select-Object -ExpandProperty Count
         $anyOptional   = ($mandatoryAttrs | Where-Object { -not $_.Mandatory }) | Measure-Object | Select-Object -ExpandProperty Count
@@ -92,7 +83,6 @@ foreach ($cmd in (Get-Command -Module SnipeitPS -CommandType Function)) {
         }
     }
 
-    # Check for params in docs but not in code
     foreach ($pName in $docParams.Keys) {
         if (-not $codeParams.ContainsKey($pName)) {
             $mismatches.Add([PSCustomObject]@{Function=$cmd.Name;Param=$pName;Issue="In docs but missing from code (orphaned)"})

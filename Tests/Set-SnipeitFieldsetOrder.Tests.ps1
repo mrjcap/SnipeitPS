@@ -51,9 +51,7 @@ Describe 'Set-SnipeitFieldsetOrder' {
                 )
             }
 
-            # Missing field 20
             { Set-SnipeitFieldsetOrder -id 3 -item 10 -Session $script:testSession -Confirm:$false } | Should -Throw
-            # Extra field 99
             { Set-SnipeitFieldsetOrder -id 3 -item 10, 20, 99 -Session $script:testSession -Confirm:$false } | Should -Throw
         }
 

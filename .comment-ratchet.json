@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "description": "Per-file maximum allowed non-help code comment counts. Ratchet down only; unlisted files default to 0.",
+  "files": {}
+}

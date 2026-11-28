@@ -20,7 +20,6 @@ function Send-SnipeitMultipart {
         [string]$Method = 'POST'
     )
 
-    # Validate all file paths upfront
     $resolvedFiles = [System.Collections.Generic.List[string]]::new()
     if ($null -ne $Files) {
         foreach ($fileItem in $Files) {
@@ -48,7 +47,6 @@ function Send-SnipeitMultipart {
             $bodyStream.Write($bytes, 0, $bytes.Length)
         }
 
-        # Write form fields
         if ($null -ne $Fields) {
             foreach ($key in $Fields.Keys) {
                 $val = $Fields[$key]
@@ -60,7 +58,6 @@ function Send-SnipeitMultipart {
             }
         }
 
-        # Write files
         foreach ($file in $resolvedFiles) {
             $fileName = [System.IO.Path]::GetFileName($file)
             & $writeString "--$boundary$crlf"
@@ -76,7 +73,6 @@ function Send-SnipeitMultipart {
             & $writeString "$crlf"
         }
 
-        # Closing boundary
         & $writeString "--$boundary--$crlf"
 
         $bodyStream.Position = 0

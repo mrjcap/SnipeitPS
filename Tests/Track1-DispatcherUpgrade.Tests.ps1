@@ -145,8 +145,6 @@ Describe 'Invoke-SnipeitMethod Track 1 Upgrades' {
                 $script:SnipeitPSSession.apiKey = (ConvertTo-SecureString 'key' -AsPlainText -Force)
                 $script:SnipeitPSSession.throttleLimit = 0
 
-                # Return a JSON response with status=error directly (not via HTTP exception)
-                # to test the structured error path in response processing
                 Mock Invoke-RestMethod {
                     return [PSCustomObject]@{ status = 'error'; messages = [PSCustomObject]@{ name = @('Name is required.') } }
                 }

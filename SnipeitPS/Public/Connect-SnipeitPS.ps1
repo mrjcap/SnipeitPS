@@ -113,7 +113,6 @@ function Connect-SnipeitPS {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-        # Enforce TLS 1.2 - PS5.1 with older .NET may default to TLS 1.0/1.1
         if (-not $script:IsPowerShell7) {
             [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         }

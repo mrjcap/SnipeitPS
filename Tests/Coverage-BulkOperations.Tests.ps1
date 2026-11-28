@@ -97,7 +97,6 @@ Describe "Snipe-IT Bulk Asset Operations and Auditing (grokability/snipe-it#1927
         It "Supports image parameter on Update-SnipeitAssetAudit" {
             InModuleScope 'SnipeitPS' {
                 Mock Invoke-SnipeitMethod { return @{ status = "success" } }
-                # Create a temporary dummy file to satisfy ValidateScript({Test-Path $_})
                 $tempFile = [System.IO.Path]::GetTempFileName()
                 try {
                     Update-SnipeitAssetAudit -id 42 -image $tempFile -note "With photo" -Confirm:$false

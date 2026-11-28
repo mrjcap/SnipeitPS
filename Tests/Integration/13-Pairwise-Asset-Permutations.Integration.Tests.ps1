@@ -16,7 +16,6 @@ BeforeAll {
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)
 
-    # Pre-requisite entities
     $script:pairCat = New-SnipeitCategory -name "INT-PairCat-$($script:testTimestamp)" -category_type "asset"
     $script:pairMfg = New-SnipeitManufacturer -name "INT-PairMfg-$($script:testTimestamp)"
     $script:pairLoc = New-SnipeitLocation -name "INT-PairLoc-$($script:testTimestamp)"

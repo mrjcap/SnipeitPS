@@ -2,10 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# 1. Set-SnipeitAccessory
-# ============================================================
-
 Describe "Set-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -75,10 +71,6 @@ Describe "Set-SnipeitAccessory" {
         }
     }
 }
-
-# ============================================================
-# 2. Set-SnipeitAsset
-# ============================================================
 
 Describe "Set-SnipeitAsset" {
     BeforeAll {
@@ -183,10 +175,6 @@ Describe "Set-SnipeitAsset" {
     }
 }
 
-# ============================================================
-# 3. Set-SnipeitCategory
-# ============================================================
-
 Describe "Set-SnipeitCategory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -242,10 +230,6 @@ Describe "Set-SnipeitCategory" {
         }
     }
 }
-
-# ============================================================
-# 4. Set-SnipeitCompany
-# ============================================================
 
 Describe "Set-SnipeitCompany" {
     BeforeAll {
@@ -304,10 +288,6 @@ Describe "Set-SnipeitCompany" {
         }
     }
 }
-
-# ============================================================
-# 5. Set-SnipeitComponent
-# ============================================================
 
 Describe "Set-SnipeitComponent" {
     BeforeAll {
@@ -376,10 +356,6 @@ Describe "Set-SnipeitComponent" {
         }
     }
 }
-
-# ============================================================
-# 6. Set-SnipeitConsumable
-# ============================================================
 
 Describe "Set-SnipeitConsumable" {
     BeforeAll {
@@ -450,10 +426,6 @@ Describe "Set-SnipeitConsumable" {
     }
 }
 
-# ============================================================
-# 7. Set-SnipeitCustomField
-# ============================================================
-
 Describe "Set-SnipeitCustomField" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -514,10 +486,6 @@ Describe "Set-SnipeitCustomField" {
     }
 }
 
-# ============================================================
-# 8. Set-SnipeitDepartment
-# ============================================================
-
 Describe "Set-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -577,10 +545,6 @@ Describe "Set-SnipeitDepartment" {
         }
     }
 }
-
-# ============================================================
-# 9. Set-SnipeitLocation
-# ============================================================
 
 Describe "Set-SnipeitLocation" {
     BeforeAll {
@@ -643,10 +607,6 @@ Describe "Set-SnipeitLocation" {
     }
 }
 
-# ============================================================
-# 10. Set-SnipeitModel
-# ============================================================
-
 Describe "Set-SnipeitModel" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -707,10 +667,6 @@ Describe "Set-SnipeitModel" {
     }
 }
 
-# ============================================================
-# 11. Set-SnipeitStatus
-# ============================================================
-
 Describe "Set-SnipeitStatus" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -765,10 +721,6 @@ Describe "Set-SnipeitStatus" {
         }
     }
 }
-
-# ============================================================
-# 12. Set-SnipeitUser
-# ============================================================
 
 Describe "Set-SnipeitUser" {
     BeforeAll {
@@ -860,10 +812,6 @@ Describe "Set-SnipeitUser" {
     }
 }
 
-# ============================================================
-# 13. Set-SnipeitAccessoryOwner
-# ============================================================
-
 Describe "Set-SnipeitAccessoryOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -917,10 +865,6 @@ Describe "Set-SnipeitAccessoryOwner" {
         }
     }
 }
-
-# ============================================================
-# 14. Set-SnipeitLicenseSeat
-# ============================================================
 
 Describe "Set-SnipeitLicenseSeat" {
     BeforeAll {

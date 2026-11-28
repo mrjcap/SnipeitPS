@@ -2,9 +2,6 @@
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Reset-SnipeitAssetOwner
-# ============================================================
 Describe "Reset-SnipeitAssetOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -65,9 +62,6 @@ Describe "Reset-SnipeitAssetOwner" {
     }
 }
 
-# ============================================================
-# Reset-SnipeitAccessoryOwner
-# ============================================================
 Describe "Reset-SnipeitAccessoryOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -96,9 +90,6 @@ Describe "Reset-SnipeitAccessoryOwner" {
     }
 }
 
-# ============================================================
-# Connect-SnipeitPS
-# ============================================================
 Describe "Connect-SnipeitPS" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -167,9 +158,6 @@ Describe "Connect-SnipeitPS" {
     }
 }
 
-# ============================================================
-# Set-SnipeitInfo
-# ============================================================
 Describe "Set-SnipeitInfo" {
     It "Calls Connect-SnipeitPS and shows deprecation warning" {
         InModuleScope 'SnipeitPS' {
@@ -182,9 +170,6 @@ Describe "Set-SnipeitInfo" {
     }
 }
 
-# ============================================================
-# Update-SnipeitAlias
-# ============================================================
 Describe "Update-SnipeitAlias" {
     It "Replaces old function names with new ones" {
         InModuleScope 'SnipeitPS' {
@@ -210,14 +195,10 @@ Describe "Update-SnipeitAlias" {
     }
 }
 
-# ============================================================
-# Save-SnipeitBackup
-# ============================================================
 Describe "Save-SnipeitBackup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
             Mock Save-SnipeitApiFile { [pscustomobject]@{ Length = 0; ContentType = 'application/octet-stream' } }
-            # Set up session
             $SnipeitPSSession.url = "https://snipeit.example.com"
             $SnipeitPSSession.apiKey = ConvertTo-SecureString "testkey" -AsPlainText -Force
         }

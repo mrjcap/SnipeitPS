@@ -2,8 +2,6 @@
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# Group A: Paginated GET with $id
-
 Describe "Get-SnipeitAssetLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -274,8 +272,6 @@ Describe "Get-SnipeitConsumableUser" {
     }
 }
 
-# Group B: Paginated GET without $id
-
 Describe "Get-SnipeitAuditDue" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -362,8 +358,6 @@ Describe "Get-SnipeitAuditOverdue" {
     }
 }
 
-# Group C: Simple GET
-
 Describe "Get-SnipeitBackup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -381,8 +375,6 @@ Describe "Get-SnipeitBackup" {
         }
     }
 }
-
-# Group D: File download
 
 Describe "Save-SnipeitBackup" {
     It "Has SupportsShouldProcess attribute" {
@@ -404,7 +396,6 @@ Describe "Save-SnipeitBackup" {
 
     It "Does not call Invoke-SnipeitMethod (uses Invoke-RestMethod directly)" {
         InModuleScope 'SnipeitPS' {
-            # Verify function source does not invoke Invoke-SnipeitMethod (ignore comments)
             $funcDef = (Get-Command Save-SnipeitBackup).ScriptBlock.ToString()
             $lines = $funcDef -split "`n" | Where-Object { $_ -notmatch '^\s*#' }
             ($lines -join "`n") | Should -Not -Match 'Invoke-SnipeitMethod'

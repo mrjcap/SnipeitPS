@@ -81,7 +81,6 @@ function Update-SnipeitAlias() {
             ForEach ($st in $String) {
                 $result = $st
                 ForEach ($key in $SnipeitAliases.Keys ) {
-                    #Write-Verbose "Replacing $key with $($SnipeitAliases[$key])"
                     $result = $result -replace [regex]::Escape($key), $SnipeitAliases[$key]
                 }
                 $result

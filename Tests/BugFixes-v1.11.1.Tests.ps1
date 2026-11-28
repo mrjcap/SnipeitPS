@@ -2,10 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Bug Fix #1: New-SnipeitSupplier endpoint typo
-# ============================================================
-
 Describe "New-SnipeitSupplier" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -71,10 +67,6 @@ Describe "New-SnipeitSupplier" {
     }
 }
 
-# ============================================================
-# Bug Fix #2: Set-SnipeitSupplier missing $id parameter
-# ============================================================
-
 Describe "Set-SnipeitSupplier" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -136,10 +128,6 @@ Describe "Set-SnipeitSupplier" {
         }
     }
 }
-
-# ============================================================
-# Bug Fix #3: Set-SnipeitManufacturer missing $id parameter
-# ============================================================
 
 Describe "Set-SnipeitManufacturer" {
     BeforeAll {
@@ -203,10 +191,6 @@ Describe "Set-SnipeitManufacturer" {
     }
 }
 
-# ============================================================
-# Bug Fix #4: New-SnipeitLicense license_email type
-# ============================================================
-
 Describe "New-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -256,10 +240,6 @@ Describe "New-SnipeitLicense" {
     }
 }
 
-# ============================================================
-# Bug Fix #5: Set-SnipeitLicense license_email type
-# ============================================================
-
 Describe "Set-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -307,10 +287,6 @@ Describe "Set-SnipeitLicense" {
     }
 }
 
-# ============================================================
-# Bug Fix #6: New-SnipeitManufacturer uses Get-ParameterValue
-# ============================================================
-
 Describe "New-SnipeitManufacturer" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -354,10 +330,6 @@ Describe "New-SnipeitManufacturer" {
         }
     }
 }
-
-# ============================================================
-# Bug Fix #7: Set-SnipeitAssetOwner missing status_id
-# ============================================================
 
 Describe "Set-SnipeitAssetOwner" {
     BeforeAll {

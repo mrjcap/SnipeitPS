@@ -16,7 +16,6 @@ BeforeAll {
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)
 
-    # Pre-requisite Categories and Manufacturer
     $script:accCat = New-SnipeitCategory -name "INT-AccCat-$($script:testTimestamp)" -category_type "accessory"
     $script:conCat = New-SnipeitCategory -name "INT-ConCat-$($script:testTimestamp)" -category_type "consumable"
     $script:cmpCat = New-SnipeitCategory -name "INT-CmpCat-$($script:testTimestamp)" -category_type "component"

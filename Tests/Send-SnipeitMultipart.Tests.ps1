@@ -50,7 +50,6 @@ Describe 'Send-SnipeitMultipart Helper' {
             $bodyBytes = [byte[]]$script:capturedBody
             $bodyBytes.Length | Should -BeGreaterThan $script:binaryFixture.Length
 
-            # Verify the exact fixture bytes exist consecutively in the body stream
             $found = $false
             for ($i = 0; $i -le ($bodyBytes.Length - $script:binaryFixture.Length); $i++) {
                 $match = $true

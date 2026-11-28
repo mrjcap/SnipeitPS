@@ -2,14 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Unit tests for -all pagination delegation
-# Each of these functions delegates pagination to Invoke-SnipeitMethod
-# with -Paginate:$all, streaming each page directly through the pipeline.
-# ============================================================
-
-# ---- Functions WITH -id parameter (1-5) --------------------
-
 Describe "Get-SnipeitAssetLicense -all pagination" {
     It "Delegates pagination to Invoke-SnipeitMethod when -all is specified" {
         InModuleScope 'SnipeitPS' {
@@ -94,8 +86,6 @@ Describe "Get-SnipeitUserLicense -all pagination" {
         }
     }
 }
-
-# ---- Functions WITHOUT -id parameter (6-7) -----------------
 
 Describe "Get-SnipeitConsumableUser -all pagination" {
     It "Delegates pagination to Invoke-SnipeitMethod when -all is specified" {

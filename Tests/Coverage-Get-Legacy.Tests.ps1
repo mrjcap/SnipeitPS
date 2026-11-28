@@ -2,9 +2,6 @@
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ────────────────────────────────────────────
-# 1. Get-SnipeitAsset
-# ────────────────────────────────────────────
 Describe "Get-SnipeitAsset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -12,7 +9,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Search (default)
     It "Calls /api/v1/hardware endpoint for search" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -search "laptop"
@@ -22,7 +18,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Get with id
     It "Calls /api/v1/hardware/{id} endpoint when ID specified" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -id 5
@@ -32,7 +27,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Get with asset tag
     It "Calls /api/v1/hardware/bytag/{tag} endpoint when asset_tag specified" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -asset_tag "TAG001"
@@ -42,7 +36,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Get with serial
     It "Calls /api/v1/hardware/byserial/{serial} endpoint when serial specified" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -serial "SN1234"
@@ -52,7 +45,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Assets due auditing soon
     It "Calls /api/v1/hardware/audit/due endpoint for audit_due" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -audit_due
@@ -62,7 +54,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Assets overdue for auditing
     It "Calls /api/v1/hardware/audit/overdue endpoint for audit_overdue" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -audit_overdue
@@ -72,7 +63,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Assets checked out to user id
     It "Calls /api/v1/users/{user_id}/assets endpoint for user_id" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -user_id 4
@@ -82,7 +72,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # Parameter set: Assets with component id
     It "Calls /api/v1/components/{component_id}/assets endpoint for component_id" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -component_id 7
@@ -92,7 +81,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # customfields hashtable merge
     It "Merges customfields hashtable into search parameters" {
         InModuleScope 'SnipeitPS' {
             Get-SnipeitAsset -customfields @{ "_snipeit_mac_address_1" = "00:11:22:33:44:55" }
@@ -102,7 +90,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # -all pagination parameter
     It "Handles -all pagination delegation" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod {
@@ -116,7 +103,6 @@ Describe "Get-SnipeitAsset" {
         }
     }
 
-    # -all with -offset
     It "Handles -all with -offset parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @([PSCustomObject]@{ id = 1; name = "Asset1" }) }
@@ -129,9 +115,6 @@ Describe "Get-SnipeitAsset" {
     }
 }
 
-# ────────────────────────────────────────────
-# 2. Get-SnipeitAccessory
-# ────────────────────────────────────────────
 Describe "Get-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -191,9 +174,6 @@ Describe "Get-SnipeitAccessory" {
     }
 }
 
-# ────────────────────────────────────────────
-# 3. Get-SnipeitActivity
-# ────────────────────────────────────────────
 Describe "Get-SnipeitActivity" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -286,9 +266,6 @@ Describe "Get-SnipeitActivity" {
     }
 }
 
-# ────────────────────────────────────────────
-# 4. Get-SnipeitAssetMaintenance
-# ────────────────────────────────────────────
 Describe "Get-SnipeitAssetMaintenance" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -339,9 +316,6 @@ Describe "Get-SnipeitAssetMaintenance" {
     }
 }
 
-# ────────────────────────────────────────────
-# 5. Get-SnipeitCategory
-# ────────────────────────────────────────────
 Describe "Get-SnipeitCategory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -392,9 +366,6 @@ Describe "Get-SnipeitCategory" {
     }
 }
 
-# ────────────────────────────────────────────
-# 6. Get-SnipeitCompany
-# ────────────────────────────────────────────
 Describe "Get-SnipeitCompany" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -445,9 +416,6 @@ Describe "Get-SnipeitCompany" {
     }
 }
 
-# ────────────────────────────────────────────
-# 7. Get-SnipeitComponent
-# ────────────────────────────────────────────
 Describe "Get-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -498,9 +466,6 @@ Describe "Get-SnipeitComponent" {
     }
 }
 
-# ────────────────────────────────────────────
-# 8. Get-SnipeitConsumable
-# ────────────────────────────────────────────
 Describe "Get-SnipeitConsumable" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -558,9 +523,6 @@ Describe "Get-SnipeitConsumable" {
     }
 }
 
-# ────────────────────────────────────────────
-# 9. Get-SnipeitCustomField
-# ────────────────────────────────────────────
 Describe "Get-SnipeitCustomField" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -587,9 +549,6 @@ Describe "Get-SnipeitCustomField" {
     }
 }
 
-# ────────────────────────────────────────────
-# 10. Get-SnipeitDepartment
-# ────────────────────────────────────────────
 Describe "Get-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -640,9 +599,6 @@ Describe "Get-SnipeitDepartment" {
     }
 }
 
-# ────────────────────────────────────────────
-# 11. Get-SnipeitFieldset
-# ────────────────────────────────────────────
 Describe "Get-SnipeitFieldset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -669,9 +625,6 @@ Describe "Get-SnipeitFieldset" {
     }
 }
 
-# ────────────────────────────────────────────
-# 12. Get-SnipeitLicense
-# ────────────────────────────────────────────
 Describe "Get-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -740,9 +693,6 @@ Describe "Get-SnipeitLicense" {
     }
 }
 
-# ────────────────────────────────────────────
-# 13. Get-SnipeitLicenseSeat
-# ────────────────────────────────────────────
 Describe "Get-SnipeitLicenseSeat" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -793,9 +743,6 @@ Describe "Get-SnipeitLicenseSeat" {
     }
 }
 
-# ────────────────────────────────────────────
-# 14. Get-SnipeitLocation
-# ────────────────────────────────────────────
 Describe "Get-SnipeitLocation" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -846,9 +793,6 @@ Describe "Get-SnipeitLocation" {
     }
 }
 
-# ────────────────────────────────────────────
-# 15. Get-SnipeitManufacturer
-# ────────────────────────────────────────────
 Describe "Get-SnipeitManufacturer" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -899,9 +843,6 @@ Describe "Get-SnipeitManufacturer" {
     }
 }
 
-# ────────────────────────────────────────────
-# 16. Get-SnipeitModel
-# ────────────────────────────────────
 Describe "Get-SnipeitModel" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -952,9 +893,6 @@ Describe "Get-SnipeitModel" {
     }
 }
 
-# ────────────────────────────────────────────
-# 17. Get-SnipeitStatus
-# ────────────────────────────────────────────
 Describe "Get-SnipeitStatus" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -1005,9 +943,6 @@ Describe "Get-SnipeitStatus" {
     }
 }
 
-# ────────────────────────────────────────────
-# 18. Get-SnipeitSupplier
-# ────────────────────────────────────────────
 Describe "Get-SnipeitSupplier" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -1058,9 +993,6 @@ Describe "Get-SnipeitSupplier" {
     }
 }
 
-# ────────────────────────────────────────────
-# 19. Get-SnipeitUser
-# ────────────────────────────────────────────
 Describe "Get-SnipeitUser" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -1120,9 +1052,6 @@ Describe "Get-SnipeitUser" {
     }
 }
 
-# ────────────────────────────────────────────
-# 20. Get-SnipeitAccessoryOwner
-# ────────────────────────────────────────────
 Describe "Get-SnipeitAccessoryOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {

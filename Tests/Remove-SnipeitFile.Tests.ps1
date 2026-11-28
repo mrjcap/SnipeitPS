@@ -38,7 +38,6 @@ Describe 'Remove-SnipeitFile' {
                 throw 'Should not be called for audits'
             }
 
-            # Audits is excluded from the ValidateSet on EntityType
             { Remove-SnipeitFile -EntityType 'audits' -id 1 -file_id 10 -Session $script:testSession } |
                 Should -Throw
         }

@@ -2,9 +2,6 @@
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# Remove-SnipeitAccessory  ->  /api/v1/accessories/$id
-# ============================================================
 Describe "Remove-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -38,9 +35,6 @@ Describe "Remove-SnipeitAccessory" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitAsset  ->  /api/v1/hardware/$id
-# ============================================================
 Describe "Remove-SnipeitAsset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -74,9 +68,6 @@ Describe "Remove-SnipeitAsset" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitAssetMaintenance  ->  /api/v1/maintenances/$id
-# ============================================================
 Describe "Remove-SnipeitAssetMaintenance" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -110,9 +101,6 @@ Describe "Remove-SnipeitAssetMaintenance" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitCategory  ->  /api/v1/categories/$id
-# ============================================================
 Describe "Remove-SnipeitCategory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -146,9 +134,6 @@ Describe "Remove-SnipeitCategory" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitCompany  ->  /api/v1/companies/$id
-# ============================================================
 Describe "Remove-SnipeitCompany" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -182,9 +167,6 @@ Describe "Remove-SnipeitCompany" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitComponent  ->  /api/v1/components/$id
-# ============================================================
 Describe "Remove-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -218,9 +200,6 @@ Describe "Remove-SnipeitComponent" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitConsumable  ->  /api/v1/consumables/$id
-# ============================================================
 Describe "Remove-SnipeitConsumable" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -254,9 +233,6 @@ Describe "Remove-SnipeitConsumable" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitCustomField  ->  /api/v1/fields/$id
-# ============================================================
 Describe "Remove-SnipeitCustomField" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -290,9 +266,6 @@ Describe "Remove-SnipeitCustomField" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitDepartment  ->  /api/v1/departments/$id
-# ============================================================
 Describe "Remove-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -326,9 +299,6 @@ Describe "Remove-SnipeitDepartment" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitLicense  ->  /api/v1/licenses/$id
-# ============================================================
 Describe "Remove-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -362,9 +332,6 @@ Describe "Remove-SnipeitLicense" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitLocation  ->  /api/v1/locations/$id
-# ============================================================
 Describe "Remove-SnipeitLocation" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -398,9 +365,6 @@ Describe "Remove-SnipeitLocation" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitManufacturer  ->  /api/v1/manufacturers/$id
-# ============================================================
 Describe "Remove-SnipeitManufacturer" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -434,9 +398,6 @@ Describe "Remove-SnipeitManufacturer" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitModel  ->  /api/v1/models/$id
-# ============================================================
 Describe "Remove-SnipeitModel" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -470,9 +431,6 @@ Describe "Remove-SnipeitModel" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitSupplier  ->  /api/v1/suppliers/$id
-# ============================================================
 Describe "Remove-SnipeitSupplier" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
@@ -506,9 +464,6 @@ Describe "Remove-SnipeitSupplier" {
     }
 }
 
-# ============================================================
-# Remove-SnipeitUser  ->  /api/v1/users/$id
-# ============================================================
 Describe "Remove-SnipeitUser" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {

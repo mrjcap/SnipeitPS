@@ -31,16 +31,12 @@ Describe 'New-SnipeitPersonalAccessToken' {
             $call.Body.name | Should -Be 'Deployer'
             $call.Session | Should -Be $script:testSession
 
-            # Secret encapsulation check:
             $res.id | Should -Be 'new-token-id-123'
             $res.name | Should -Be 'Deployer'
             $res.TokenSecret | Should -BeOfType [System.Security.SecureString]
-            # Plain text token property must NOT be present
             $res.PSObject.Properties['token'] | Should -BeNullOrEmpty
-            # TypeName tag
             $res.PSObject.TypeNames[0] | Should -Be 'SnipeitPS.PersonalAccessToken'
 
-            # Ensure secret can be decrypted back from SecureString
             $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($res.TokenSecret)
             $plain = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
             [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)

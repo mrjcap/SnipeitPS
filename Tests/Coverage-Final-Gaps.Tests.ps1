@@ -2,10 +2,6 @@ BeforeAll {
     Import-Module "$PSScriptRoot\..\SnipeitPS\SnipeitPS.psd1" -Force
 }
 
-# ============================================================
-# ValidateScript image param tests
-# ============================================================
-
 Describe "New-SnipeitAsset image param" {
     It "Passes image path through ValidateScript" {
         InModuleScope 'SnipeitPS' {
@@ -55,10 +51,6 @@ Describe "Set-SnipeitCategory image param" {
     }
 }
 
-# ============================================================
-# Save-SnipeitBackup error handling
-# ============================================================
-
 Describe "Save-SnipeitBackup error handling" {
     It "Writes error when the backup download fails" {
         InModuleScope 'SnipeitPS' {
@@ -71,10 +63,6 @@ Describe "Save-SnipeitBackup error handling" {
         }
     }
 }
-
-# ============================================================
-# Connect-SnipeitPS throttlePeriod default
-# ============================================================
 
 Describe "Connect-SnipeitPS throttlePeriod default" {
     It "Defaults throttlePeriod to 60000 when throttleLimit is set but throttlePeriod is not" {

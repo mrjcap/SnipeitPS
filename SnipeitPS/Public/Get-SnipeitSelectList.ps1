@@ -135,7 +135,6 @@ function Get-SnipeitSelectList {
         if ($PSBoundParameters.ContainsKey('excludeIds') -and $EntityType -ne 'Location') {
             throw "Parameter 'excludeIds' is only supported for EntityType 'Location'."
         }
-        # Validate entity-specific parameters
         if ($PSBoundParameters.ContainsKey('ItemType') -and $EntityType -ne 'Category') {
             throw "Parameter 'ItemType' is only supported for EntityType 'Category'."
         }

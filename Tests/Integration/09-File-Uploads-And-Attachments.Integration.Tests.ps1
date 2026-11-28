@@ -11,7 +11,6 @@ Describe "Live Snipe-IT Integration: File Uploads & Attachments" -Tag "Integrati
         Connect-SnipeitPS -URL $testUrl -apiKey $testKey
         $script:testTimestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
-        # Pre-requisite Category, Manufacturer, Model, Status, Asset
         $script:cat = New-SnipeitCategory -name "INT-FileCat-$($script:testTimestamp)" -category_type "asset"
         $script:mfg = New-SnipeitManufacturer -name "INT-FileMfg-$($script:testTimestamp)"
         $script:model = New-SnipeitModel -name "INT-FileModel-$($script:testTimestamp)" -category_id $script:cat.id -manufacturer_id $script:mfg.id

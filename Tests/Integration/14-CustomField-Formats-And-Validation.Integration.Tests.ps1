@@ -8,26 +8,21 @@ BeforeAll {
     Connect-SnipeitPS -URL $testUrl -apiKey $testKey
     $script:testTimestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
-    # Pre-requisite Category & Manufacturer
     $script:cfCat = New-SnipeitCategory -name "INT-CFCat-$($script:testTimestamp)" -category_type "asset"
     $script:cfMfg = New-SnipeitManufacturer -name "INT-CFMfg-$($script:testTimestamp)"
 
-    # Create Custom Fieldset
     $script:cfFieldset = New-SnipeitFieldset -name "INT-CFSet-$($script:testTimestamp)"
 
-    # Create Diverse Custom Fields
     $script:macField = New-SnipeitCustomField -name "INT-MAC-$($script:testTimestamp)" -element "text" -format "MAC"
     $script:ipField = New-SnipeitCustomField -name "INT-IP-$($script:testTimestamp)" -element "text" -format "IP"
     $script:notesField = New-SnipeitCustomField -name "INT-TextArea-$($script:testTimestamp)" -element "textarea" -format "ANY"
 
-    # Associate Fields to Fieldset via Register-SnipeitCustomField
     if ($script:cfFieldset -and $script:cfFieldset.id) {
         $null = Register-SnipeitCustomField -id $script:macField.id -fieldset_id $script:cfFieldset.id
         $null = Register-SnipeitCustomField -id $script:ipField.id -fieldset_id $script:cfFieldset.id
         $null = Register-SnipeitCustomField -id $script:notesField.id -fieldset_id $script:cfFieldset.id
     }
 
-    # Create Model linked to Fieldset
     $script:cfModel = New-SnipeitModel -name "INT-CFModel-$($script:testTimestamp)" `
         -category_id $script:cfCat.id `
         -manufacturer_id $script:cfMfg.id `
