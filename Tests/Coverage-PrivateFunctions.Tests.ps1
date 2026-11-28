@@ -114,6 +114,57 @@ Describe "Get-ParameterValue" {
             $result.ContainsKey('created_at') | Should -BeFalse
         }
     }
+
+    It "Prefers BoundParameters over explicit DefaultValues for the same key" {
+        InModuleScope 'SnipeitPS' {
+            $cmd = Get-Command Get-SnipeitAsset
+            $result = Get-ParameterValue -Command $cmd -BoundParameters @{ limit = 10 } -DefaultValues @{ limit = 25 }
+            $result['limit'] | Should -Be 10
+        }
+    }
+
+    It "Coerces declared AST defaults to ParameterType before implied-default filtering" {
+        InModuleScope 'SnipeitPS' {
+            function Invoke-CoercedDefaultCaller {
+                [CmdletBinding()]
+                param(
+                    [int]$zero_limit = '00',
+                    [int]$nonzero_limit = '25'
+                )
+
+                return Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+            }
+
+            $result = Invoke-CoercedDefaultCaller
+            $result.ContainsKey('zero_limit') | Should -BeFalse
+            $result['nonzero_limit'] | Should -BeOfType [int]
+            $result['nonzero_limit'] | Should -Be 25
+        }
+    }
+
+    It "Returns isolated copies of cached mutable hashtable and array defaults across calls" {
+        InModuleScope 'SnipeitPS' {
+            function Invoke-MutableDefaultCaller {
+                [CmdletBinding()]
+                param(
+                    [hashtable]$meta = @{ nested = @{ tag = 'orig' }; items = @('a') },
+                    [string[]]$tags = @('first')
+                )
+
+                return Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+            }
+
+            $first = Invoke-MutableDefaultCaller
+            $first['meta']['nested']['tag'] = 'mutated'
+            $first['meta']['items'][0] = 'z'
+            $first['tags'][0] = 'changed'
+
+            $second = Invoke-MutableDefaultCaller
+            $second['meta']['nested']['tag'] | Should -Be 'orig'
+            $second['meta']['items'][0] | Should -Be 'a'
+            $second['tags'][0] | Should -Be 'first'
+        }
+    }
 }
 
 Describe "Invoke-SnipeitMethod - Connect credentials (PS7)" {

@@ -125,6 +125,29 @@ function Get-ParameterValue {
         }
     }
 
+    function Copy-DefaultValue {
+        param($Value)
+
+        if ($Value -is [hashtable]) {
+            $copy = @{}
+            foreach ($entry in $Value.GetEnumerator()) {
+                $copy[$entry.Key] = Copy-DefaultValue -Value $entry.Value
+            }
+            return $copy
+        }
+
+        if ($Value -is [array] -and $Value.Rank -eq 1) {
+            $elementType = $Value.GetType().GetElementType()
+            $copy = [array]::CreateInstance($elementType, $Value.Length)
+            for ($i = 0; $i -lt $Value.Length; $i++) {
+                $copy.SetValue((Copy-DefaultValue -Value $Value.GetValue($i)), $i)
+            }
+            return ,$copy
+        }
+
+        return $Value
+    }
+
     $ParameterValues = @{}
     if ($null -ne $targetParameters) {
         $defaultHasContainsKey = $null -ne $DefaultValues -and $null -ne $DefaultValues.PSObject.Methods['ContainsKey']
@@ -133,7 +156,18 @@ function Get-ParameterValue {
         foreach ($parameter in $targetParameters.GetEnumerator()) {
             $key = $parameter.Key
             if (-not $excludeLookup.Contains($key)) {
+                $inBoundParameters = if ($null -ne $BoundParameters) {
+                    if ($boundHasContainsKey) { $BoundParameters.ContainsKey($key) } else { $BoundParameters.Contains($key) }
+                } else {
+                    $false
+                }
+                if ($inBoundParameters) {
+                    $ParameterValues[$key] = $BoundParameters[$key]
+                    continue
+                }
+
                 $hasDefault = $false
+                $fromCache = $false
                 $defaultCandidate = $null
                 $inDefaultValues = if ($null -ne $DefaultValues) {
                     if ($defaultHasContainsKey) { $DefaultValues.ContainsKey($key) } else { $DefaultValues.Contains($key) }
@@ -146,6 +180,7 @@ function Get-ParameterValue {
                     $defaultCandidate = $DefaultValues[$key]
                 } elseif ($declaredDefaults.ContainsKey($key)) {
                     $hasDefault = $true
+                    $fromCache = $true
                     $defaultCandidate = $declaredDefaults[$key]
                 }
 
@@ -155,7 +190,17 @@ function Get-ParameterValue {
                     } else {
                         $null
                     }
-                    $isImpliedDefault = if ($defaultCandidate -is [array]) {
+                    if ($null -ne $paramType -and -not ($defaultCandidate -is $paramType)) {
+                        try {
+                            $defaultCandidate = [System.Management.Automation.LanguagePrimitives]::ConvertTo($defaultCandidate, $paramType)
+                        } catch {
+                            Write-Debug "Could not coerce default for parameter '$key' to $($paramType.FullName): $_"
+                        }
+                    }
+
+                    $isImpliedDefault = if ($null -eq $defaultCandidate) {
+                        $true
+                    } elseif ($defaultCandidate -is [array]) {
                         $defaultCandidate.Count -eq 0
                     } elseif ($null -ne $paramType) {
                         $defaultCandidate -eq ($null -as $paramType)
@@ -163,17 +208,11 @@ function Get-ParameterValue {
                         $false
                     }
                     if (-not $isImpliedDefault) {
+                        if ($fromCache -and ($defaultCandidate -is [hashtable] -or $defaultCandidate -is [array])) {
+                            $defaultCandidate = Copy-DefaultValue -Value $defaultCandidate
+                        }
                         $ParameterValues[$key] = $defaultCandidate
                     }
-                }
-
-                $inBoundParameters = if ($null -ne $BoundParameters) {
-                    if ($boundHasContainsKey) { $BoundParameters.ContainsKey($key) } else { $BoundParameters.Contains($key) }
-                } else {
-                    $false
-                }
-                if ($inBoundParameters) {
-                    $ParameterValues[$key] = $BoundParameters[$key]
                 }
             }
         }
