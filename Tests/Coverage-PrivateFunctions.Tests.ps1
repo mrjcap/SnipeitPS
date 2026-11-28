@@ -724,11 +724,12 @@ Describe "Invoke-SnipeitMethod - Throttle Burst mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Burst'
             $SnipeitPSSession.throttleThreshold = 90
-            $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]::new()
+            $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
             Should -Invoke Start-Sleep -Times 0
+            $SnipeitPSSession.throttledRequests.Count | Should -Be 1
         }
     }
 
@@ -738,7 +739,11 @@ Describe "Invoke-SnipeitMethod - Throttle Burst mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Burst'
             $SnipeitPSSession.throttleThreshold = 90
-            $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).ToFileTime(), (Get-Date).ToFileTime())
+            $queue = [System.Collections.Generic.Queue[long]]::new()
+            $now = (Get-Date).ToFileTime()
+            $queue.Enqueue($now)
+            $queue.Enqueue($now)
+            $SnipeitPSSession.throttledRequests = $queue
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
@@ -759,6 +764,7 @@ Describe "Invoke-SnipeitMethod - Throttle Constant mode" {
             $script:savedThrottleMode = $SnipeitPSSession.throttleMode
             $script:savedThrottleThreshold = $SnipeitPSSession.throttleThreshold
             $script:savedThrottledRequests = $SnipeitPSSession.throttledRequests
+            $script:savedLastRequestFileTime = $SnipeitPSSession.lastRequestFileTime
             $script:savedIsPowerShell7 = $script:IsPowerShell7
 
             $SnipeitPSSession.url = "https://snipeit.example.com"
@@ -779,6 +785,7 @@ Describe "Invoke-SnipeitMethod - Throttle Constant mode" {
             $SnipeitPSSession.throttleMode = $script:savedThrottleMode
             $SnipeitPSSession.throttleThreshold = $script:savedThrottleThreshold
             $SnipeitPSSession.throttledRequests = $script:savedThrottledRequests
+            $SnipeitPSSession.lastRequestFileTime = $script:savedLastRequestFileTime
             $script:IsPowerShell7 = $script:savedIsPowerShell7
         }
     }
@@ -789,7 +796,11 @@ Describe "Invoke-SnipeitMethod - Throttle Constant mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Constant'
             $SnipeitPSSession.throttleThreshold = 90
-            $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).ToFileTime())
+            $now = (Get-Date).ToFileTime()
+            $queue = [System.Collections.Generic.Queue[long]]::new()
+            $queue.Enqueue($now)
+            $SnipeitPSSession.throttledRequests = $queue
+            $SnipeitPSSession.lastRequestFileTime = $now
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
@@ -840,7 +851,7 @@ Describe "Invoke-SnipeitMethod - Throttle Adaptive mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Adaptive'
             $SnipeitPSSession.throttleThreshold = 90
-            $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]::new()
+            $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
@@ -854,8 +865,8 @@ Describe "Invoke-SnipeitMethod - Throttle Adaptive mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Adaptive'
             $SnipeitPSSession.throttleThreshold = 50
-            $reqs = [System.Collections.ArrayList]::new()
-            for ($i = 0; $i -lt 6; $i++) { $null = $reqs.Add((Get-Date).ToFileTime()) }
+            $reqs = [System.Collections.Generic.Queue[long]]::new()
+            for ($i = 0; $i -lt 6; $i++) { $reqs.Enqueue((Get-Date).ToFileTime()) }
             $SnipeitPSSession.throttledRequests = $reqs
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
@@ -870,8 +881,8 @@ Describe "Invoke-SnipeitMethod - Throttle Adaptive mode" {
             $SnipeitPSSession.throttlePeriod = 60000
             $SnipeitPSSession.throttleMode = 'Adaptive'
             $SnipeitPSSession.throttleThreshold = 50
-            $reqs = [System.Collections.ArrayList]::new()
-            for ($i = 0; $i -lt 5; $i++) { $null = $reqs.Add((Get-Date).ToFileTime()) }
+            $reqs = [System.Collections.Generic.Queue[long]]::new()
+            for ($i = 0; $i -lt 5; $i++) { $reqs.Enqueue((Get-Date).ToFileTime()) }
             $SnipeitPSSession.throttledRequests = $reqs
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
@@ -917,7 +928,7 @@ Describe "Invoke-SnipeitMethod - Throttle requests list cleanup" {
         }
     }
 
-    It "Cleans up expired requests and reinitializes list when where-filter returns null" {
+    It "Coerces legacy ArrayList throttledRequests into Queue[long] and drops expired entries" {
         InModuleScope 'SnipeitPS' {
             $SnipeitPSSession.throttleLimit = 10
             $SnipeitPSSession.throttlePeriod = 1
@@ -929,6 +940,8 @@ Describe "Invoke-SnipeitMethod - Throttle requests list cleanup" {
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
             Should -Invoke Start-Sleep -Times 0
+            ($SnipeitPSSession.throttledRequests -is [System.Collections.Generic.Queue[long]]) | Should -BeTrue
+            $SnipeitPSSession.throttledRequests.Count | Should -Be 1
         }
     }
 }
@@ -967,8 +980,11 @@ Describe "Invoke-SnipeitMethod - Debug preference active" {
             $DebugPreference = 'Continue'
             try {
                 Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-                Mock Write-Debug {}
+                $debugMessages = [System.Collections.Generic.List[string]]::new()
+                Mock Write-Debug { param($Message) $debugMessages.Add([string]$Message) }
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" 5>&1 | Out-Null
+                Should -Invoke Invoke-RestMethod -Times 1
+                $debugMessages.Count | Should -BeGreaterThan 0
             } finally {
                 $DebugPreference = 'SilentlyContinue'
             }
@@ -1136,8 +1152,11 @@ Describe "Invoke-SnipeitMethod - Debug with body" {
             $DebugPreference = 'Continue'
             try {
                 Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
-                Mock Write-Debug {}
+                $debugMessages = [System.Collections.Generic.List[string]]::new()
+                Mock Write-Debug { param($Message) $debugMessages.Add([string]$Message) }
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{name='test'; status_id=1} 5>&1 | Out-Null
+                Should -Invoke Invoke-RestMethod -Times 1
+                ($debugMessages -join "`n") | Should -Match 'status_id'
             } finally {
                 $DebugPreference = 'SilentlyContinue'
             }
@@ -1181,16 +1200,21 @@ Describe "Invoke-SnipeitMethod - Throttle null requests list reinitialization" {
         }
     }
 
-    It "Handles empty throttledRequests list after filtering" {
+    It "Handles empty throttledRequests queue after filtering expired timestamps" {
         InModuleScope 'SnipeitPS' {
             $SnipeitPSSession.throttleLimit = 10
             $SnipeitPSSession.throttlePeriod = 1
             $SnipeitPSSession.throttleMode = 'Burst'
             $SnipeitPSSession.throttleThreshold = 90
-            $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).AddMinutes(-10).ToFileTime())
+            $queue = [System.Collections.Generic.Queue[long]]::new()
+            $queue.Enqueue((Get-Date).AddMinutes(-10).ToFileTime())
+            $SnipeitPSSession.throttledRequests = $queue
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
             Mock Start-Sleep {}
             Invoke-SnipeitMethod -Api "/api/v1/hardware"
+            Should -Invoke Start-Sleep -Times 0
+            ($SnipeitPSSession.throttledRequests -is [System.Collections.Generic.Queue[long]]) | Should -BeTrue
+            $SnipeitPSSession.throttledRequests.Count | Should -Be 1
         }
     }
 }
@@ -1239,51 +1263,18 @@ Describe "Invoke-SnipeitMethod - Throttle with debug output" {
                 $SnipeitPSSession.throttlePeriod = 60000
                 $SnipeitPSSession.throttleMode = 'Burst'
                 $SnipeitPSSession.throttleThreshold = 90
-                $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]::new()
+                $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
                 Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
                 Mock Start-Sleep {}
-                Mock Write-Debug {}
+                $debugMessages = [System.Collections.Generic.List[string]]::new()
+                Mock Write-Debug { param($Message) $debugMessages.Add([string]$Message) }
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" 5>&1 | Out-Null
+                Should -Invoke Invoke-RestMethod -Times 1
+                Should -Invoke Start-Sleep -Times 0
+                $debugMessages.Count | Should -BeGreaterThan 0
             } finally {
                 $DebugPreference = 'SilentlyContinue'
             }
-        }
-    }
-}
-
-Describe "Invoke-SnipeitMethod - PSDefaultParameterValues passthrough" {
-    BeforeEach {
-        InModuleScope 'SnipeitPS' {
-            $script:savedUrl = $SnipeitPSSession.url
-            $script:savedApiKey = $SnipeitPSSession.apiKey
-            $script:savedLegacyUrl = $SnipeitPSSession.legacyUrl
-            $script:savedLegacyApiKey = $SnipeitPSSession.legacyApiKey
-            $script:savedThrottleLimit = $SnipeitPSSession.throttleLimit
-            $script:savedIsPowerShell7 = $script:IsPowerShell7
-
-            $SnipeitPSSession.url = "https://snipeit.example.com"
-            $SnipeitPSSession.apiKey = ConvertTo-SecureString "testapikey" -AsPlainText -Force
-            $SnipeitPSSession.legacyUrl = $null
-            $SnipeitPSSession.legacyApiKey = $null
-            $SnipeitPSSession.throttleLimit = 0
-            $script:IsPowerShell7 = $PSVersionTable.PSVersion.Major -ge 7
-        }
-    }
-    AfterEach {
-        InModuleScope 'SnipeitPS' {
-            $SnipeitPSSession.url = $script:savedUrl
-            $SnipeitPSSession.apiKey = $script:savedApiKey
-            $SnipeitPSSession.legacyUrl = $script:savedLegacyUrl
-            $SnipeitPSSession.legacyApiKey = $script:savedLegacyApiKey
-            $SnipeitPSSession.throttleLimit = $script:savedThrottleLimit
-            $script:IsPowerShell7 = $script:savedIsPowerShell7
-        }
-    }
-
-    It "Copies global PSDefaultParameterValues to script scope" {
-        InModuleScope 'SnipeitPS' {
-            Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware"
         }
     }
 }
@@ -1322,7 +1313,9 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
             $VerbosePreference = 'Continue'
             try {
-                Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Verbose 4>&1 | Out-Null
+                $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Verbose 4>&1
+                $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
+                $verboseRecords.Count | Should -BeGreaterThan 0
             } finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
@@ -1334,7 +1327,9 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'error'; messages = 'Not found' } }
             $VerbosePreference = 'Continue'
             try {
-                Invoke-SnipeitMethod -Api "/api/v1/hardware/999" -ErrorAction SilentlyContinue -Verbose 4>&1 | Out-Null
+                $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware/999" -ErrorAction SilentlyContinue -Verbose 4>&1
+                $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
+                $verboseRecords.Count | Should -BeGreaterThan 0
             } finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
@@ -1346,7 +1341,9 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
             Mock Invoke-RestMethod { return $null }
             $VerbosePreference = 'Continue'
             try {
-                Invoke-SnipeitMethod -Api "/api/v1/hardware" -Verbose 4>&1 | Out-Null
+                $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware" -Verbose 4>&1
+                $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
+                $verboseRecords.Count | Should -BeGreaterThan 0
             } finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
@@ -1358,7 +1355,9 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
             Mock Invoke-RestMethod { [PSCustomObject]@{ StatusCode = 'Unauthorized' } }
             $VerbosePreference = 'Continue'
             try {
-                Invoke-SnipeitMethod -Api "/api/v1/hardware" -ErrorAction SilentlyContinue -Verbose 4>&1 | Out-Null
+                $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware" -ErrorAction SilentlyContinue -Verbose 4>&1
+                $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
+                $verboseRecords.Count | Should -BeGreaterThan 0
             } finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
@@ -1410,7 +1409,11 @@ Describe "Invoke-SnipeitMethod - Throttle verbose naptime message" {
                 $SnipeitPSSession.throttlePeriod = 60000
                 $SnipeitPSSession.throttleMode = 'Burst'
                 $SnipeitPSSession.throttleThreshold = 90
-                $SnipeitPSSession.throttledRequests = [System.Collections.ArrayList]@((Get-Date).ToFileTime(), (Get-Date).ToFileTime())
+                $queue = [System.Collections.Generic.Queue[long]]::new()
+                $now = (Get-Date).ToFileTime()
+                $queue.Enqueue($now)
+                $queue.Enqueue($now)
+                $SnipeitPSSession.throttledRequests = $queue
                 Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
                 Mock Start-Sleep {}
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" -Verbose 4>&1 | Out-Null
