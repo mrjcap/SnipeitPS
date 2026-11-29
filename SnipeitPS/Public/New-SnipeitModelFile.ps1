@@ -62,7 +62,9 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
                 Session = $Session
                 Body   = $Values
             }
-            Invoke-SnipeitMethod @Parameters
+            $uploadResult = Invoke-SnipeitMethod @Parameters
+            Test-SnipeitUploadResult -Result $uploadResult -EntityType 'models' -ExpectedCount 1
+            $uploadResult
         }
     }
 

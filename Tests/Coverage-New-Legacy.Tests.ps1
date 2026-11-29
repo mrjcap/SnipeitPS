@@ -184,8 +184,11 @@ Describe "New-SnipeitAssetMaintenance" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod {
-                if ($Method -eq 'GET' -and $Api -eq '/api/v1/maintenance-types') {
-                    [pscustomobject]@{ id = 29; name = 'Maintenance' }
+                if ($Route -eq '/api/v1/maintenance-types/selectlist') {
+                    [pscustomobject]@{
+                        results    = @([pscustomobject]@{ id = 29; text = 'Maintenance' })
+                        pagination = [pscustomobject]@{ more = $false }
+                    }
                 }
             }
         }

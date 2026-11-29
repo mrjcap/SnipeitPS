@@ -15,8 +15,13 @@ Describe "Snipe-IT v8.7.0 Features and Compatibility" {
     Context "Maintenance expected_completion_date (grokability/snipe-it#19339)" {
         BeforeEach {
             InModuleScope 'SnipeitPS' {
-                Mock Invoke-SnipeitMethod { [pscustomobject]@{ id = 29; name = 'Maintenance' } } -ParameterFilter {
-                    $Method -eq 'GET' -and $Api -eq '/api/v1/maintenance-types'
+                Mock Invoke-SnipeitMethod {
+                    [pscustomobject]@{
+                        results    = @([pscustomobject]@{ id = 29; text = 'Maintenance' })
+                        pagination = [pscustomobject]@{ more = $false }
+                    }
+                } -ParameterFilter {
+                    $Route -eq '/api/v1/maintenance-types/selectlist'
                 }
             }
         }

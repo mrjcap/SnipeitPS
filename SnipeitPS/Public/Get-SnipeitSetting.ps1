@@ -2,6 +2,10 @@
 .SYNOPSIS
 Gets Snipe-IT general settings
 
+.DESCRIPTION
+Queries GET /api/v1/settings. Note: current Snipe-IT excludes GET /api/v1/settings from
+routes/api.php and returns HTTP 405 Method Not Allowed.
+
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 

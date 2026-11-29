@@ -228,6 +228,18 @@ function Set-SnipeitUser() {
     )
     begin{
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        foreach ($field in @('location_id', 'department_id', 'manager_id')) {
+            if ($PSBoundParameters.ContainsKey($field) -and $null -ne $PSBoundParameters[$field] -and [int]$PSBoundParameters[$field] -lt 1) {
+                throw [System.ArgumentOutOfRangeException]::new($field, "$field must be a positive integer or null.")
+            }
+        }
+        if ($PSBoundParameters.ContainsKey('groups') -and $null -ne $groups) {
+            foreach ($groupId in $groups) {
+                if ([int]$groupId -lt 1) {
+                    throw [System.ArgumentOutOfRangeException]::new('groups', 'All group IDs must be positive integers.')
+                }
+            }
+        }
 $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         foreach ($field in @('start_date', 'end_date')) {
@@ -257,6 +269,9 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
 
     process{
         foreach($user_id in $id) {
+            if ($PSBoundParameters.ContainsKey('manager_id') -and $null -ne $manager_id -and [int]$manager_id -eq [int]$user_id) {
+                throw [System.ArgumentException]::new("User ID $user_id cannot be set as its own manager.", 'manager_id')
+            }
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id"
                 Method = $RequestType

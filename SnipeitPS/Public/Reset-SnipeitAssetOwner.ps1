@@ -5,6 +5,8 @@ Check in an asset.
 .DESCRIPTION
 Checks in an asset from its current user, location, or asset.
 Supports checkin by asset ID, checkin by asset tag in route, and quickscan checkin by tag/serial in request body.
+Note: on Snipe-IT, supplying field-update parameters (such as name, status_id, or location_id) mutates even
+already-unassigned assets, and server validation failures during checkin are non-atomic with seat/acceptance cleanup.
 
 .PARAMETER id
 Unique ID(s) of the asset(s) to check in.
@@ -76,6 +78,7 @@ function Reset-SnipeitAssetOwner {
         [ValidateSet('asset_tag', 'serial')]
         [string]$checkin_by_field = 'asset_tag',
 
+        [ValidateLength(0, 255)]
         [string]$name,
 
         [switch]$clear_name,
@@ -83,9 +86,11 @@ function Reset-SnipeitAssetOwner {
         [datetime]$checkin_at,
 
         [Parameter(Position = 1)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$status_id,
 
         [Parameter(Position = 2)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$location_id,
 
         [switch]$update_default_location,
