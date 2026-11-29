@@ -5,7 +5,10 @@ BeforeAll {
 Describe "Set-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; company = $null; checkouts_count = 0 } }
+                return $null
+            }
         }
     }
 
@@ -53,7 +56,7 @@ Describe "Set-SnipeitAccessory" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitAccessory -id 1,2 -qty 5 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -ParameterFilter { $Method -ne 'GET' }
         }
     }
 
@@ -292,7 +295,10 @@ Describe "Set-SnipeitCompany" {
 Describe "Set-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; company = $null; qty = 10; remaining = 10 } }
+                return $null
+            }
         }
     }
 
@@ -338,7 +344,7 @@ Describe "Set-SnipeitComponent" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitComponent -id 1,2 -qty 3 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -ParameterFilter { $Method -ne 'GET' }
         }
     }
 
@@ -360,7 +366,10 @@ Describe "Set-SnipeitComponent" {
 Describe "Set-SnipeitConsumable" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; company = $null; checked_out = 0 } }
+                return $null
+            }
         }
     }
 
@@ -407,7 +416,7 @@ Describe "Set-SnipeitConsumable" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitConsumable -id 1,2 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -ParameterFilter { $Method -ne 'GET' }
         }
     }
 
@@ -489,7 +498,10 @@ Describe "Set-SnipeitCustomField" {
 Describe "Set-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; company = $null } }
+                return $null
+            }
         }
     }
 
@@ -527,7 +539,7 @@ Describe "Set-SnipeitDepartment" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitDepartment -id 1,2 -name "Batch" -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -ParameterFilter { $Method -ne 'GET' }
         }
     }
 

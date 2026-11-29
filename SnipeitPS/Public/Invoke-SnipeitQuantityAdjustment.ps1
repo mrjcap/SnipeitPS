@@ -73,6 +73,7 @@ function Invoke-SnipeitQuantityAdjustment {
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [ValidateLength(1, 65535)]
+        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$note,
 
         [Nullable[decimal]]$unit_cost,
@@ -100,6 +101,9 @@ function Invoke-SnipeitQuantityAdjustment {
         if ($null -ne $supplier_id -and $supplier_id -lt 1) {
             throw [ArgumentOutOfRangeException]::new('supplier_id', 'Use a positive supplier ID or null.')
         }
+        if ($EntityType -eq 'Consumable' -and $amount -gt 99999) {
+            throw [ArgumentOutOfRangeException]::new('amount', 'Consumable quantity adjustment cannot exceed 99999.')
+        }
         $routes = @{ Accessory = 'accessories'; Component = 'components'; Consumable = 'consumables' }
         $types = @{ Accessory = 'SnipeitPS.Accessory'; Component = 'SnipeitPS.Component'; Consumable = 'SnipeitPS.Consumable' }
         $route = $routes[$EntityType]
@@ -112,6 +116,19 @@ function Invoke-SnipeitQuantityAdjustment {
         }
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
+            $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+            if (-not $skipPreflight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {
+                $current = Get-SnipeitPreservedRecord -Api "$script:SnipeitApiPrefix/$route/$resourceId" -ResourceLabel "$EntityType $resourceId" -Session $Session
+                if ($current.PSObject.Properties['qty'] -and $null -ne $current.qty) {
+                    $projectedQty = [int]$current.qty + $amount
+                    if ($EntityType -eq 'Component' -and $projectedQty -lt 1) {
+                        throw [System.InvalidOperationException]::new("Component $resourceId has qty $($current.qty); adjusting by $amount would reduce stock to $projectedQty and brick future Snipe-IT saves (minimum 1).")
+                    }
+                    if ($EntityType -eq 'Consumable' -and $projectedQty -gt 99999) {
+                        throw [System.InvalidOperationException]::new("Consumable $resourceId has qty $($current.qty); adjusting by $amount would raise stock to $projectedQty and exceed Snipe-IT's 99999 validation ceiling.")
+                    }
+                }
+            }
             if ($PSBoundParameters.ContainsKey('File')) {
                 $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
                 $sessionUrl = if ($activeSession -is [Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }

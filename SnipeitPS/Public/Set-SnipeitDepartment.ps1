@@ -111,6 +111,15 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Department ID $department_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                if (-not $skipPreflight -and -not $PSBoundParameters.ContainsKey('company_id')) {
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Department $department_id" -Session $Session
+                    if (-not $current.PSObject.Properties['company']) {
+                        Write-Error "Department $department_id response is missing 'company'; update cancelled to avoid clearing company_id."
+                        continue
+                    }
+                    $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

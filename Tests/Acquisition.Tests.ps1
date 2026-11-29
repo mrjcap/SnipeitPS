@@ -14,6 +14,9 @@ Describe 'Current API acquisition contracts' {
             }
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
                 param($Uri, $Method, $Body, $Headers)
+                if ([string]$Method -eq 'Get' -and ([uri]$Uri).AbsolutePath -match '^/api/v1/(accessories|components|consumables)/\d+$') {
+                    return [pscustomobject]@{ id = 7; qty = 12; remaining = 12; checkouts_count = 0; checked_out = 0; company = $null }
+                }
                 $json = $null
                 $multipart = $null
                 if ($Body -is [byte[]]) {

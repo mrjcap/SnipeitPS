@@ -170,7 +170,10 @@ Describe "Remove-SnipeitCompany" {
 Describe "Remove-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; qty = 5 } }
+                return $null
+            }
         }
     }
 
@@ -186,7 +189,7 @@ Describe "Remove-SnipeitComponent" {
     It "Handles array of ids" {
         InModuleScope 'SnipeitPS' {
             Remove-SnipeitComponent -id 1,2,3 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 3
+            Should -Invoke Invoke-SnipeitMethod -Times 3 -ParameterFilter { $Method -eq "Delete" }
         }
     }
 
@@ -194,7 +197,7 @@ Describe "Remove-SnipeitComponent" {
         InModuleScope 'SnipeitPS' {
             [PSCustomObject]@{ id = 5 } | Remove-SnipeitComponent -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                $Api -eq "/api/v1/components/5"
+                $Api -eq "/api/v1/components/5" -and $Method -eq "Delete"
             }
         }
     }

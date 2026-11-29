@@ -11,6 +11,9 @@ Describe 'Consumable quantity wire contract' {
             $script:quantityCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
                 param($Body, $Uri, $Method)
+                if ([string]$Method -eq 'Get') {
+                    return [pscustomobject]@{ id = 1; company = $null; checked_out = 0 }
+                }
                 $script:quantityCalls.Add(@{
                     Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                     Uri = $Uri

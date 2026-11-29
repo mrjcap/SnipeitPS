@@ -191,6 +191,25 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Accessory ID $accessory_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
+                $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
+                if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Accessory $accessory_id" -Session $Session
+                    if ($needCompany) {
+                        if (-not $current.PSObject.Properties['company']) {
+                            Write-Error "Accessory $accessory_id response is missing 'company'; update cancelled to avoid clearing company_id."
+                            continue
+                        }
+                        $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
+                    }
+                    if ($needQtyCheck -and $current.PSObject.Properties['checkouts_count'] -and $null -ne $current.checkouts_count) {
+                        $inUse = [int]$current.checkouts_count
+                        if ($qty -lt $inUse) {
+                            throw [System.ArgumentOutOfRangeException]::new('qty', "Accessory $accessory_id has $inUse checked-out unit(s); qty cannot be reduced below $inUse.")
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

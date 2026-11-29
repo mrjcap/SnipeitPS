@@ -101,6 +101,7 @@ function New-SnipeitComponent() {
         [int]$category_id,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$qty,
 
         [Nullable[int]]$company_id,
