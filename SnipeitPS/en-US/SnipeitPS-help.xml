@@ -12119,7 +12119,7 @@ Gets fieldset by name</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="model">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="model">
           <maml:name>model_id</maml:name>
           <maml:description>
             <maml:para>Optional model ID to retrieve fields populated with model default values.</maml:para>
@@ -12170,7 +12170,7 @@ Gets fieldset by name</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="model">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="model">
         <maml:name>model_id</maml:name>
         <maml:description>
           <maml:para>Optional model ID to retrieve fields populated with model default values.</maml:para>

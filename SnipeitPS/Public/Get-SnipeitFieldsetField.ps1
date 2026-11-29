@@ -32,7 +32,7 @@ function Get-SnipeitFieldsetField {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$id,
 
-        [Parameter(Mandatory = $false, Position = 1)]
+        [Parameter(Mandatory = $false)]
         [ValidateRange(1, [int]::MaxValue)]
         [Alias('model')]
         [int]$model_id,
