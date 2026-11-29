@@ -356,4 +356,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### SnipeitPS.ImportResult
 ## NOTES
 
+SnipeitPS performs zero automatic HTTP retries for import execution.
+Use -Offset and -Limit slicing so each import call finishes well within the server's 5-minute import lock timeout.
+Do not blindly retry a timed-out slice; inspect the imported rows first because the server worker may still hold the lock or have partially committed records.
+
 ## RELATED LINKS

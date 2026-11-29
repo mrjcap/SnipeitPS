@@ -21,10 +21,11 @@ Get-SnipeitCheckoutRequest [[-user_id] <Int32>] [[-requestable_type] <String>] [
 
 ## DESCRIPTION
 
-Queries GET /api/v1/requests. Results respect server permissions and company scoping. Rows expose request_id instead of
-id. Nested requestable IDs remain unchanged. This queue contains pending requests only. There is no admin approval,
-fulfillment, or cancellation API in this server revision. Use PreserveResponse for the unmodified response envelope. It
-takes precedence over all.
+Queries GET /api/v1/requests. Results respect server permissions and company scoping.
+Rows expose request_id instead of id. Nested requestable IDs remain unchanged.
+This queue contains pending requests only. There is no admin approval,
+fulfillment, or cancellation API in this server revision.
+Use PreserveResponse for the unmodified response envelope. It takes precedence over all.
 
 ## EXAMPLES
 
@@ -86,7 +87,11 @@ Accept wildcard characters: False
 
 ### -sort
 
-Sort column. Defaults to requested_at. Also accepts start_date, end_date, quantity, or requestable.remaining.
+Sort column. Defaults to requested_at. Also accepts start_date, end_date,
+quantity, or requestable.remaining. On unpatched servers, superuser requests
+sorted by requestable.remaining can return HTTP 500 when soft-deleted
+requestables exist; unless -PreserveResponse is specified, this cmdlet catches
+HTTP 500, retries with requested_at, and sorts client-side by requestable.remaining.
 
 ```yaml
 Type: String
@@ -213,17 +218,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
-
 ## NOTES
 
 ## RELATED LINKS

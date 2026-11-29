@@ -20,8 +20,9 @@ Restore-SnipeitModel [-id] <Int32[]> [[-Session] <SnipeitSession>] [-ProgressAct
 
 ## DESCRIPTION
 
-Posts an empty body to /api/v1/models/{id}/restore for each ID. Requires model delete permission. Not-deleted,
-missing-model, and restore failures can arrive as HTTP 200 domain errors and remain on the error stream.
+Posts an empty body to /api/v1/models/{id}/restore for each ID. Requires model
+delete permission. Not-deleted, missing-model, and restore failures can arrive
+as HTTP 200 domain errors and remain on the error stream.
 
 ## EXAMPLES
 
@@ -114,17 +115,15 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only models.delete permission (HTTP 403).
 
 ## RELATED LINKS

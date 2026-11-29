@@ -26,6 +26,9 @@ Returns the first complete response without row normalization.
 Optional custom SnipeitSession instance.
 .EXAMPLE
 Get-SnipeitLowStockItem -Session $session
+.NOTES
+On unpatched Snipe-IT servers, the returned qty field is always 0 and percent reports 100 when an item is out of stock.
+Use remaining and min_amt (or query the item by item.id) for accurate stock totals.
 #>
 function Get-SnipeitLowStockItem {
     [CmdletBinding()]

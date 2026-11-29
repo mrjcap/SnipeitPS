@@ -15,6 +15,9 @@ Optional custom SnipeitSession instance.
 
     .EXAMPLE
     Restore-SnipeitUser -id 1
+
+    .NOTES
+    On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only users.delete permission (HTTP 403).
 #>
 function Restore-SnipeitUser() {
     [CmdletBinding(

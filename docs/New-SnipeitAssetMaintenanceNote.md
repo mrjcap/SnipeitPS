@@ -21,6 +21,7 @@ New-SnipeitAssetMaintenanceNote [-id] <Int32[]> [-note] <String> [[-Session] <Sn
 ## DESCRIPTION
 
 POST /api/v1/maintenances/{id}/notes adds the same journal note to each supplied record without completing maintenance.
+On unpatched Snipe-IT servers, maintenance notes are stored as Actionlog records with company_id set to NULL, which can expose note text across companies when Full Multiple Companies Support (FMCS) is enabled. Avoid placing tenant-sensitive information in maintenance journal notes until the server is patched.
 
 ## EXAMPLES
 
@@ -131,27 +132,17 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
-
-### System.Management.Automation.PSObject
-
-Accepts objects with matching properties: id, note.
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
-Returns the API response processed by the module dispatcher.
-
 ## NOTES
 
-Requires a connection to a Snipe-IT server that supports this endpoint. Supports -WhatIf and -Confirm. Confirmation
-impact is Medium.
+Requires a connection to a Snipe-IT server that supports this endpoint. Supports -WhatIf and -Confirm. Confirmation impact is Medium.
+Warning: On unpatched Snipe-IT servers with Full Multiple Companies Support (FMCS) enabled, created maintenance journal notes have company_id = NULL and may be visible across company boundaries.
 
 ## RELATED LINKS
 

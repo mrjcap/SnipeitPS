@@ -142,7 +142,7 @@ Accept wildcard characters: False
 
 ### -SkipPreFlight
 
-Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.
+Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.
 
 ```yaml
 Type: SwitchParameter

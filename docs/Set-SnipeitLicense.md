@@ -425,7 +425,7 @@ Accept wildcard characters: False
 
 ### -SkipPreFlight
 
-Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
+Skips pre-flight GET checks used to preserve company_id on Patch and to warn about retired seats when enabling -reassignable or reducing -seats. Use for least-privilege accounts lacking view permission or against patched servers.
 
 ```yaml
 Type: SwitchParameter

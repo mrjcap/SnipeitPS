@@ -21,11 +21,12 @@ Get-SnipeitLowStockItem [[-search] <String>] [[-sort] <String>] [[-order] <Strin
 
 ## DESCRIPTION
 
-Queries GET /api/v1/low-stock. Results respect server permissions and company scoping. The server uses its configured
-alert threshold and current checkouts to select low-stock rows. No threshold override is available. Row id is a
-composite key such as consumable-5; item.id is the inventory ID. Do not use the row id as an inventory mutation ID.
-Models and licenses cannot use quantity adjustment. Use PreserveResponse for the unmodified response envelope. It takes
-precedence over all.
+Queries GET /api/v1/low-stock. Results respect server permissions and company scoping.
+The server uses its configured alert threshold and current checkouts to select
+low-stock rows. No threshold override is available. Row id is a composite key
+such as consumable-5; item.id is the inventory ID. Do not use the row id as an
+inventory mutation ID. Models and licenses cannot use quantity adjustment.
+Use PreserveResponse for the unmodified response envelope. It takes precedence over all.
 
 ## EXAMPLES
 
@@ -182,17 +183,16 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, the returned qty field is always 0 and percent reports 100 when an item is out of stock.
+Use remaining and min_amt (or query the item by item.id) for accurate stock totals.
 
 ## RELATED LINKS

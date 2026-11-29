@@ -124,7 +124,7 @@ Optional custom SnipeitSession instance.
 Allows changing -companies even when the user holds assigned assets belonging to a removed company (for example when Full Multiple Companies Support is disabled).
 
 .PARAMETER SkipPreFlight
-Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.
+Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied and validating group IDs via Get-SnipeitGroup when -groups is supplied.
 
 .OUTPUTS
 
@@ -244,6 +244,7 @@ function Set-SnipeitUser() {
                 }
             }
         }
+        $groupsValidated = $false
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
 $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
@@ -283,6 +284,31 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight -and -not $groupsValidated -and $PSBoundParameters.ContainsKey('groups') -and $null -ne $groups -and $groups.Count -gt 0) {
+                    $existingGroups = @(Get-SnipeitGroup -all -Session $Session -ErrorAction Stop)
+                    $validGroupIds = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($grp in $existingGroups) {
+                        if ($null -eq $grp) { continue }
+                        $rawGid = if ($grp -is [System.Collections.IDictionary] -and $grp.Contains('id')) { $grp['id'] }
+                        elseif ($null -ne $grp.PSObject.Properties['id']) { $grp.id }
+                        else { $null }
+                        $parsedGid = 0
+                        if ($null -ne $rawGid -and [int]::TryParse([string]$rawGid, [ref]$parsedGid) -and $parsedGid -gt 0) {
+                            [void]$validGroupIds.Add($parsedGid)
+                        }
+                    }
+                    $missingGroupIds = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($requestedGid in $groups) {
+                        if (-not $validGroupIds.Contains($requestedGid)) {
+                            [void]$missingGroupIds.Add($requestedGid)
+                        }
+                    }
+                    if ($missingGroupIds.Count -gt 0) {
+                        $missingList = (@($missingGroupIds) | Sort-Object) -join ', '
+                        throw [System.InvalidOperationException]::new("Group ID(s) [$missingList] do not exist. Aborting user update to prevent partial commit before group sync fails. Use -SkipPreFlight to bypass.")
+                    }
+                    $groupsValidated = $true
+                }
                 if (-not $SkipPreFlight -and $PSBoundParameters.ContainsKey('companies')) {
                     $allowedCompanies = [System.Collections.Generic.HashSet[int]]::new()
                     if ($null -ne $companies) {

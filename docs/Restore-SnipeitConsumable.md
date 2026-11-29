@@ -21,13 +21,10 @@ Restore-SnipeitConsumable [-id] <Int32[]> [[-Session] <SnipeitSession>] [-Unarch
 ## DESCRIPTION
 
 By default, posts an empty JSON object to /api/v1/consumables/{id}/restore.
-Restore requires delete permission.
-Use Unarchive to post to
+Restore requires delete permission. Use Unarchive to post to
 /api/v1/consumables/{id}/unarchive instead; this requires update permission.
-Restoring a soft-deleted item does not clear its archive flag.
-Unarchive does
-not restore soft-deleted items.
-Server errors remain on the error stream;
+Restoring a soft-deleted item does not clear its archive flag. Unarchive does
+not restore soft-deleted items. Server errors remain on the error stream;
 use ErrorAction Stop to terminate on an error.
 
 ## EXAMPLES
@@ -48,8 +45,7 @@ Restore-SnipeitConsumable -id 7 -Unarchive -WhatIf
 
 ### -id
 
-Positive consumable inventory IDs.
-Accepts pipeline properties named id or consumable_id.
+Positive consumable inventory IDs. Accepts pipeline properties named id or consumable_id.
 
 ```yaml
 Type: Int32[]
@@ -146,17 +142,15 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable.
-For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only consumables.delete permission (HTTP 403).
 
 ## RELATED LINKS

@@ -20,8 +20,8 @@ Remove-SnipeitKitItem [-kit_id] <Int32> [-ItemType] <String> [-child_id] <Int32>
 
 ## DESCRIPTION
 
-Detaches an associated item (license, model, accessory, or consumable) from a predefined kit in Snipe-IT. This only
-detaches the association; it does not delete the underlying item itself.
+Detaches an associated item (license, model, accessory, or consumable) from a predefined kit
+in Snipe-IT. This only detaches the association; it does not delete the underlying item itself.
 
 ## EXAMPLES
 
@@ -146,17 +146,17 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, soft-deleted kit items return HTTP 404 when detaching.
+Models, accessories, and consumables require restoring temporarily before detaching and deleting again;
+soft-deleted licenses have no REST restore route.
 
 ## RELATED LINKS

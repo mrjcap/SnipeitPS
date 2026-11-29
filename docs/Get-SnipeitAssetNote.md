@@ -20,8 +20,8 @@ Get-SnipeitAssetNote [-asset_id] <Int32> [-preserveResponse] [-Session <SnipeitS
 
 ## DESCRIPTION
 
-Retrieves the unpaginated manual notes recorded on an asset via GET /api/v1/notes/{asset}/index. Returns each note
-record from payload.notes decorated with SnipeitPS.AssetNote.
+Retrieves the unpaginated manual notes recorded on an asset via GET /api/v1/notes/{asset}/index.
+Returns each note record from payload.notes decorated with SnipeitPS.AssetNote.
 
 ## EXAMPLES
 
@@ -104,17 +104,15 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### SnipeitPS.AssetNote
-
 ## NOTES
+
+On unpatched Snipe-IT servers, the returned username property is always null because NotesController::index eager-loads the user relation via target_id instead of created_by.
 
 ## RELATED LINKS

@@ -66,6 +66,11 @@ SnipeitPS.ImportResult
 
 .EXAMPLE
 Invoke-SnipeitImport -import_id 5 -ImportType 'asset' -ColumnMappings @{ 'Asset Tag' = 'asset_tag' }
+
+.NOTES
+SnipeitPS performs zero automatic HTTP retries for import execution.
+Use -Offset and -Limit slicing so each import call finishes well within the server's 5-minute import lock timeout.
+Do not blindly retry a timed-out slice; inspect the imported rows first because the server worker may still hold the lock or have partially committed records.
 #>
 function Invoke-SnipeitImport {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]

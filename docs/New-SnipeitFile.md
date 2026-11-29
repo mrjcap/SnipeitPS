@@ -15,14 +15,14 @@ Uploads a file attachment to an entity in Snipe-IT.
 
 ```
 New-SnipeitFile [-EntityType] <String> [-id] <Int32> [-File] <Object[]> [-notes <String>]
- [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Session <SnipeitSession>] [-Force] [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload. Preserves raw binary
-bytes and Unicode filenames. Supported entity types include accessories, audits, assets, components, consumables,
-hardware, licenses, locations, maintenances, models, suppliers, users, companies, and departments.
+Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload.
+Preserves raw binary bytes and Unicode filenames.
 
 ## EXAMPLES
 
@@ -36,8 +36,9 @@ New-SnipeitFile -EntityType 'hardware' -id 100 -File 'C:\Docs\manual.pdf' -notes
 
 ### -EntityType
 
-The type of object to upload files to. Supported types: accessories, audits, assets, components, consumables, hardware,
-licenses, locations, maintenances, models, suppliers, users, companies, departments.
+The type of object to upload files to. Supported types:
+accessories, audits, assets, components, consumables, hardware, licenses, locations,
+maintenances, models, suppliers, users, companies, departments.
 
 ```yaml
 Type: String
@@ -115,6 +116,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Force
+
+Allows uploading files to a soft-deleted user when -EntityType is 'users'. Under Full Multiple Companies Support (FMCS), such files are immediately hidden from show and delete endpoints on unpatched servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips the pre-flight GET check verifying that the target user is active when -EntityType is 'users'.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -164,17 +197,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

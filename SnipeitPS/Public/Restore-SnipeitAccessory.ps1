@@ -20,6 +20,8 @@ Omit this switch or pass false to use restore.
 Restore-SnipeitAccessory -id 7 -WhatIf
 .EXAMPLE
 Restore-SnipeitAccessory -id 7 -Unarchive -WhatIf
+.NOTES
+On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only accessories.delete permission (HTTP 403).
 #>
 function Restore-SnipeitAccessory {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]

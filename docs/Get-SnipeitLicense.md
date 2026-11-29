@@ -14,7 +14,6 @@ Gets a list of Snipe-IT Licenses
 ## SYNTAX
 
 ### Search (Default)
-
 ```
 Get-SnipeitLicense [-search <String>] [-name <String>] [-company_id <Int32>] [-product_key <String>]
  [-order_number <String>] [-purchase_order <String>] [-license_name <String>] [-license_email <MailAddress>]
@@ -26,21 +25,18 @@ Get-SnipeitLicense [-search <String>] [-name <String>] [-company_id <Int32>] [-p
 ```
 
 ### Get with ID
-
 ```
 Get-SnipeitLicense [-id <Int32>] [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>]
  [<CommonParameters>]
 ```
 
 ### Get licenses checked out to user ID
-
 ```
 Get-SnipeitLicense [-user_id <Int32>] [-all] [-Session <SnipeitSession>] [-NormalizeIdentity]
  [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ### Get licenses checked out to asset ID
-
 ```
 Get-SnipeitLicense [-asset_id <Int32>] [-all] [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>]
  [<CommonParameters>]
@@ -549,18 +545,17 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable,
--InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose,
--WarningAction, and -WarningVariable. For more information, see
-[about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable.
+To compute exact checkoutable seats, inspect seat rows directly:
+Get-SnipeitLicenseSeat -id <id> -all | Where-Object { $_.user_can_checkout -and -not $_.disabled }
 
 ## RELATED LINKS

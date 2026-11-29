@@ -23,6 +23,12 @@ Optional notes associated with the uploaded file(s).
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER Force
+Allows uploading files to a soft-deleted user when -EntityType is 'users'. Under Full Multiple Companies Support (FMCS), such files are immediately hidden from show and delete endpoints on unpatched servers.
+
+.PARAMETER SkipPreFlight
+Skips the pre-flight GET check verifying that the target user is active when -EntityType is 'users'.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -48,7 +54,11 @@ function New-SnipeitFile {
         [string]$notes,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$Force,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -68,6 +78,50 @@ function New-SnipeitFile {
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
             if ($EntityType -eq 'audits') {
                 Write-Warning "Files uploaded with -EntityType 'audits' cannot be deleted cleanly through the REST API on unpatched Snipe-IT servers."
+            }
+            if ($EntityType -eq 'users' -and -not $SkipPreFlight) {
+                $userTrashedOrMissing = $false
+                $userCheckDetail = $null
+                try {
+                    $targetUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -eq $targetUser) {
+                        $userTrashedOrMissing = $true
+                        $userCheckDetail = "User ID $id could not be found."
+                    } else {
+                        $deletedAt = if ($targetUser -is [System.Collections.IDictionary] -and $targetUser.Contains('deleted_at')) { $targetUser['deleted_at'] }
+                        elseif ($null -ne $targetUser.PSObject.Properties['deleted_at']) { $targetUser.deleted_at }
+                        else { $null }
+                        if ($null -ne $deletedAt -and -not ($deletedAt -is [string] -and [string]::IsNullOrWhiteSpace($deletedAt))) {
+                            $userTrashedOrMissing = $true
+                            $userCheckDetail = "User ID $id is soft-deleted."
+                        }
+                    }
+                } catch {
+                    $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                    $errText = [string]$errRecord.Exception.Message
+                    $targetObj = $errRecord.TargetObject
+                    $targetStatusCode = $null
+                    if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
+                        $targetStatusCode = $targetObj['StatusCode']
+                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                        $targetStatusCode = $targetObj.StatusCode
+                    }
+                    $isNotFound = ($targetStatusCode -eq 404) -or
+                        ($errText -match '(?i)\b404\b|does not exist|not found|user_not_found')
+                    if ($isNotFound) {
+                        $userTrashedOrMissing = $true
+                        $userCheckDetail = "User ID $id does not exist or is soft-deleted ($errText)."
+                    } else {
+                        throw
+                    }
+                }
+                if ($userTrashedOrMissing) {
+                    if ($Force) {
+                        Write-Warning "$userCheckDetail Proceeding with file upload because -Force was specified; under FMCS files on soft-deleted users are hidden from show and delete endpoints."
+                    } else {
+                        throw [System.InvalidOperationException]::new("$userCheckDetail Uploading files to a soft-deleted user hides them from show and delete endpoints under FMCS on unpatched servers. Restore the user first, pass -Force to override, or use -SkipPreFlight.")
+                    }
+                }
             }
             $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
             $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }

@@ -535,4 +535,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.Management.Automation.PSCustomObject
 ## NOTES
 
+On unpatched Snipe-IT servers, updating a consumable requires the consumables.create permission because StoreConsumableRequest authorizes create on update.
+
 ## RELATED LINKS

@@ -24,7 +24,7 @@ Positive license inventory ID.
 Optional custom SnipeitSession instance.
 
 .PARAMETER SkipPreFlight
-Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.
+Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.
 
 .OUTPUTS
 System.Management.Automation.PSCustomObject
@@ -134,6 +134,42 @@ function New-SnipeitAccountRequest {
                     if ($null -ne $rawId -and [int]::TryParse([string]$rawId, [ref]$parsedId) -and $parsedId -eq $requestId) {
                         throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested. Use -SkipPreFlight to bypass.")
                     }
+                }
+            }
+            if ($requestType -eq 'license' -and -not $SkipPreFlight) {
+                $licenseDisabled = $false
+                try {
+                    $licenseInfo = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $requestId } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -ne $licenseInfo) {
+                        $isDisabled = if ($licenseInfo -is [System.Collections.IDictionary] -and $licenseInfo.Contains('disabled')) { $licenseInfo['disabled'] }
+                        elseif ($null -ne $licenseInfo.PSObject.Properties['disabled']) { $licenseInfo.disabled }
+                        else { $null }
+                        if ($isDisabled -eq $true) {
+                            $licenseDisabled = $true
+                        }
+                    }
+                } catch {
+                    $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                    $errText = [string]$errRecord.Exception.Message
+                    $fqid = [string]$errRecord.FullyQualifiedErrorId
+                    $targetObj = $errRecord.TargetObject
+                    $targetStatusCode = $null
+                    if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
+                        $targetStatusCode = $targetObj['StatusCode']
+                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                        $targetStatusCode = $targetObj.StatusCode
+                    }
+                    $isAuthError = ($targetStatusCode -in @(401, 403)) -or
+                        ($fqid -like '*SnipeitAuthError*') -or
+                        ($errText -match '(?i)^HTTP (401|403)\b|forbidden|unauthorized|insufficient permissions')
+                    if ($isAuthError) {
+                        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Skipping inactive license pre-flight for license ID $requestId (insufficient view permission): $errText"
+                    } else {
+                        throw
+                    }
+                }
+                if ($licenseDisabled) {
+                    throw [System.InvalidOperationException]::new("License ID $requestId is inactive (disabled) and cannot be requested. Use -SkipPreFlight to bypass.")
                 }
             }
             $Parameters = @{

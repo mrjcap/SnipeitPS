@@ -7079,7 +7079,7 @@ Get Assets with component ID 5</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, the returned username property is always null because NotesController::index eager-loads the user relation via target_id instead of created_by.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -8326,7 +8326,7 @@ Get Assets with component ID 5</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
           <maml:name>sort</maml:name>
           <maml:description>
-            <maml:para>Sort column. Defaults to requested_at. Also accepts start_date, end_date, quantity, or requestable.remaining.</maml:para>
+            <maml:para>Sort column. Defaults to requested_at. Also accepts start_date, end_date, quantity, or requestable.remaining. On unpatched servers, superuser requests sorted by requestable.remaining can return HTTP 500 when soft-deleted requestables exist; unless -PreserveResponse is specified, this cmdlet catches HTTP 500, retries with requested_at, and sorts client-side by requestable.remaining.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -8459,7 +8459,7 @@ Get Assets with component ID 5</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="4" aliases="none">
         <maml:name>sort</maml:name>
         <maml:description>
-          <maml:para>Sort column. Defaults to requested_at. Also accepts start_date, end_date, quantity, or requestable.remaining.</maml:para>
+          <maml:para>Sort column. Defaults to requested_at. Also accepts start_date, end_date, quantity, or requestable.remaining. On unpatched servers, superuser requests sorted by requestable.remaining can return HTTP 500 when soft-deleted requestables exist; unless -PreserveResponse is specified, this cmdlet catches HTTP 500, retries with requested_at, and sorts client-side by requestable.remaining.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -16072,7 +16072,7 @@ Gets fieldset by name</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable. To compute exact checkoutable seats, inspect seat rows directly: Get-SnipeitLicenseSeat -id &lt;id&gt; -all | Where-Object { $ .user_can_checkout -and -not $ .disabled }</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -17788,7 +17788,7 @@ Gets fieldset by name</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, the returned qty field is always 0 and percent reports 100 when an item is out of stock. Use remaining and min_amt (or query the item by item.id) for accurate stock totals.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -25914,7 +25914,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>SnipeitPS performs zero automatic HTTP retries for import execution. Use -Offset and -Limit slicing so each import call finishes well within the server's 5-minute import lock timeout. Do not blindly retry a timed-out slice; inspect the imported rows first because the server worker may still hold the lock or have partially committed records.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -26976,7 +26976,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -27048,7 +27048,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -27120,7 +27120,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -27192,7 +27192,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -27300,7 +27300,7 @@ Get users that accessory ID 3 has been checked out to</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SkipPreFlight</maml:name>
         <maml:description>
-          <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+          <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset and best-effort active-license lookup against GET /api/v1/licenses/{id} when requesting a license.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -29476,7 +29476,7 @@ Using customfields when creating asset.</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>POST /api/v1/maintenances/{id}/notes adds the same journal note to each supplied record without completing maintenance.</maml:para>
+      <maml:para>POST /api/v1/maintenances/{id}/notes adds the same journal note to each supplied record without completing maintenance. On unpatched Snipe-IT servers, maintenance notes are stored as Actionlog records with company_id set to NULL, which can expose note text across companies when Full Multiple Companies Support (FMCS) is enabled. Avoid placing tenant-sensitive information in maintenance journal notes until the server is patched.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -29627,29 +29627,20 @@ Using customfields when creating asset.</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
     </command:parameters>
-    <command:inputTypes>
-      <command:inputType>
-        <dev:type>
-          <maml:name>System.Management.Automation.PSObject</maml:name>
-        </dev:type>
-        <maml:description>
-          <maml:para>Accepts objects with matching properties: id, note.</maml:para>
-        </maml:description>
-      </command:inputType>
-    </command:inputTypes>
+    <command:inputTypes />
     <command:returnValues>
       <command:returnValue>
         <dev:type>
           <maml:name>System.Management.Automation.PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns the API response processed by the module dispatcher.</maml:para>
+          <maml:para></maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para>Requires a connection to a Snipe-IT server that supports this endpoint. Supports -WhatIf and -Confirm. Confirmation impact is Medium.</maml:para>
+        <maml:para>Requires a connection to a Snipe-IT server that supports this endpoint. Supports -WhatIf and -Confirm. Confirmation impact is Medium. Warning: On unpatched Snipe-IT servers with Full Multiple Companies Support (FMCS) enabled, created maintenance journal notes have company_id = NULL and may be visible across company boundaries.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -33701,7 +33692,7 @@ Create consumable with stock count 20, alert when stock is 5 or lower</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload. Preserves raw binary bytes and Unicode filenames. Supported entity types include accessories, audits, assets, components, consumables, hardware, licenses, locations, maintenances, models, suppliers, users, companies, and departments.</maml:para>
+      <maml:para>Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload. Preserves raw binary bytes and Unicode filenames.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -33765,6 +33756,28 @@ Create consumable with stock count 20, alert when stock is 5 or lower</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows uploading files to a soft-deleted user when -EntityType is 'users'. Under Full Multiple Companies Support (FMCS), such files are immediately hidden from show and delete endpoints on unpatched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET check verifying that the target user is active when -EntityType is 'users'.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -33862,6 +33875,30 @@ Create consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows uploading files to a soft-deleted user when -EntityType is 'users'. Under Full Multiple Companies Support (FMCS), such files are immediately hidden from show and delete endpoints on unpatched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET check verifying that the target user is active when -EntityType is 'users'.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -42757,7 +42794,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, soft-deleted kit items return HTTP 404 when detaching. Models, accessories, and consumables require restoring temporarily before detaching and deleting again; soft-deleted licenses have no REST restore route.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46023,7 +46060,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only accessories.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46194,7 +46231,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only assets.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46381,7 +46418,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only components.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46575,7 +46612,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only consumables.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46746,7 +46783,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only manufacturers.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -46910,7 +46947,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only models.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -47074,7 +47111,7 @@ Creates a new user who can't login to system</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only users.delete permission (HTTP 403).</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -54357,7 +54394,7 @@ Sets count of component with ID 42 to 12</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, updating a consumable requires the consumables.create permission because StoreConsumableRequest authorizes create on update.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -57404,7 +57441,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+            <maml:para>Skips pre-flight GET checks used to preserve company_id on Patch and to warn about retired seats when enabling -reassignable or reducing -seats. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -57740,7 +57777,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SkipPreFlight</maml:name>
         <maml:description>
-          <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+          <maml:para>Skips pre-flight GET checks used to preserve company_id on Patch and to warn about retired seats when enabling -reassignable or reducing -seats. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -58794,6 +58831,28 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           </dev:type>
           <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows clearing -company_id to $null even when the location currently belongs to a company and has linked records.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET check verifying linked records before clearing -company_id to $null.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -59082,6 +59141,30 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows clearing -company_id to $null even when the location currently belongs to a company and has linked records.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET check verifying linked records before clearing -company_id to $null.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -60285,7 +60368,7 @@ Checkin license seat ID 1 of license ID 1</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>On unpatched Snipe-IT servers, updating an asset model requires the models.create permission because the server request validator authorizes create on update.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -61716,7 +61799,7 @@ Checkin license seat ID 1 of license ID 1</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SkipPreFlight</maml:name>
           <maml:description>
-            <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.</maml:para>
+            <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied and validating group IDs via Get-SnipeitGroup when -groups is supplied.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -62232,7 +62315,7 @@ Checkin license seat ID 1 of license ID 1</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SkipPreFlight</maml:name>
         <maml:description>
-          <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.</maml:para>
+          <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied and validating group IDs via Get-SnipeitGroup when -groups is supplied.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

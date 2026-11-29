@@ -79,7 +79,7 @@ Omit to leave the stored value unchanged.
 Optional custom SnipeitSession instance.
 
 .PARAMETER SkipPreFlight
-Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
+Skips pre-flight GET checks used to preserve company_id on Patch and to warn about retired seats when enabling -reassignable or reducing -seats. Use for least-privilege accounts lacking view permission or against patched servers.
 
 .OUTPUTS
 
@@ -195,6 +195,54 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 $preFlightOk = Resolve-SnipeitPatchPreservation -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $license_id } -EntityName 'License' -EntityId $license_id -Body $Parameters.Body -RequestType $RequestType -CompanyIdBound $PSBoundParameters.ContainsKey('company_id') -SkipPreFlight:$SkipPreFlight -Session $Session
                 if ($preFlightOk -ne $true) {
                     continue
+                }
+                if (-not $SkipPreFlight -and (($PSBoundParameters.ContainsKey('reassignable') -and $reassignable -eq $true) -or $PSBoundParameters.ContainsKey('seats'))) {
+                    try {
+                        $seatRows = @(Get-SnipeitLicenseSeat -id $license_id -all -Session $Session -ErrorAction Stop)
+                        $retiredCount = 0
+                        $hasEnabledSeat = $false
+                        foreach ($seat in $seatRows) {
+                            if ($null -eq $seat) { continue }
+                            $seatDisabled = if ($seat -is [System.Collections.IDictionary] -and $seat.Contains('disabled')) { $seat['disabled'] }
+                            elseif ($null -ne $seat.PSObject.Properties['disabled']) { $seat.disabled }
+                            else { $null }
+                            $seatUser = if ($seat -is [System.Collections.IDictionary] -and $seat.Contains('assigned_user')) { $seat['assigned_user'] }
+                            elseif ($null -ne $seat.PSObject.Properties['assigned_user']) { $seat.assigned_user }
+                            else { $null }
+                            $seatAsset = if ($seat -is [System.Collections.IDictionary] -and $seat.Contains('assigned_asset')) { $seat['assigned_asset'] }
+                            elseif ($null -ne $seat.PSObject.Properties['assigned_asset']) { $seat.assigned_asset }
+                            else { $null }
+                            if ($seatDisabled -eq $false) {
+                                $hasEnabledSeat = $true
+                            } elseif ($seatDisabled -eq $true -and $null -eq $seatUser -and $null -eq $seatAsset) {
+                                $retiredCount++
+                            }
+                        }
+                        if ($retiredCount -gt 0) {
+                            $parentLicenseInactive = $false
+                            if (-not $hasEnabledSeat) {
+                                $licenseRecord = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $license_id } -Method GET -Session $Session -ErrorAction Stop
+                                if ($null -ne $licenseRecord) {
+                                    $licDisabled = if ($licenseRecord -is [System.Collections.IDictionary] -and $licenseRecord.Contains('disabled')) { $licenseRecord['disabled'] }
+                                    elseif ($null -ne $licenseRecord.PSObject.Properties['disabled']) { $licenseRecord.disabled }
+                                    else { $null }
+                                    if ($licDisabled -eq $true) {
+                                        $parentLicenseInactive = $true
+                                    }
+                                }
+                            }
+                            if (-not $parentLicenseInactive) {
+                                if ($PSBoundParameters.ContainsKey('reassignable') -and $reassignable -eq $true) {
+                                    Write-Warning "License ID $license_id has $retiredCount disabled unassigned (retired) seat(s). Enabling -reassignable `$true does not clear unreassignable_seat flags on unpatched servers; free_seats_count may exceed actually checkoutable seats."
+                                }
+                                if ($PSBoundParameters.ContainsKey('seats') -and $seats -lt $seatRows.Count) {
+                                    Write-Warning "License ID $license_id has $retiredCount disabled unassigned (retired) seat(s). Reducing -seats from $($seatRows.Count) to $seats deletes retired seats and allows seat count laundering if seats are later re-added on unpatched servers."
+                                }
+                            }
+                        }
+                    } catch {
+                        Write-Warning "Could not verify retired seat status for License ID ${license_id}: $($_.Exception.Message). Proceeding with license update."
+                    }
                 }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result

@@ -669,7 +669,7 @@ Accept wildcard characters: False
 
 ### -SkipPreFlight
 
-Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.
+Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied and validating group IDs via Get-SnipeitGroup when -groups is supplied.
 
 ```yaml
 Type: SwitchParameter

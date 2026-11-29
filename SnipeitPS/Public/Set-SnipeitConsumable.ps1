@@ -103,6 +103,9 @@ System.Management.Automation.PSCustomObject
 Set-SnipeitConsumable -id 1 -name "Ink pack" -qty 20 -category_id 3 -min_amt 5
 Update consumable with stock count 20, alert when stock is 5 or lower
 
+.NOTES
+On unpatched Snipe-IT servers, updating a consumable requires the consumables.create permission because StoreConsumableRequest authorizes create on update.
+
 #>
 
 function Set-SnipeitConsumable() {

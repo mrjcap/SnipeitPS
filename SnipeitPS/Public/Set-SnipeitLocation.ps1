@@ -68,6 +68,12 @@ Notes stored with the location.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER Force
+Allows clearing -company_id to $null even when the location currently belongs to a company and has linked records.
+
+.PARAMETER SkipPreFlight
+Skips the pre-flight GET check verifying linked records before clearing -company_id to $null.
+
 .OUTPUTS
 
     System.Management.Automation.PSCustomObject
@@ -134,7 +140,11 @@ function Set-SnipeitLocation() {
 
         [string]$tag_color,
 
-        [string]$notes
+        [string]$notes,
+
+        [switch]$Force,
+
+        [switch]$SkipPreFlight
     )
 
     begin{
@@ -152,6 +162,56 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Location ID $location_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight -and $PSBoundParameters.ContainsKey('company_id') -and $null -eq $company_id) {
+                    $currentLocation = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/locations/{id}" -PathParameter @{ id = $location_id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -ne $currentLocation) {
+                        $currentCompany = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains('company')) { $currentLocation['company'] }
+                        elseif ($null -ne $currentLocation.PSObject.Properties['company']) { $currentLocation.company }
+                        else { $null }
+                        $hasCompany = $false
+                        if ($null -ne $currentCompany) {
+                            if ($currentCompany -is [System.Collections.IDictionary]) {
+                                $hasCompany = $currentCompany.Contains('id') -and $null -ne $currentCompany['id']
+                            } elseif ($null -ne $currentCompany.PSObject.Properties['id']) {
+                                $hasCompany = $null -ne $currentCompany.id
+                            } else {
+                                $hasCompany = $true
+                            }
+                        }
+                        if ($hasCompany) {
+                            $linkedDetails = [System.Collections.Generic.List[string]]::new()
+                            $countProps = @('assets_count', 'assigned_assets_count', 'rtd_assets_count', 'users_count', 'accessories_count', 'assigned_accessories_count', 'consumables_count', 'components_count', 'children_count')
+                            $hasChildrenCount = $false
+                            foreach ($propName in $countProps) {
+                                $rawCount = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains($propName)) { $currentLocation[$propName] }
+                                elseif ($null -ne $currentLocation.PSObject.Properties[$propName]) { $currentLocation.$propName }
+                                else { $null }
+                                $parsedCount = 0
+                                if ($null -ne $rawCount -and [int]::TryParse([string]$rawCount, [ref]$parsedCount) -and $parsedCount -gt 0) {
+                                    $linkedDetails.Add("$propName=$parsedCount")
+                                    if ($propName -eq 'children_count') { $hasChildrenCount = $true }
+                                }
+                            }
+                            if (-not $hasChildrenCount) {
+                                $childrenProp = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains('children')) { $currentLocation['children'] }
+                                elseif ($null -ne $currentLocation.PSObject.Properties['children']) { $currentLocation.children }
+                                else { $null }
+                                $childItems = @($childrenProp | Where-Object { $null -ne $_ })
+                                if ($childItems.Count -gt 0) {
+                                    $linkedDetails.Add("children=$($childItems.Count)")
+                                }
+                            }
+                            if ($linkedDetails.Count -gt 0) {
+                                $detailText = $linkedDetails -join ', '
+                                if ($Force) {
+                                    Write-Warning "Clearing company_id on populated Location ID $location_id ($detailText) with -Force."
+                                } else {
+                                    throw [System.InvalidOperationException]::new("Location ID $location_id belongs to a company and has linked records ($detailText). Clearing company_id can violate tenant constraints on unpatched servers. Reassign linked records first, pass -Force to override, or use -SkipPreFlight.")
+                                }
+                            }
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
