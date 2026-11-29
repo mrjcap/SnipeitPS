@@ -39,6 +39,7 @@ function Set-SnipeitConsumableOwner() {
         [parameter(mandatory = $true)]
         [int]$assigned_to,
 
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$checkout_qty,
 
         [string]$note,
