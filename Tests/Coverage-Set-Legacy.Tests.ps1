@@ -869,7 +869,12 @@ Describe "Set-SnipeitAccessoryOwner" {
 Describe "Set-SnipeitLicenseSeat" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 3; assigned_user = $null; assigned_asset = $null; disabled = $false; reassignable = $true }
+                }
+                return $null
+            }
         }
     }
 
@@ -888,11 +893,11 @@ Describe "Set-SnipeitLicenseSeat" {
             Set-SnipeitLicenseSeat -id 2 -seat_id 3 -assigned_to 10 -note "License checkout" -Confirm:$false
             Set-SnipeitLicenseSeat -id 2 -seat_id 3 -asset_id 20 -note "Asset checkout" -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
-                $Api -eq "/api/v1/licenses/2/seats/3" -and $Body.assigned_to -eq 10 -and
+                $Api -eq "/api/v1/licenses/2/seats/3" -and $null -ne $Body -and $Body.assigned_to -eq 10 -and
                 -not $Body.ContainsKey('asset_id') -and $Body.notes -eq "License checkout"
             }
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
-                $Api -eq "/api/v1/licenses/2/seats/3" -and $Body.asset_id -eq 20 -and
+                $Api -eq "/api/v1/licenses/2/seats/3" -and $null -ne $Body -and $Body.asset_id -eq 20 -and
                 -not $Body.ContainsKey('assigned_to') -and $Body.notes -eq "Asset checkout"
             }
         }

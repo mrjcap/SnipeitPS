@@ -182,10 +182,40 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
                 Method = $RequestType
                 Session = $Session
-                Body   = $Values
+                Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("License ID $license_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
+                $flipReassignableOn = ($PSBoundParameters.ContainsKey('reassignable') -and $reassignable -eq $true)
+                $changingSeats = $PSBoundParameters.ContainsKey('seats')
+                if (-not $skipPreflight -and ($needCompany -or $flipReassignableOn -or $changingSeats)) {
+                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    if ($null -eq $current) {
+                        Write-Error "Cannot preserve settings for License $license_id because its pre-flight lookup failed."
+                        continue
+                    }
+                    if ($needCompany) {
+                        if (-not $current.PSObject.Properties['company']) {
+                            Write-Error "License $license_id response is missing 'company'; update cancelled to avoid clearing company_id."
+                            continue
+                        }
+                        $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
+                    }
+                    $retiredCount = 0
+                    if ($current.PSObject.Properties['reassignable'] -and $current.reassignable -eq $false -and
+                        $current.PSObject.Properties['remaining'] -and $current.PSObject.Properties['free_seats_count'] -and
+                        $null -ne $current.remaining -and $null -ne $current.free_seats_count) {
+                        $retiredCount = [int]$current.remaining - [int]$current.free_seats_count
+                    }
+                    if ($flipReassignableOn -and $retiredCount -gt 0) {
+                        throw [System.InvalidOperationException]::new("License $license_id has $retiredCount retired non-reassignable seat(s); enabling reassignable causes Snipe-IT to misreport retired seats as free while blocking checkout. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
+                    }
+                    if ($changingSeats -and $current.PSObject.Properties['seats'] -and $null -ne $current.seats -and $seats -lt [int]$current.seats -and $retiredCount -gt 0) {
+                        throw [System.InvalidOperationException]::new("License $license_id has $retiredCount retired seat(s); reducing seats from $($current.seats) to $seats deletes retired seats and allows laundering them back into free seats on Snipe-IT. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

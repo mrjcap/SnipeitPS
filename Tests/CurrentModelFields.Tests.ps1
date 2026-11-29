@@ -9,6 +9,9 @@ Describe 'Current model requestability and default purchase costs' {
             $script:modelFieldCalls = [Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Body)
+                if ([string]$Method -eq 'Get') {
+                    return [pscustomobject]@{ id = 7; company = $null; qty = 10; remaining = 10; checkouts_count = 0; checked_out = 0 }
+                }
                 $script:modelFieldCalls.Add(@{
                     Uri = ([uri]$Uri).AbsoluteUri
                     Method = [string]$Method

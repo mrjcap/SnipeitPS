@@ -27,8 +27,9 @@ Describe 'Maintenance field parity' {
         ) {
             It 'Serializes completion metadata, URL, zero duration and false warranty' {
                 & "$Verb-SnipeitAssetMaintenance" @Required -url 'https://work.example.invalid/?a=1&b=2' -completed_at '2026-01-02 14:15:16' -completed_by 3 -asset_maintenance_time 0 -cost 0 -is_warranty $false -Session $script:maintenanceSession -Confirm:$false
-                $script:maintenanceCalls.Count | Should -Be 1
-                $json = $script:maintenanceCalls[0].Json
+                $expectedCount = if ($Verb -eq 'Set') { 2 } else { 1 }
+                $script:maintenanceCalls.Count | Should -Be $expectedCount
+                $json = $script:maintenanceCalls[-1].Json
                 $json.url | Should -BeExactly 'https://work.example.invalid/?a=1&b=2'
                 $json.completed_at | Should -BeExactly '2026-01-02 14:15:16'
                 $json.completed_by | Should -Be 3
@@ -41,8 +42,9 @@ Describe 'Maintenance field parity' {
 
             It 'Preserves nullable fields including the completion_date alias' {
                 & "$Verb-SnipeitAssetMaintenance" @Required -supplier_id $null -completion_date $null -completed_at $null -completed_by $null -cost $null -asset_maintenance_time $null -Session $script:maintenanceSession -Confirm:$false
-                $script:maintenanceCalls.Count | Should -Be 1
-                $json = $script:maintenanceCalls[0].Json
+                $expectedCount = if ($Verb -eq 'Set') { 2 } else { 1 }
+                $script:maintenanceCalls.Count | Should -Be $expectedCount
+                $json = $script:maintenanceCalls[-1].Json
                 foreach ($field in @('supplier_id', 'expected_completion_date', 'completed_at', 'completed_by', 'cost', 'asset_maintenance_time')) {
                     $json.PSObject.Properties.Name | Should -Contain $field
                     ($null -eq $json.$field) | Should -BeTrue
@@ -52,9 +54,10 @@ Describe 'Maintenance field parity' {
 
             It 'Omits unbound optional fields rather than sending defaults' {
                 & "$Verb-SnipeitAssetMaintenance" @Required -Session $script:maintenanceSession -Confirm:$false
-                $script:maintenanceCalls.Count | Should -Be 1
+                $expectedCount = if ($Verb -eq 'Set') { 2 } else { 1 }
+                $script:maintenanceCalls.Count | Should -Be $expectedCount
                 foreach ($field in @('supplier_id', 'completed_at', 'completed_by', 'expected_completion_date', 'asset_maintenance_time', 'cost', 'url')) {
-                    $script:maintenanceCalls[0].Json.PSObject.Properties.Name | Should -Not -Contain $field
+                    $script:maintenanceCalls[-1].Json.PSObject.Properties.Name | Should -Not -Contain $field
                 }
             }
 
@@ -101,9 +104,9 @@ Describe 'Maintenance field parity' {
 
         It 'Preserves the existing positional maintenance notes argument' {
             Set-SnipeitAssetMaintenance 4 2 3 '9' 'Inspect' '2026-01-01' '2026-01-03' $false 0 'Original notes' -Session $script:maintenanceSession -Confirm:$false
-            $script:maintenanceCalls.Count | Should -Be 1
-            $script:maintenanceCalls[0].Json.notes | Should -BeExactly 'Original notes'
-            $script:maintenanceCalls[0].Json.PSObject.Properties.Name | Should -Not -Contain 'url'
+            $script:maintenanceCalls.Count | Should -Be 2
+            $script:maintenanceCalls[-1].Json.notes | Should -BeExactly 'Original notes'
+            $script:maintenanceCalls[-1].Json.PSObject.Properties.Name | Should -Not -Contain 'url'
         }
 
         It 'Supports the flat list representation and preserves pagination controls' {

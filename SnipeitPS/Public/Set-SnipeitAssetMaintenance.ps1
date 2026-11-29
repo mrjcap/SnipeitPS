@@ -154,6 +154,12 @@ function Set-SnipeitAssetMaintenance() {
                 throw 'checked_out_to_id must be positive and checked_out_to_type must be User, Asset or Location.'
             }
         }
+        if ($PSBoundParameters.ContainsKey('completed_by')) {
+            Write-Warning 'Snipe-IT PATCH /api/v1/maintenances/{id} ignores completed_by server-side.'
+        }
+        if ($PSBoundParameters.ContainsKey('completed_at') -and $null -eq $completed_at) {
+            Write-Warning 'Clearing completed_at on a completed maintenance allows duplicate completion logs on upstream Snipe-IT.'
+        }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
@@ -179,6 +185,7 @@ function Set-SnipeitAssetMaintenance() {
             $canonicalType = @{ user = 'User'; asset = 'Asset'; location = 'Location' }[$snapshotType]
             $Values['checked_out_to_type'] = "App\Models\$canonicalType"
         }
+        $resolvedMaintenanceTypeId = $null
     }
 
     process {
@@ -187,12 +194,28 @@ function Set-SnipeitAssetMaintenance() {
                 Api           = "$script:SnipeitApiPrefix/maintenances/$maintenance_id"
                 Method        = $RequestType
                 Session = $Session
-                Body          = $Values
+                Body          = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("Maintenance ID $maintenance_id", $MyInvocation.MyCommand.Name)) {
                 if ($PSBoundParameters.ContainsKey('asset_maintenance_type')) {
-                    $Values['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
+                    if ($null -eq $resolvedMaintenanceTypeId) {
+                        $resolvedMaintenanceTypeId = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
+                    }
+                    $Parameters.Body['maintenance_type_id'] = $resolvedMaintenanceTypeId
+                }
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                if (-not $skipPreflight) {
+                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    if ($null -eq $current) {
+                        Write-Error "Cannot verify maintenance $maintenance_id before update because its pre-flight lookup failed."
+                        continue
+                    }
+                    $assetDeleted = ($current.PSObject.Properties['asset'] -and $null -ne $current.asset -and $current.asset.PSObject.Properties['deleted_at'] -and $null -ne $current.asset.deleted_at)
+                    $updateBlocked = ($current.PSObject.Properties['available_actions'] -and $null -ne $current.available_actions -and $current.available_actions.PSObject.Properties['update'] -and $current.available_actions.update -eq $false)
+                    if ($assetDeleted -or $updateBlocked) {
+                        throw [System.InvalidOperationException]::new("Maintenance $maintenance_id belongs to a soft-deleted asset and cannot be updated.")
+                    }
                 }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result

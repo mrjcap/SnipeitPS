@@ -243,7 +243,10 @@ Describe "New-SnipeitLicense" {
 Describe "Set-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; company = $null } }
+                return $null
+            }
         }
     }
 
@@ -261,6 +264,7 @@ Describe "Set-SnipeitLicense" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitLicense -id 1 -license_email "updated@example.com" -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
+                $null -ne $Body -and
                 $Body.license_email -eq "updated@example.com"
             }
         }
@@ -270,6 +274,7 @@ Describe "Set-SnipeitLicense" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitLicense -id 1 -expiration_date ([datetime]"2025-12-31") -purchase_date ([datetime]"2025-01-01") -termination_date ([datetime]"2026-06-30") -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
+                $null -ne $Body -and
                 $Body.expiration_date -eq "2025-12-31" -and
                 $Body.purchase_date -eq "2025-01-01" -and
                 $Body.termination_date -eq "2026-06-30"
@@ -281,6 +286,7 @@ Describe "Set-SnipeitLicense" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitLicense -id 1 -purchase_order "PO-99124" -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
+                $null -ne $Body -and
                 $Body.purchase_order -eq "PO-99124"
             }
         }

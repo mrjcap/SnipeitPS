@@ -3,6 +3,8 @@
     Set license seat or checkout license seat
     .DESCRIPTION
     Checkout a specific license seat to a user or asset, or clear assignments with explicit nulls.
+    Prefer Set-SnipeitLicenseOwner and Reset-SnipeitLicenseOwner for standard checkout and checkin workflows because
+    Snipe-IT's seat PATCH endpoint bypasses checkout/checkin events, acceptance workflows, and transformer PII redaction.
 
     .PARAMETER ID
     Unique ID for license to checkout or array of IDs
@@ -92,10 +94,36 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id/seats/$seat_id"
                 Method = $RequestType
                 Session = $Session
-                Body   = $Values
+                Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("License ID $license_id seat $seat_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                if (-not $skipPreflight -and ($null -ne $assigned_to -or $null -ne $asset_id)) {
+                    $seat = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    if ($null -eq $seat) {
+                        Write-Error "Cannot verify license $license_id seat $seat_id before update because its pre-flight lookup failed."
+                        continue
+                    }
+                    if ($seat.PSObject.Properties['disabled'] -and $seat.disabled -eq $true) {
+                        throw [System.InvalidOperationException]::new("License $license_id seat $seat_id is disabled (license expired/terminated or seat retired) and cannot be checked out.")
+                    }
+                    $existingUserId = if ($seat.PSObject.Properties['assigned_user'] -and $null -ne $seat.assigned_user -and $seat.assigned_user.PSObject.Properties['id']) { $seat.assigned_user.id } else { $null }
+                    $existingAssetId = if ($seat.PSObject.Properties['assigned_asset'] -and $null -ne $seat.assigned_asset -and $seat.assigned_asset.PSObject.Properties['id']) { $seat.assigned_asset.id } else { $null }
+                    if ($seat.PSObject.Properties['reassignable'] -and $seat.reassignable -eq $false) {
+                        $userConflict = ($null -ne $existingUserId) -and ($null -ne $asset_id -or [int]$existingUserId -ne [int]$assigned_to)
+                        $assetConflict = ($null -ne $existingAssetId) -and ($null -ne $assigned_to -or [int]$existingAssetId -ne [int]$asset_id)
+                        if ($userConflict -or $assetConflict) {
+                            throw [System.InvalidOperationException]::new("License $license_id is not reassignable; occupied seat $seat_id cannot be overwritten directly.")
+                        }
+                    }
+                    if ($null -ne $asset_id -and $null -ne $existingUserId -and -not $Parameters.Body.ContainsKey('assigned_to')) {
+                        $Parameters.Body['assigned_to'] = $null
+                    }
+                    if ($null -ne $assigned_to -and $null -ne $existingAssetId) {
+                        throw [System.InvalidOperationException]::new("Cannot switch license $license_id seat $seat_id directly from asset $existingAssetId to user $assigned_to via PATCH (upstream Snipe-IT either leaves both targets populated or aborts with 'Target not found'). Use Set-SnipeitLicenseOwner -id $license_id -seat_id $seat_id -assigned_to $assigned_to -reassign or call Reset-SnipeitLicenseOwner first.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
