@@ -22,7 +22,7 @@ Quantity of the components you have. Must be at least 1.
 Minimum Quantity of the components before alert is triggered
 
 .PARAMETER company_id
-Company ID to associate with the component
+Company ID to associate with the component. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.
 
 .PARAMETER location_id
 ID number of the location the component is assigned to
@@ -89,6 +89,9 @@ Optional custom SnipeitSession instance.
 .PARAMETER archived
 Set the archive flag. Unbound values are omitted; explicit null is forwarded.
 The server validates requestability conflicts and outstanding assignments.
+
+.PARAMETER SkipPreFlight
+Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
 
 .OUTPUTS
 
@@ -172,7 +175,9 @@ function Set-SnipeitComponent() {
 
         [Nullable[bool]]$requestable,
 
-        [Nullable[bool]]$archived
+        [Nullable[bool]]$archived,
+
+        [switch]$SkipPreFlight
     )
     begin {
         if ($null -ne $default_purchase_cost -and ($default_purchase_cost -lt 0 -or $default_purchase_cost -gt 99999999999999999.99d)) {
@@ -202,6 +207,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         }
 
         if ($PSCmdlet.ShouldProcess("Component ID $component_id", $MyInvocation.MyCommand.Name)) {
+            $preFlightOk = $false
+            $preFlightOk = Resolve-SnipeitPatchPreservation -Route "$script:SnipeitApiPrefix/components/{id}" -PathParameter @{ id = $component_id } -EntityName 'Component' -EntityId $component_id -Body $Parameters.Body -RequestType $RequestType -CompanyIdBound $PSBoundParameters.ContainsKey('company_id') -QtyBound $PSBoundParameters.ContainsKey('qty') -RequestedQty $(if ($PSBoundParameters.ContainsKey('qty')) { $qty } else { $null }) -SkipPreFlight:$SkipPreFlight -Session $Session
+            if ($preFlightOk -ne $true) {
+                continue
+            }
             $result = Invoke-SnipeitMethod @Parameters
             $result
         }

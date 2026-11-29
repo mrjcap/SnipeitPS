@@ -46,6 +46,8 @@ Describe 'Core update pipeline routing' {
                 $parameters['color'] = '#123456'
                 $parameters['show_in_nav'] = $false
                 $parameters['default_label'] = $false
+            } elseif ($Family -in @('Accessory', 'Component', 'Consumable', 'Department', 'License')) {
+                $parameters['company_id'] = 1
             }
             @([pscustomobject]@{ id = 11 }, [pscustomobject]@{ id = 22 }) |
                 & "Set-Snipeit$Family" @parameters

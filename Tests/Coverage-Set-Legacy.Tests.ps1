@@ -5,7 +5,18 @@ BeforeAll {
 Describe "Set-SnipeitAccessory" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return $null
+            }
         }
     }
 
@@ -53,7 +64,8 @@ Describe "Set-SnipeitAccessory" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitAccessory -id 1,2 -qty 5 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'GET' }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'Patch' }
         }
     }
 
@@ -292,7 +304,18 @@ Describe "Set-SnipeitCompany" {
 Describe "Set-SnipeitComponent" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return $null
+            }
         }
     }
 
@@ -338,7 +361,8 @@ Describe "Set-SnipeitComponent" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitComponent -id 1,2 -qty 3 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'GET' }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'Patch' }
         }
     }
 
@@ -360,7 +384,18 @@ Describe "Set-SnipeitComponent" {
 Describe "Set-SnipeitConsumable" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return $null
+            }
         }
     }
 
@@ -407,7 +442,8 @@ Describe "Set-SnipeitConsumable" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitConsumable -id 1,2 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'GET' }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'Patch' }
         }
     }
 
@@ -489,7 +525,18 @@ Describe "Set-SnipeitCustomField" {
 Describe "Set-SnipeitDepartment" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return $null
+            }
         }
     }
 
@@ -527,7 +574,8 @@ Describe "Set-SnipeitDepartment" {
     It "Iterates foreach when given array of ids" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitDepartment -id 1,2 -name "Batch" -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 2
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'GET' }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -eq 'Patch' }
         }
     }
 

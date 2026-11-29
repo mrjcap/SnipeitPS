@@ -243,7 +243,18 @@ Describe "New-SnipeitLicense" {
 Describe "Set-SnipeitLicense" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return $null
+            }
         }
     }
 

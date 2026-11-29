@@ -9,8 +9,12 @@ Describe 'Current model requestability and default purchase costs' {
             $script:modelFieldCalls = [Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Body)
+                $uriText = ([uri]$Uri).AbsoluteUri
+                if ([string]$Method -eq 'GET' -and $uriText -match '/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1] }
+                }
                 $script:modelFieldCalls.Add(@{
-                    Uri = ([uri]$Uri).AbsoluteUri
+                    Uri = $uriText
                     Method = [string]$Method
                     Json = [Text.Encoding]::UTF8.GetString($Body)
                 })
@@ -93,6 +97,7 @@ Describe 'Current model requestability and default purchase costs' {
         ) {
             & $Command @Extra -Session $script:modelFieldSession -WhatIf
             $script:modelFieldCalls.Count | Should -Be 0
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
     }
 }

@@ -16,7 +16,7 @@ Updates a department
 ```
 Set-SnipeitDepartment [-id] <Int32[]> [[-name] <String>] [[-company_id] <Int32>] [[-location_id] <Int32>]
  [[-manager_id] <Int32>] [[-notes] <String>] [[-image] <String>] [-image_delete] [[-RequestType] <String>]
- [[-Session] <SnipeitSession>] [[-phone] <String>] [[-fax] <String>] [[-tag_color] <String>]
+ [[-Session] <SnipeitSession>] [[-phone] <String>] [[-fax] <String>] [[-tag_color] <String>] [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -68,7 +68,7 @@ Accept wildcard characters: False
 
 ### -company_id
 
-ID number of company
+ID number of company. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.
 
 ```yaml
 Type: Int32
@@ -242,6 +242,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -291,17 +307,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

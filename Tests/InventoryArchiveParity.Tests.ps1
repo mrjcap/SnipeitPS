@@ -11,8 +11,12 @@ Describe 'Inventory archive parity with Snipe-IT 95b7e49' {
             $script:archiveResponse = [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 7; archived = $true } }
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Body)
+                $uriText = ([uri]$Uri).AbsoluteUri
+                if ([string]$Method -eq 'GET' -and $uriText -match '/(accessories|components|consumables)/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[2] }
+                }
                 $json = if ($Body -is [byte[]]) { [Text.Encoding]::UTF8.GetString($Body) } else { [string]$Body }
-                $script:archiveCalls.Add([pscustomobject]@{ Uri = ([uri]$Uri).AbsoluteUri; Method = [string]$Method; Json = $json })
+                $script:archiveCalls.Add([pscustomobject]@{ Uri = $uriText; Method = [string]$Method; Json = $json })
                 $script:archiveResponse
             }
         }
@@ -56,6 +60,7 @@ Describe 'Inventory archive parity with Snipe-IT 95b7e49' {
             It 'suppresses archive writes under WhatIf' {
                 & $Command @Extra -archived $true -Session $script:archiveSession -WhatIf
                 $script:archiveCalls.Count | Should -Be 0
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
             }
 
             It 'preserves the server rejection for <Reason> without retrying or changing flags' -ForEach @(

@@ -130,7 +130,18 @@ Describe "Set-SnipeitCategory accepts pipeline input" {
 Describe "Set-SnipeitConsumable accepts pipeline input" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return [PSCustomObject]@{ status = 'success' } }
+            Mock Invoke-SnipeitMethod {
+                param($Api, $Route, $PathParameter, $Method)
+                if ($Method -eq 'GET') {
+                    if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                        return [PSCustomObject]@{ id = [int]$PathParameter['id'] }
+                    }
+                    if ($Api -match '/(\d+)$') {
+                        return [PSCustomObject]@{ id = [int]$Matches[1] }
+                    }
+                }
+                return [PSCustomObject]@{ status = 'success' }
+            }
         }
     }
 
@@ -138,7 +149,10 @@ Describe "Set-SnipeitConsumable accepts pipeline input" {
         InModuleScope 'SnipeitPS' {
             [PSCustomObject]@{ id = 99 } | Set-SnipeitConsumable -name "PipeTest" -qty 5 -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                $Api -eq "/api/v1/consumables/99"
+                $Route -eq "/api/v1/consumables/{id}" -and $PathParameter['id'] -eq 99 -and $Method -eq 'GET'
+            }
+            Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
+                $Api -eq "/api/v1/consumables/99" -and $Method -eq 'Patch'
             }
         }
     }

@@ -12,7 +12,7 @@
     Department Name
 
     .PARAMETER company_id
-    ID number of company
+    ID number of company. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.
 
     .PARAMETER location_id
     ID number of location
@@ -43,6 +43,9 @@ Hexadecimal color used for the department tag.
 
 .PARAMETER Session
 Optional custom SnipeitSession instance.
+
+.PARAMETER SkipPreFlight
+Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
 
 .OUTPUTS
 
@@ -93,7 +96,9 @@ function Set-SnipeitDepartment() {
 
         [string]$fax,
 
-        [string]$tag_color
+        [string]$tag_color,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -111,6 +116,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Department ID $department_id", $MyInvocation.MyCommand.Name)) {
+                $preFlightOk = $false
+                $preFlightOk = Resolve-SnipeitPatchPreservation -Route "$script:SnipeitApiPrefix/departments/{id}" -PathParameter @{ id = $department_id } -EntityName 'Department' -EntityId $department_id -Body $Parameters.Body -RequestType $RequestType -CompanyIdBound $PSBoundParameters.ContainsKey('company_id') -SkipPreFlight:$SkipPreFlight -Session $Session
+                if ($preFlightOk -ne $true) {
+                    continue
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

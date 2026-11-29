@@ -11,6 +11,9 @@ Describe 'Nullable field wire contracts' {
             $script:nullableCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
                 param($Body, $Uri, $Method)
+                if ([string]$Method -eq 'GET' -and [string]$Uri -match '/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1] }
+                }
                 $script:nullableCalls.Add(@{
                     Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                     Uri = $Uri

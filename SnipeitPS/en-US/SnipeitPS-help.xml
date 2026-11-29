@@ -47697,7 +47697,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates an accessory. qty is an absolute stock count, not a signed delta. Legacy purchase parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata; purchase_cost is not consumed by that adjustment. Negative and zero changes do not create acquisition lines. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
+      <maml:para>Updates accessory on Snipe-IT system. qty is an absolute stock count. Legacy acquisition parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -47825,7 +47825,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="19" aliases="none">
           <maml:name>unit_cost</maml:name>
           <maml:description>
-            <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+            <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
           <dev:type>
@@ -47861,7 +47861,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="21" aliases="none">
           <maml:name>note</maml:name>
           <maml:description>
-            <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+            <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -47873,7 +47873,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
           <maml:name>default_supplier_id</maml:name>
           <maml:description>
-            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -47933,7 +47933,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
           <maml:name>company_id</maml:name>
           <maml:description>
-            <maml:para>ID Number of the company the accessory is assigned to</maml:para>
+            <maml:para>ID Number of the company the accessory is assigned to. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -47994,6 +47994,17 @@ Creates a new user who can't login to system</dev:code>
           <maml:name>image_delete</maml:name>
           <maml:description>
             <maml:para>Remove current image</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -48089,7 +48100,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
         <maml:name>company_id</maml:name>
         <maml:description>
-          <maml:para>ID Number of the company the accessory is assigned to</maml:para>
+          <maml:para>ID Number of the company the accessory is assigned to. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -48269,7 +48280,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="19" aliases="none">
         <maml:name>unit_cost</maml:name>
         <maml:description>
-          <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+          <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
         <dev:type>
@@ -48293,7 +48304,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="21" aliases="none">
         <maml:name>note</maml:name>
         <maml:description>
-          <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+          <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -48305,7 +48316,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
         <maml:name>default_supplier_id</maml:name>
         <maml:description>
-          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -48337,6 +48348,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -51954,7 +51977,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates a component. qty is an absolute stock count, not a signed delta. Legacy purchase parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata; purchase_cost is not consumed by that adjustment. Negative and zero changes do not create acquisition lines. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
+      <maml:para>Updates component on Snipe-IT system. qty is an absolute stock count. Legacy acquisition parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -52082,7 +52105,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="19" aliases="none">
           <maml:name>unit_cost</maml:name>
           <maml:description>
-            <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+            <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
           <dev:type>
@@ -52118,7 +52141,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="21" aliases="none">
           <maml:name>note</maml:name>
           <maml:description>
-            <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+            <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -52130,7 +52153,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
           <maml:name>default_supplier_id</maml:name>
           <maml:description>
-            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -52202,7 +52225,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
           <maml:name>company_id</maml:name>
           <maml:description>
-            <maml:para>Company ID to associate with the component</maml:para>
+            <maml:para>Company ID to associate with the component. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -52263,6 +52286,17 @@ Creates a new user who can't login to system</dev:code>
           <maml:name>image_delete</maml:name>
           <maml:description>
             <maml:para>Remove current image</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -52358,7 +52392,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
         <maml:name>company_id</maml:name>
         <maml:description>
-          <maml:para>Company ID to associate with the component</maml:para>
+          <maml:para>Company ID to associate with the component. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -52538,7 +52572,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="19" aliases="none">
         <maml:name>unit_cost</maml:name>
         <maml:description>
-          <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+          <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
         <dev:type>
@@ -52562,7 +52596,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="21" aliases="none">
         <maml:name>note</maml:name>
         <maml:description>
-          <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+          <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -52574,7 +52608,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
         <maml:name>default_supplier_id</maml:name>
         <maml:description>
-          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -52618,6 +52652,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -52930,7 +52976,7 @@ Sets count of component with ID 42 to 12</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates a consumable. qty is an absolute stock count, not a signed delta. Legacy purchase parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata; purchase_cost is not consumed by that adjustment. Negative and zero changes do not create acquisition lines. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
+      <maml:para>Updates a consumable on Snipe-IT. qty is an absolute stock count. Legacy acquisition parameters remain on the wire for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can create an acquisition using unit_cost and order metadata. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or receipt.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -53082,7 +53128,7 @@ Sets count of component with ID 42 to 12</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="20" aliases="none">
           <maml:name>unit_cost</maml:name>
           <maml:description>
-            <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+            <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
           <dev:type>
@@ -53106,7 +53152,7 @@ Sets count of component with ID 42 to 12</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
           <maml:name>note</maml:name>
           <maml:description>
-            <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+            <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -53118,7 +53164,7 @@ Sets count of component with ID 42 to 12</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="23" aliases="none">
           <maml:name>default_supplier_id</maml:name>
           <maml:description>
-            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+            <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -53190,7 +53236,7 @@ Sets count of component with ID 42 to 12</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
           <maml:name>company_id</maml:name>
           <maml:description>
-            <maml:para>Optional Company ID</maml:para>
+            <maml:para>Optional Company ID. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -53239,6 +53285,17 @@ Sets count of component with ID 42 to 12</dev:code>
           <maml:name>image_delete</maml:name>
           <maml:description>
             <maml:para>Remove current image</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -53346,7 +53403,7 @@ Sets count of component with ID 42 to 12</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="6" aliases="none">
         <maml:name>company_id</maml:name>
         <maml:description>
-          <maml:para>Optional Company ID</maml:para>
+          <maml:para>Optional Company ID. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -53526,7 +53583,7 @@ Sets count of component with ID 42 to 12</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="20" aliases="none">
         <maml:name>unit_cost</maml:name>
         <maml:description>
-          <maml:para>Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an existing acquisition line.</maml:para>
+          <maml:para>Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Decimal</command:parameterValue>
         <dev:type>
@@ -53550,7 +53607,7 @@ Sets count of component with ID 42 to 12</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="22" aliases="none">
         <maml:name>note</maml:name>
         <maml:description>
-          <maml:para>Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits its notes to 1000 characters.</maml:para>
+          <maml:para>Reason for a qty change. The server generates one when omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -53562,7 +53619,7 @@ Sets count of component with ID 42 to 12</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="23" aliases="none">
         <maml:name>default_supplier_id</maml:name>
         <maml:description>
-          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound value is omitted.</maml:para>
+          <maml:para>Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -53594,6 +53651,18 @@ Sets count of component with ID 42 to 12</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to preserve company_id and validate the checked-out quantity floor on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -54547,7 +54616,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
           <maml:name>company_id</maml:name>
           <maml:description>
-            <maml:para>ID number of company</maml:para>
+            <maml:para>ID number of company. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -54639,6 +54708,17 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           </dev:type>
           <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -54703,7 +54783,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
         <maml:name>company_id</maml:name>
         <maml:description>
-          <maml:para>ID number of company</maml:para>
+          <maml:para>ID number of company. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -54831,6 +54911,18 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -56563,7 +56655,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
           <maml:name>company_id</maml:name>
           <maml:description>
-            <maml:para>ID number of company the license belongs to</maml:para>
+            <maml:para>ID number of company the license belongs to. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -56616,6 +56708,17 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <command:parameterValue required="true" variableLength="false">Boolean</command:parameterValue>
           <dev:type>
             <maml:name>Boolean</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>False</dev:defaultValue>
@@ -56708,7 +56811,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="5" aliases="none">
         <maml:name>company_id</maml:name>
         <maml:description>
-          <maml:para>ID number of company the license belongs to</maml:para>
+          <maml:para>ID number of company the license belongs to. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -56944,6 +57047,18 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>

@@ -63,6 +63,9 @@ function Get-ParameterValue {
     $excludeLookup = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     [void]$excludeLookup.Add('Session')
     [void]$excludeLookup.Add('NormalizeIdentity')
+    [void]$excludeLookup.Add('SkipPreFlight')
+    [void]$excludeLookup.Add('Force')
+    [void]$excludeLookup.Add('CheckinFirst')
     foreach ($item in $DefaultExcludeParameter) { [void]$excludeLookup.Add($item) }
     foreach ($item in $commonParams) { [void]$excludeLookup.Add($item) }
 

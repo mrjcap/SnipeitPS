@@ -26,6 +26,9 @@ Describe 'Current API acquisition contracts' {
                     } finally { $copy.Dispose() }
                 }
                 $script:acquisitionCalls.Add(@{ Uri = $Uri; Method = $Method; Json = $json; Multipart = $multipart; Headers = $Headers })
+                if ($Method -eq 'GET' -and $Uri -match '/(accessories|components|consumables)/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[2]; qty = 12; remaining = 12 }
+                }
                 $script:acquisitionResponse
             }
         }
@@ -255,7 +258,8 @@ Describe 'Current API acquisition contracts' {
                 if ($Verb -eq 'New') { $parameters.name = 'Stock item'; $parameters.category_id = 1; $parameters.qty = 3 }
                 else { $parameters.id = 7; $parameters.unit_cost = $null }
                 & "$Verb-Snipeit$Family" @parameters
-                $json = $script:acquisitionCalls[0].Json
+                $writeCall = @($script:acquisitionCalls | Where-Object { $_.Method -ne 'GET' })[0]
+                $json = $writeCall.Json
                 $json.PSObject.Properties.Name | Should -Contain 'default_supplier_id'
                 $json.default_supplier_id | Should -BeNullOrEmpty
                 $json.PSObject.Properties.Name | Should -Not -Contain 'currency'
@@ -297,7 +301,8 @@ Describe 'Current API acquisition contracts' {
                     $parameters.id = 7; $parameters.qty = 12; $parameters.unit_cost = 12.5; $parameters.note = 'Received'
                 }
                 & "$Verb-Snipeit$Family" @parameters
-                $json = $script:acquisitionCalls[0].Json
+                $writeCall = @($script:acquisitionCalls | Where-Object { $_.Method -ne 'GET' })[0]
+                $json = $writeCall.Json
                 $json.default_supplier_id | Should -Be 4
                 $json.currency | Should -BeExactly 'EUR'
                 if ($Verb -eq 'Set') { $json.unit_cost | Should -Be 12.5; $json.note | Should -BeExactly 'Received'; $json.qty | Should -Be 12 }

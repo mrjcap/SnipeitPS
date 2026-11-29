@@ -92,10 +92,20 @@ Describe 'Request and assignment resource identities' {
         }
 
         It 'Updates the accessory resource rather than its checkout when rows are piped' {
+            Mock Invoke-RestMethod {
+                param($Uri, $Method)
+                $script:identityCalls.Add([string]$Uri)
+                if ($Method -eq 'GET' -and $Uri -match '/accessories/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1] }
+                }
+                return [pscustomobject]@{ total = 1; rows = @($script:identityRow) }
+            }
             $script:identityRow = [pscustomobject]@{ id = 801; accessory = [pscustomobject]@{ id = 101 } }
             Get-SnipeitUserAccessory -id 7 -NormalizeIdentity -Session $script:identitySession |
                 Set-SnipeitAccessory -name 'Changed name' -Session $script:identitySession -Confirm:$false
-            $script:identityCalls[1] | Should -Be 'https://identity.invalid/api/v1/accessories/101'
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                $Method -eq 'Patch' -and ([string]$Uri) -eq 'https://identity.invalid/api/v1/accessories/101'
+            }
         }
 
         It 'Normalizes IDs on every page of an assignment listing' {

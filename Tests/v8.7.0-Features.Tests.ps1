@@ -127,10 +127,21 @@ Describe "Snipe-IT v8.7.0 Features and Compatibility" {
 
         It "Set-SnipeitAccessory updates requestable flag" {
             InModuleScope 'SnipeitPS' {
-                Mock Invoke-SnipeitMethod { return @{ status = "success" } }
+                Mock Invoke-SnipeitMethod {
+                    param($Api, $Route, $PathParameter, $Method)
+                    if ($Method -eq 'GET') {
+                        if ($null -ne $PathParameter -and $PathParameter.ContainsKey('id')) {
+                            return [pscustomobject]@{ id = [int]$PathParameter['id'] }
+                        }
+                        if ($Api -match '/(\d+)$') {
+                            return [pscustomobject]@{ id = [int]$Matches[1] }
+                        }
+                    }
+                    return @{ status = "success" }
+                }
                 Set-SnipeitAccessory -id 1 -requestable $false -Confirm:$false
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                    $Body['requestable'] -eq $false
+                    $Method -eq 'Patch' -and $Body['requestable'] -eq $false
                 }
             }
         }

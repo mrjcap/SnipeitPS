@@ -18,7 +18,7 @@
     ID number of license category
 
     .PARAMETER company_id
-    ID number of company the license belongs to
+    ID number of company the license belongs to. When omitted on Patch, the current company_id is read via GET before PATCH unless -SkipPreFlight is set.
 
     .PARAMETER expiration_date
     Date of license expiration
@@ -77,6 +77,9 @@ Omit to leave the stored value unchanged.
 
 .PARAMETER Session
 Optional custom SnipeitSession instance.
+
+.PARAMETER SkipPreFlight
+Skips the pre-flight GET used to preserve company_id on Patch. Use for least-privilege accounts lacking view permission or against patched servers.
 
 .OUTPUTS
 
@@ -153,7 +156,9 @@ function Set-SnipeitLicense() {
 
         [Nullable[int]]$min_amt,
 
-        [Nullable[bool]]$requestable
+        [Nullable[bool]]$requestable,
+
+        [switch]$SkipPreFlight
     )
 
     begin{
@@ -182,10 +187,15 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
                 Method = $RequestType
                 Session = $Session
-                Body   = $Values
+                Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("License ID $license_id", $MyInvocation.MyCommand.Name)) {
+                $preFlightOk = $false
+                $preFlightOk = Resolve-SnipeitPatchPreservation -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $license_id } -EntityName 'License' -EntityId $license_id -Body $Parameters.Body -RequestType $RequestType -CompanyIdBound $PSBoundParameters.ContainsKey('company_id') -SkipPreFlight:$SkipPreFlight -Session $Session
+                if ($preFlightOk -ne $true) {
+                    continue
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

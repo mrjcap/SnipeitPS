@@ -11,11 +11,15 @@ Describe 'Consumable quantity wire contract' {
             $script:quantityCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
                 param($Body, $Uri, $Method)
+                $json = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json } else { $null }
                 $script:quantityCalls.Add(@{
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                    Json = $json
                     Uri = $Uri
                     Method = $Method
                 })
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 1; qty = 0; remaining = 0 }
+                }
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }
@@ -27,8 +31,9 @@ Describe 'Consumable quantity wire contract' {
             @{ Quantity = 99999; Method = 'Patch' }
         ) {
             Set-SnipeitConsumable -id 1 -qty $Quantity -RequestType $Method -Session $script:testSession -Confirm:$false
-            $script:quantityCalls.Count | Should -Be 1
-            $call = $script:quantityCalls[0]
+            $writeCalls = @($script:quantityCalls | Where-Object { $_.Method -ne 'GET' })
+            $writeCalls.Count | Should -Be 1
+            $call = $writeCalls[0]
             $call.Uri | Should -BeExactly 'https://contract.invalid/api/v1/consumables/1'
             $call.Method | Should -Be $Method
             $call.Json.PSObject.Properties.Name | Should -Contain 'qty'
@@ -44,8 +49,9 @@ Describe 'Consumable quantity wire contract' {
 
         It 'Omits an unbound quantity rather than resetting stock to zero' {
             Set-SnipeitConsumable -id 1 -name 'Ink' -Session $script:testSession -Confirm:$false
-            $script:quantityCalls.Count | Should -Be 1
-            $script:quantityCalls[0].Json.PSObject.Properties.Name | Should -Not -Contain 'qty'
+            $writeCalls = @($script:quantityCalls | Where-Object { $_.Method -ne 'GET' })
+            $writeCalls.Count | Should -Be 1
+            $writeCalls[0].Json.PSObject.Properties.Name | Should -Not -Contain 'qty'
         }
 
         It 'Makes no HTTP request for zero quantity under WhatIf' {
