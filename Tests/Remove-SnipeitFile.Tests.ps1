@@ -13,6 +13,9 @@ Describe 'Remove-SnipeitFile' {
         }
 
         It 'Deletes file from allowlisted entity type' {
+            Mock Get-SnipeitFile -ModuleName SnipeitPS {
+                @([pscustomobject]@{ id = 15; filename = 'hardware-1-manual.pdf' })
+            }
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $PathParameter, $Method, $Session)
                 $script:capturedDelete = @{
@@ -52,6 +55,10 @@ Describe 'Remove-SnipeitFile' {
         }
 
         It 'Accepts pipeline input for id and file_id' {
+            Mock Get-SnipeitFile -ModuleName SnipeitPS {
+                param($id)
+                @([pscustomobject]@{ id = (100 + ($id / 10)); filename = "models-$id-spec.pdf" })
+            }
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($PathParameter)
                 return [pscustomobject]@{ status = 'success' }

@@ -18,7 +18,7 @@ Describe 'Additional action field contracts' {
                     $query[[Net.WebUtility]::UrlDecode($parts[0])] = [Net.WebUtility]::UrlDecode($parts[1])
                 }
                 $json = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json }
-                $script:actionCalls.Add(@{ Path = $parsed.AbsolutePath; Query = $query; RawQuery = $parsed.Query; Json = $json })
+                $script:actionCalls.Add(@{ Path = $parsed.AbsolutePath; Method = $Method; Query = $query; RawQuery = $parsed.Query; Json = $json })
                 if ($Method -eq 'Get') {
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 1 }) }
                 } else {
@@ -99,10 +99,11 @@ Describe 'Additional action field contracts' {
         ) {
             $parameters = @{ $Target = 12 }
             Set-SnipeitAsset -id $Ids @parameters -Session $script:actionSession -Confirm:$false
-            $script:actionCalls.Count | Should -Be 1
-            $script:actionCalls[0].Json.$Target | Should -Be 12
+            $mutations = @($script:actionCalls | Where-Object { $_.Method -ne 'GET' })
+            $mutations.Count | Should -Be 1
+            $mutations[0].Json.$Target | Should -Be 12
             $path = if ($Mode -eq 'single') { '/api/v1/hardware/4' } else { '/api/v1/hardware/bulk' }
-            $script:actionCalls[0].Path | Should -BeExactly $path
+            $mutations[0].Path | Should -BeExactly $path
         }
 
         It 'Rejects conflicting asset update assignment targets before HTTP' {

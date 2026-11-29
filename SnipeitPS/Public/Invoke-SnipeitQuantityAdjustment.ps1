@@ -46,6 +46,9 @@ Path or FileInfo for one receipt. Uses the multipart field file, not file[].
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips pre-flight GET checks verifying Component stock does not drop below 1 and Consumable stock does not exceed 99999.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -91,7 +94,9 @@ function Invoke-SnipeitQuantityAdjustment {
         [ValidateNotNull()]
         [object]$File,
 
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     process {
@@ -113,6 +118,30 @@ function Invoke-SnipeitQuantityAdjustment {
         }
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
+            if (-not $SkipPreFlight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {
+                $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/{resource}/{id}" -PathParameter @{ resource = $route; id = $resourceId } -Method GET -Session $Session -ErrorAction Stop
+                $rawQty = if ($null -ne $current) {
+                    if ($current -is [System.Collections.IDictionary]) {
+                        if ($current.Contains('qty')) { $current['qty'] } else { $null }
+                    } elseif ($null -ne $current.PSObject.Properties['qty']) {
+                        $current.qty
+                    } else {
+                        $null
+                    }
+                } else {
+                    $null
+                }
+                $parsedQty = 0
+                if ($null -ne $rawQty -and [int]::TryParse([string]$rawQty, [ref]$parsedQty)) {
+                    $projectedQty = $parsedQty + $amount
+                    if ($EntityType -eq 'Component' -and $projectedQty -lt 1) {
+                        throw [System.InvalidOperationException]::new("Component ID $resourceId has qty $parsedQty; adjusting by $amount would drop qty to $projectedQty (minimum 1) and brick future updates. Use -SkipPreFlight to bypass.")
+                    }
+                    if ($EntityType -eq 'Consumable' -and $projectedQty -gt 99999) {
+                        throw [System.InvalidOperationException]::new("Consumable ID $resourceId has qty $parsedQty; adjusting by $amount would raise qty to $projectedQty (maximum 99999) and brick future updates. Use -SkipPreFlight to bypass.")
+                    }
+                }
+            }
             if ($PSBoundParameters.ContainsKey('File')) {
                 $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
                 $sessionUrl = if ($activeSession -is [Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }

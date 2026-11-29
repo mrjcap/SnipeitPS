@@ -30,6 +30,9 @@ HTTP request type to send to Snipe-IT system. Defaults to Patch. You could use P
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight check verifying no checked-out assets use this status label when changing its type to archived or undeployable.
+
 .OUTPUTS
 
 System.Management.Automation.PSCustomObject
@@ -71,7 +74,9 @@ function Set-SnipeitStatus() {
         [string]$RequestType = "Patch",
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -110,6 +115,22 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                     if ($Parameters.Body['type'] -notin @('deployable', 'undeployable', 'pending', 'archived')) {
                         Write-Error "Status label $status_id has an unrecognized type; update cancelled."
                         continue
+                    }
+                }
+                if (-not $SkipPreFlight -and $PSBoundParameters.ContainsKey('type') -and $type -in @('archived', 'undeployable')) {
+                    $labelAssets = @(Get-SnipeitStatusAsset -id $status_id -all -Session $Session -ErrorAction Stop)
+                    foreach ($labelAsset in $labelAssets) {
+                        if ($null -eq $labelAsset) { continue }
+                        $assignedTo = if ($labelAsset -is [System.Collections.IDictionary]) {
+                            if ($labelAsset.Contains('assigned_to')) { $labelAsset['assigned_to'] } else { $null }
+                        } elseif ($null -ne $labelAsset.PSObject.Properties['assigned_to']) {
+                            $labelAsset.assigned_to
+                        } else {
+                            $null
+                        }
+                        if ($null -ne $assignedTo) {
+                            throw [System.InvalidOperationException]::new("Status label ID $status_id is assigned to one or more checked-out assets and cannot be changed to '$type'. Check those assets in first or use -SkipPreFlight to bypass.")
+                        }
                     }
                 }
                 $result = Invoke-SnipeitMethod @Parameters

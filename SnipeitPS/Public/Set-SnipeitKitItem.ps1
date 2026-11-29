@@ -21,6 +21,9 @@ The updated quantity for this item in the kit. Must be at least 1.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight Get-SnipeitKitItem check verifying child_id is already attached to kit_id before PUT.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -47,7 +50,9 @@ function Set-SnipeitKitItem {
         [int]$quantity,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -56,6 +61,24 @@ function Set-SnipeitKitItem {
 
     process {
         if ($PSCmdlet.ShouldProcess("Update $ItemType ID $child_id (Qty: $quantity) on kit ID $kit_id", "Update kit item")) {
+            if (-not $SkipPreFlight) {
+                $attachedItems = @(Get-SnipeitKitItem -kit_id $kit_id -ItemType $ItemType -Session $Session -ErrorAction Stop)
+                $isAttached = $false
+                foreach ($attached in $attachedItems) {
+                    if ($null -eq $attached) { continue }
+                    $rawItemId = if ($attached -is [System.Collections.IDictionary] -and $attached.Contains('id')) { $attached['id'] }
+                    elseif ($null -ne $attached.PSObject.Properties['id']) { $attached.id }
+                    else { $null }
+                    $parsedItemId = 0
+                    if ($null -ne $rawItemId -and [int]::TryParse([string]$rawItemId, [ref]$parsedItemId) -and $parsedItemId -eq $child_id) {
+                        $isAttached = $true
+                        break
+                    }
+                }
+                if (-not $isAttached) {
+                    throw [System.InvalidOperationException]::new("$ItemType ID $child_id is not currently attached to kit ID $kit_id. Use Add-SnipeitKitItem to attach new items, or pass -SkipPreFlight to bypass.")
+                }
+            }
             $segmentMap = @{
                 'License'    = 'licenses'
                 'Model'      = 'models'

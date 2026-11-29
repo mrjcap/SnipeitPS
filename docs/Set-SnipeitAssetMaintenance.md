@@ -19,8 +19,8 @@ Set-SnipeitAssetMaintenance [-id] <Int32[]> [[-asset_id] <Int32>] [[-supplier_id
  [[-expected_completion_date] <DateTime>] [[-is_warranty] <Boolean>] [[-cost] <Decimal>] [[-notes] <String>]
  [[-assigned_to] <Int32>] [[-checked_out_to_id] <Int32>] [[-checked_out_to_type] <String>]
  [[-responsible_party_id] <Int32>] [[-RequestType] <String>] [[-Session] <SnipeitSession>] [[-url] <String>]
- [[-completed_at] <DateTime>] [[-completed_by] <Int32>] [[-asset_maintenance_time] <Int32>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-completed_at] <DateTime>] [[-completed_by] <Int32>] [[-asset_maintenance_time] <Int32>] [-Force]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -87,8 +87,8 @@ Accept wildcard characters: False
 
 ### -asset_maintenance_type
 
-Existing numeric maintenance type ID or exact unique catalog name. Omit to preserve the current type. Names are resolved
-through the server's maintenance-types catalog.
+Existing numeric maintenance type ID or exact unique catalog name. Omit to preserve the current type.
+Names are resolved through the server's maintenance-types catalog.
 
 ```yaml
 Type: String
@@ -358,6 +358,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Force
+
+Allows clearing completed_at on an already-completed maintenance or reparenting a maintenance across companies.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight GET /api/v1/maintenances/{id} checks guarding deleted parent assets, completion date ordering, un-completion, and cross-company reparenting.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -407,17 +439,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

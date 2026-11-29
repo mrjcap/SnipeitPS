@@ -17,16 +17,18 @@ Adjusts stock by a signed amount using the current Snipe-IT API.
 Invoke-SnipeitQuantityAdjustment [-EntityType] <String> [-resource_id] <Int32[]> [-amount] <Int32>
  [-note] <String> [[-unit_cost] <Decimal>] [[-order_number] <String>] [[-supplier_id] <Int32>]
  [[-purchase_date] <DateTime>] [[-currency] <String>] [[-File] <Object>] [[-Session] <SnipeitSession>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Posts to the inventory item's adjust-quantity endpoint. Positive amounts increase stock; negative amounts reduce it
-subject to the server's assigned-stock floor. Zero records an audit without changing stock. A positive adjustment
-creates an acquisition line only when acquisition metadata is supplied. Receipts belong to the adjustment log. Server
-order/file writes are not atomic with stock changes. No legacy fallback is attempted. Resource IDs are explicit:
-order-item id fields are not accepted as parent resource IDs.
+Posts to the inventory item's adjust-quantity endpoint. Positive amounts increase
+stock; negative amounts reduce it subject to the server's assigned-stock floor.
+Zero records an audit without changing stock. A positive adjustment creates an
+acquisition line only when acquisition metadata is supplied. Receipts belong to
+the adjustment log. Server order/file writes are not atomic with stock changes.
+No legacy fallback is attempted. Resource IDs are explicit: order-item id fields
+are not accepted as parent resource IDs.
 
 ## EXAMPLES
 
@@ -62,8 +64,8 @@ Accept wildcard characters: False
 
 ### -resource_id
 
-Positive inventory ID or array of IDs. Pipeline property binding accepts resource_id, not the ambiguous id field on
-acquisition rows.
+Positive inventory ID or array of IDs. Pipeline property binding accepts resource_id,
+not the ambiguous id field on acquisition rows.
 
 ```yaml
 Type: Int32[]
@@ -95,8 +97,8 @@ Accept wildcard characters: False
 
 ### -note
 
-Required adjustment reason, up to 65535 characters. When acquisition metadata creates an order, the server's Order model
-limits order notes to 1000 characters.
+Required adjustment reason, up to 65535 characters. When acquisition metadata creates
+an order, the server's Order model limits order notes to 1000 characters.
 
 ```yaml
 Type: String
@@ -192,7 +194,7 @@ Accept wildcard characters: False
 
 ### -File
 
-Path or FileInfo for one receipt. Uses the multipart field file, not file\[\].
+Path or FileInfo for one receipt. Uses the multipart field file, not file[].
 
 ```yaml
 Type: Object
@@ -218,6 +220,22 @@ Aliases:
 Required: False
 Position: 11
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight GET checks verifying Component stock does not drop below 1 and Consumable stock does not exceed 99999.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -271,17 +289,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

@@ -15,7 +15,7 @@ Checkout accessory
 
 ```
 Set-SnipeitAccessoryOwner [-id] <Int32[]> [-assigned_to] <Int32> [[-checkout_to_type] <String>]
- [[-note] <String>] [[-Session] <SnipeitSession>] [[-checkout_qty] <Int32>]
+ [[-note] <String>] [[-Session] <SnipeitSession>] [[-checkout_qty] <Int32>] [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -129,6 +129,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight GET check verifying the accessory is not archived before checkout.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -178,17 +194,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

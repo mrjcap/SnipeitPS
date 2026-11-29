@@ -10,7 +10,10 @@ Describe 'Accessory checkout quantity contract' {
             $script:checkoutSession.ThrottleLimit = 0
             $script:checkoutCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
-                param($Body, $Uri)
+                param($Body, $Uri, $Method)
+                if ([string]$Method -eq 'GET' -and [string]$Uri -match '/accessories/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1]; archived = $false }
+                }
                 $script:checkoutCalls.Add(@{
                     Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                     Uri = $Uri
@@ -48,11 +51,13 @@ Describe 'Accessory checkout quantity contract' {
         ) {
             { Set-SnipeitAccessoryOwner -id 4 -assigned_to 12 -checkout_qty $Quantity -Session $script:checkoutSession -Confirm:$false } | Should -Throw
             $script:checkoutCalls.Count | Should -Be 0
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
 
         It 'Does not make HTTP calls under WhatIf' {
             Set-SnipeitAccessoryOwner -id 4 -assigned_to 12 -checkout_qty 3 -Session $script:checkoutSession -WhatIf
             $script:checkoutCalls.Count | Should -Be 0
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
     }
 }

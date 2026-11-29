@@ -11,6 +11,9 @@ Describe 'Maintenance field parity' {
             $script:maintenanceCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod {
                 param($Body, $Uri, $Method)
+                if ([string]$Method -eq 'GET' -and [string]$Uri -match '/maintenances/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1]; asset = [pscustomobject]@{ id = 2; deleted_at = $null }; completed_at = $null }
+                }
                 $json = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json }
                 $script:maintenanceCalls.Add(@{ Json = $json; Uri = [string]$Uri; Method = $Method })
                 if ($Method -eq 'Get') {
@@ -69,6 +72,7 @@ Describe 'Maintenance field parity' {
             It 'Does not resolve types or call HTTP under WhatIf' {
                 & "$Verb-SnipeitAssetMaintenance" @Required -supplier_id $null -completed_by 3 -Session $script:maintenanceSession -WhatIf
                 $script:maintenanceCalls.Count | Should -Be 0
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
             }
         }
 

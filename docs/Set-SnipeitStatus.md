@@ -16,7 +16,8 @@ Sets Snipe-IT Status Labels
 ```
 Set-SnipeitStatus [-id] <Int32[]> [[-name] <String>] [[-type] <String>] [[-notes] <String>] [[-color] <String>]
  [[-show_in_nav] <Boolean>] [[-default_label] <Boolean>] [[-RequestType] <String>]
- [[-Session] <SnipeitSession>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-Session] <SnipeitSession>] [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -73,8 +74,8 @@ Accept wildcard characters: False
 
 ### -type
 
-Type of status label. Valid values are deployable, undeployable, pending, and archived. Omitted type, color, and
-navigation/default flags are read from the current label before updating.
+Type of status label. Valid values are deployable, undeployable, pending, and archived.
+Omitted type, color, and navigation/default flags are read from the current label before updating.
 
 ```yaml
 Type: String
@@ -184,6 +185,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight check verifying no checked-out assets use this status label when changing its type to archived or undeployable.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -233,17 +250,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

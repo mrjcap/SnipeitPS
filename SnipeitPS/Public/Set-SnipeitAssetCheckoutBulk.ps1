@@ -29,6 +29,9 @@ Status ID applied on checkout.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.
+
 .OUTPUTS
 
 System.Management.Automation.PSCustomObject
@@ -61,7 +64,9 @@ function Set-SnipeitAssetCheckoutBulk {
         [int]$status_id,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -109,6 +114,9 @@ function Set-SnipeitAssetCheckoutBulk {
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $displayIds)"
 
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Checkout to $checkout_to_type ID $assigned_id")) {
+            if ($checkout_to_type -eq 'asset' -and -not $SkipPreFlight) {
+                Test-SnipeitAssetAssignmentCycle -TargetAssetId $assigned_id -SourceAssetIds $accumulatedIds.ToArray() -Session $Session
+            }
             foreach ($singleId in $accumulatedIds) {
                 $params = @{
                     Api     = "$script:SnipeitApiPrefix/hardware/$singleId/checkout"

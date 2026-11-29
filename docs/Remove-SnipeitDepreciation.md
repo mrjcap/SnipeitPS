@@ -14,14 +14,15 @@ Removes a depreciation schedule from Snipe-IT.
 ## SYNTAX
 
 ```
-Remove-SnipeitDepreciation [-id] <Int32[]> [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-SnipeitDepreciation [-id] <Int32[]> [-Session <SnipeitSession>] [-SkipPreFlight]
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Deletes an existing depreciation schedule from Snipe-IT. Note that depreciations currently associated with one or more
-models cannot be deleted until those associations are removed. Confirmation impact is High.
+Deletes an existing depreciation schedule from Snipe-IT. Note that depreciations currently
+associated with one or more models cannot be deleted until those associations are removed.
+Confirmation impact is High.
 
 ## EXAMPLES
 
@@ -67,6 +68,22 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight active and inactive license lookups verifying no license references this depreciation schedule.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -120,17 +137,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

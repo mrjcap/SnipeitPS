@@ -58,6 +58,9 @@ is sent as false; omission leaves the server default. Resend this flag for every
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips pre-flight import ownership verification via Get-SnipeitImport when -RunBackup is enabled.
+
 .OUTPUTS
 SnipeitPS.ImportResult
 
@@ -112,7 +115,9 @@ function Invoke-SnipeitImport {
         [Parameter(Mandatory = $false)]
         [SnipeitSession]$Session,
 
-        [switch]$PreserveBlanks
+        [switch]$PreserveBlanks,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -156,6 +161,24 @@ function Invoke-SnipeitImport {
         }
 
         if ($PSCmdlet.ShouldProcess("Process import $import_id ($ImportType)", "Process import")) {
+            if ([bool]$RunBackup -and -not $SkipPreFlight) {
+                $accessibleImports = @(Get-SnipeitImport -Session $Session -ErrorAction Stop)
+                $owned = $false
+                foreach ($imp in $accessibleImports) {
+                    if ($null -eq $imp) { continue }
+                    $rawImpId = if ($imp -is [System.Collections.IDictionary] -and $imp.Contains('id')) { $imp['id'] }
+                    elseif ($null -ne $imp.PSObject.Properties['id']) { $imp.id }
+                    else { $null }
+                    $parsedImpId = 0
+                    if ($null -ne $rawImpId -and [int]::TryParse([string]$rawImpId, [ref]$parsedImpId) -and $parsedImpId -eq $import_id) {
+                        $owned = $true
+                        break
+                    }
+                }
+                if (-not $owned) {
+                    throw [System.InvalidOperationException]::new("Import ID $import_id is not accessible to the current user; aborting before triggering -RunBackup. Use -SkipPreFlight to bypass.")
+                }
+            }
             $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
             $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
             if ($null -eq $sessUrl) {

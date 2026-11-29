@@ -17,13 +17,13 @@ Processes an uploaded import file in Snipe-IT.
 Invoke-SnipeitImport [-import_id] <Int32> [-ImportType] <String> [-ColumnMappings <Hashtable>] [-Update]
  [-SendWelcome] [-RunBackup] [-Offset <Int32>] [-Limit <Int32>] [-MatchUsername] [-MatchEmail]
  [-MatchFirstnameLastname] [-MatchFlastname] [-MatchFirstname] [-Session <SnipeitSession>] [-PreserveBlanks]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Processes an existing uploaded CSV/TSV import in Snipe-IT using the specified import type, column mappings, and optional
-processing flags. Slicing via Offset and Limit is supported.
+Processes an existing uploaded CSV/TSV import in Snipe-IT using the specified import type,
+column mappings, and optional processing flags. Slicing via Offset and Limit is supported.
 
 ## EXAMPLES
 
@@ -53,8 +53,9 @@ Accept wildcard characters: False
 
 ### -ImportType
 
-The entity type to import. Supported values: asset, assetHistory, assetModel, accessory, consumable, component, license,
-user, location, supplier, manufacturer, category.
+The entity type to import. Supported values:
+asset, assetHistory, assetModel, accessory, consumable, component, license, user,
+location, supplier, manufacturer, category.
 
 ```yaml
 Type: String
@@ -86,8 +87,8 @@ Accept wildcard characters: False
 
 ### -Update
 
-Switch to update existing matching records rather than failing on duplicate keys. Supports explicit false via
--Update:$false.
+Switch to update existing matching records rather than failing on duplicate keys.
+Supports explicit false via -Update:$false.
 
 ```yaml
 Type: SwitchParameter
@@ -103,7 +104,8 @@ Accept wildcard characters: False
 
 ### -SendWelcome
 
-Switch to send welcome email notifications to newly created users. Supports explicit false via -SendWelcome:$false.
+Switch to send welcome email notifications to newly created users.
+Supports explicit false via -SendWelcome:$false.
 
 ```yaml
 Type: SwitchParameter
@@ -119,7 +121,8 @@ Accept wildcard characters: False
 
 ### -RunBackup
 
-Switch to trigger an Artisan backup before processing the import file. Supports explicit false via -RunBackup:$false.
+Switch to trigger an Artisan backup before processing the import file.
+Supports explicit false via -RunBackup:$false.
 
 ```yaml
 Type: SwitchParameter
@@ -263,9 +266,25 @@ Accept wildcard characters: False
 
 ### -PreserveBlanks
 
-On updates, keeps stored values when the importer treats the CSV value as empty. The server's empty-value rule includes
-zero, false and the string '0'. Explicit false is sent as false; omission leaves the server default. Resend this flag
-for every slice.
+On updates, keeps stored values when the importer treats the CSV value as empty.
+The server's empty-value rule includes zero, false and the string '0'. Explicit false
+is sent as false; omission leaves the server default. Resend this flag for every slice.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight import ownership verification via Get-SnipeitImport when -RunBackup is enabled.
 
 ```yaml
 Type: SwitchParameter
@@ -328,17 +347,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### SnipeitPS.ImportResult
-
 ## NOTES
 
 ## RELATED LINKS

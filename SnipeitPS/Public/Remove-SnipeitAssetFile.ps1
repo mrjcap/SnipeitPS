@@ -11,6 +11,9 @@ ID of the file to be removed
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.
+
 .OUTPUTS
 
 System.Management.Automation.PSCustomObject
@@ -36,7 +39,9 @@ function Remove-SnipeitAssetFile () {
         [int]$file_id,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin{
@@ -50,6 +55,9 @@ $Parameters = @{
 
     process {
         if ($PSCmdlet.ShouldProcess("Asset ID $id file ID $file_id", $MyInvocation.MyCommand.Name)) {
+            if (-not $SkipPreFlight) {
+                Test-SnipeitActiveFileForDelete -EntityType 'hardware' -ParentId $id -FileId $file_id -Session $Session
+            }
             $result = Invoke-SnipeitMethod @Parameters
             $result
         }

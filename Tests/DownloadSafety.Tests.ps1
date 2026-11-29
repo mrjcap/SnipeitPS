@@ -43,7 +43,10 @@ Describe 'Authenticated download safety' {
                 throw 'Interrupted transfer'
             }
             Mock Invoke-RestMethod {
-                param($OutFile)
+                param($Uri, $OutFile)
+                if ([string]$Uri -like '*/settings/backups') {
+                    return [pscustomobject]@{ rows = @([pscustomobject]@{ filename = 'latest-backup.zip' }); total = 1 }
+                }
                 [IO.File]::WriteAllText($OutFile, 'PARTIAL')
                 throw 'Interrupted transfer'
             }
@@ -57,6 +60,9 @@ Describe 'Authenticated download safety' {
             $dest = Join-Path $TestDrive 'latest-backup.zip'
             [IO.File]::WriteAllText($dest, 'OLD')
             [byte[]]$script:backupBytes = 0, 128, 255, 13, 10
+            Mock Invoke-RestMethod {
+                return [pscustomobject]@{ rows = @([pscustomobject]@{ filename = 'latest-backup.zip' }); total = 1 }
+            } -ParameterFilter { [string]$Uri -like '*/settings/backups' }
             Mock Invoke-WebRequest {
                 param($Uri, $Method, $Headers, $OutFile, $MaximumRedirection)
                 $script:downloadCall = $PSBoundParameters
@@ -81,6 +87,9 @@ Describe 'Authenticated download safety' {
         It 'Preserves existing backup when the server returns an API error envelope' {
             $dest = Join-Path $TestDrive 'latest-backup.zip'
             [IO.File]::WriteAllText($dest, 'ORIGINAL')
+            Mock Invoke-RestMethod {
+                return [pscustomobject]@{ rows = @([pscustomobject]@{ filename = 'latest-backup.zip' }); total = 1 }
+            } -ParameterFilter { [string]$Uri -like '*/settings/backups' }
             Mock Invoke-WebRequest {
                 param($OutFile)
                 [IO.File]::WriteAllText($OutFile, '{"status":"error","messages":"Backup unavailable"}')

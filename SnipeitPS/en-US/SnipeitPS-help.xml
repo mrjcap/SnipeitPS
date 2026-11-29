@@ -456,7 +456,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>POST /api/v1/maintenances/{id}/complete marks each record complete. The server sets completed_at to its current timestamp and records the completing user. No client completion date is accepted. The optional note is recorded in the completion action log, not as a separate journal note. The server rejects records that are already complete.</maml:para>
+      <maml:para>Posts to /api/v1/maintenances/{id}/complete. Inside ShouldProcess, performs a pre-flight GET /api/v1/maintenances/{id} unless -SkipPreFlight is set to prevent mutating maintenances belonging to soft-deleted assets, re-completing already-completed records, or completing maintenances whose start_date is in the future.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -464,7 +464,7 @@
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
           <maml:name>id</maml:name>
           <maml:description>
-            <maml:para>One or more maintenance record IDs, each from 1 to 2147483647.</maml:para>
+            <maml:para>Positive maintenance ID or array of IDs.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
@@ -476,7 +476,7 @@
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
           <maml:name>note</maml:name>
           <maml:description>
-            <maml:para>Optional completion action note. Allows null; sent only when explicitly bound.</maml:para>
+            <maml:para>Optional completion note.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -488,7 +488,7 @@
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
           <maml:name>Session</maml:name>
           <maml:description>
-            <maml:para>Optional SnipeitSession instance. If omitted or null, uses the current module connection.</maml:para>
+            <maml:para>Optional custom SnipeitSession instance.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SnipeitSession</command:parameterValue>
           <dev:type>
@@ -496,6 +496,17 @@
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET /api/v1/maintenances/{id} safety check. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -537,7 +548,7 @@
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="1" aliases="none">
         <maml:name>id</maml:name>
         <maml:description>
-          <maml:para>One or more maintenance record IDs, each from 1 to 2147483647.</maml:para>
+          <maml:para>Positive maintenance ID or array of IDs.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Int32[]</command:parameterValue>
         <dev:type>
@@ -549,7 +560,7 @@
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
         <maml:name>note</maml:name>
         <maml:description>
-          <maml:para>Optional completion action note. Allows null; sent only when explicitly bound.</maml:para>
+          <maml:para>Optional completion note.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -561,7 +572,7 @@
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="3" aliases="none">
         <maml:name>Session</maml:name>
         <maml:description>
-          <maml:para>Optional SnipeitSession instance. If omitted or null, uses the current module connection.</maml:para>
+          <maml:para>Optional custom SnipeitSession instance.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SnipeitSession</command:parameterValue>
         <dev:type>
@@ -569,6 +580,18 @@
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET /api/v1/maintenances/{id} safety check. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -607,23 +630,14 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
     </command:parameters>
-    <command:inputTypes>
-      <command:inputType>
-        <dev:type>
-          <maml:name>System.Management.Automation.PSObject</maml:name>
-        </dev:type>
-        <maml:description>
-          <maml:para>Accepts objects with matching properties: id.</maml:para>
-        </maml:description>
-      </command:inputType>
-    </command:inputTypes>
+    <command:inputTypes />
     <command:returnValues>
       <command:returnValue>
         <dev:type>
           <maml:name>System.Management.Automation.PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns the API response processed by the module dispatcher.</maml:para>
+          <maml:para></maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -25610,6 +25624,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           </dev:type>
           <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight import ownership verification via Get-SnipeitImport when -RunBackup is enabled.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -25819,6 +25844,18 @@ Get users that accessory ID 3 has been checked out to</dev:code>
         <maml:name>PreserveBlanks</maml:name>
         <maml:description>
           <maml:para>On updates, keeps stored values when the importer treats the CSV value as empty. The server's empty-value rule includes zero, false and the string '0'. Explicit false is sent as false; omission leaves the server default. Resend this flag for every slice.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight import ownership verification via Get-SnipeitImport when -RunBackup is enabled.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -26038,6 +26075,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight GET checks verifying Component stock does not drop below 1 and Consumable stock does not exceed 99999.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -26206,6 +26254,18 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight GET checks verifying Component stock does not drop below 1 and Consumable stock does not exceed 99999.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -26913,6 +26973,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -26973,6 +27044,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -27035,6 +27117,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -27095,6 +27188,17 @@ Get users that accessory ID 3 has been checked out to</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -27192,6 +27296,18 @@ Get users that accessory ID 3 has been checked out to</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>0</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -33427,6 +33543,17 @@ Create consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitCustomField check guarding against the server HTTP 500 bug when any custom field has auto_add_to_fieldsets enabled.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -33487,6 +33614,18 @@ Create consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitCustomField check guarding against the server HTTP 500 bug when any custom field has auto_add_to_fieldsets enabled.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -39468,7 +39607,7 @@ Creates a new user who can't login to system</dev:code>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
           <maml:name>Session</maml:name>
           <maml:description>
-            <maml:para>Optional custom SnipeitSession instance specifying target URL and credentials. When omitted, uses the session established by Connect-SnipeitPS.</maml:para>
+            <maml:para>Optional custom SnipeitSession instance.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SnipeitSession</command:parameterValue>
           <dev:type>
@@ -39476,6 +39615,39 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckinFirst</maml:name>
+          <maml:description>
+            <maml:para>When specified, checks in a currently assigned asset via Reset-SnipeitAssetOwner before deleting so future restores succeed cleanly on unpatched Snipe-IT servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows deleting a currently assigned asset without checking it in first (warns that unpatched servers leave assigned_type populated and prevent restore).</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to check whether the asset is currently assigned. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -39529,7 +39701,7 @@ Creates a new user who can't login to system</dev:code>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="2" aliases="none">
         <maml:name>Session</maml:name>
         <maml:description>
-          <maml:para>Optional custom SnipeitSession instance specifying target URL and credentials. When omitted, uses the session established by Connect-SnipeitPS.</maml:para>
+          <maml:para>Optional custom SnipeitSession instance.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SnipeitSession</command:parameterValue>
         <dev:type>
@@ -39537,6 +39709,42 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CheckinFirst</maml:name>
+        <maml:description>
+          <maml:para>When specified, checks in a currently assigned asset via Reset-SnipeitAssetOwner before deleting so future restores succeed cleanly on unpatched Snipe-IT servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows deleting a currently assigned asset without checking it in first (warns that unpatched servers leave assigned_type populated and prevent restore).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to check whether the asset is currently assigned. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -39619,7 +39827,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Submits an array of asset IDs to the Snipe-IT bulk delete endpoint (/api/v1/hardware/bulkdelete) to delete assets in batch.</maml:para>
+      <maml:para>Sends DELETE /api/v1/hardware/{id} for each unique asset ID after confirmation. Returns id, status, messages, and payload for each response. Failed requests also emit errors.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -39647,6 +39855,39 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckinFirst</maml:name>
+          <maml:description>
+            <maml:para>When specified, checks in any currently assigned asset via Reset-SnipeitAssetOwner before deleting so future restores succeed cleanly on unpatched Snipe-IT servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows deleting currently assigned assets without checking them in first (warns that unpatched servers leave assigned_type populated and prevent restore).</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET used to check whether each asset is currently assigned. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -39709,6 +39950,42 @@ Creates a new user who can't login to system</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CheckinFirst</maml:name>
+        <maml:description>
+          <maml:para>When specified, checks in any currently assigned asset via Reset-SnipeitAssetOwner before deleting so future restores succeed cleanly on unpatched Snipe-IT servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows deleting currently assigned assets without checking them in first (warns that unpatched servers leave assigned_type populated and prevent restore).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET used to check whether each asset is currently assigned. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
         <maml:description>
@@ -39750,7 +40027,7 @@ Creates a new user who can't login to system</dev:code>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+          <maml:name>SnipeitPS.AssetBulkDeleteResult</maml:name>
         </dev:type>
         <maml:description>
           <maml:para></maml:para>
@@ -39824,6 +40101,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -39896,6 +40184,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -41190,6 +41490,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight active and inactive license lookups verifying no license references this depreciation schedule.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -41250,6 +41561,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight active and inactive license lookups verifying no license references this depreciation schedule.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -41496,7 +41819,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Deletes a file attachment from an allowlisted Snipe-IT entity. Audits files cannot be deleted by the server API and audits is excluded from the allowed entity types.</maml:para>
+      <maml:para>Deletes a file attachment from an allowlisted Snipe-IT entity. Note that audits files cannot be deleted by the API and audits is excluded from the allowed entity types.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -41548,6 +41871,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -41633,6 +41967,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -41737,6 +42083,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitUser -deleted $true check verifying no soft-deleted user belongs to this group.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -41797,6 +42154,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitUser -deleted $true check verifying no soft-deleted user belongs to this group.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -43315,6 +43684,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -43387,6 +43767,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -43491,6 +43883,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight verification via Get-SnipeitPersonalAccessToken confirming tokenId is an active personal access token (not an OAuth session token).</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -43551,6 +43954,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight verification via Get-SnipeitPersonalAccessToken confirming tokenId is an active personal access token (not an OAuth session token).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -43990,6 +44405,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET /api/v1/users/{id} check verifying the user has zero assigned consumables before deletion.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -44050,6 +44476,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET /api/v1/users/{id} check verifying the user has zero assigned consumables before deletion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -46800,8 +47238,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Downloads either a specific backup file by name via `GET /api/v1/settings/backups/download/{file}` or the most recent backup via `GET /api/v1/settings/backups/download/latest`. Requires superuser privileges.</maml:para>
-      <maml:para>Downloads require HTTPS and do not follow redirects. The download replaces an existing destination atomically only after a successful transfer. Failed transfers leave the destination unchanged. The result retains `status`, `filename`, and `path`, and includes `Length` and `ContentType`.</maml:para>
+      <maml:para>Downloads either a specific backup file by name via GET /api/v1/settings/backups/download/{file} or the most recent backup via GET /api/v1/settings/backups/download/latest. Requires superuser privileges. Downloads over HTTPS with redirects disabled. An existing destination is replaced atomically only after a successful transfer; failed transfers leave it unchanged.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -46841,6 +47278,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight Get-SnipeitBackup check verifying at least one .zip archive exists before requesting -Latest.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -46925,6 +47373,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight Get-SnipeitBackup check verifying at least one .zip archive exists before requesting -Latest.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -47022,6 +47481,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight Get-SnipeitBackup check verifying at least one .zip archive exists before requesting -Latest.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -48512,6 +48983,17 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>0</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET check verifying the accessory is not archived before checkout.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -48621,6 +49103,18 @@ Creates a new user who can't login to system</dev:code>
         </dev:type>
         <dev:defaultValue>0</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET check verifying the accessory is not archived before checkout.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
         <maml:description>
@@ -48695,7 +49189,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Update a specific Asset or bulk update multiple Assets in the Snipe-IT asset system. When multiple IDs are passed, the function routes to `PATCH /api/v1/hardware/bulk` for a single API call.</maml:para>
+      <maml:para>Update a specific Asset in the Snipe-IT asset system</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -49124,6 +49618,17 @@ Creates a new user who can't login to system</dev:code>
           <maml:name>image_delete</maml:name>
           <maml:description>
             <maml:para>Remove current image</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight GET checks for circular asset-to-asset assignment chains and archiving checked-out assets. Use for least-privilege accounts lacking assets.view or statuslabels.view permission.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -49600,6 +50105,18 @@ Creates a new user who can't login to system</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight GET checks for circular asset-to-asset assignment chains and archiving checked-out assets. Use for least-privilege accounts lacking assets.view or statuslabels.view permission.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
         <maml:description>
@@ -49687,7 +50204,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Sequentially or in batch checks out multiple asset IDs to a designated target (user, location, or asset).</maml:para>
+      <maml:para>Checks out each asset ID to the specified target.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -49787,6 +50304,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -49920,6 +50448,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -50240,6 +50780,28 @@ Creates a new user who can't login to system</dev:code>
           </dev:type>
           <dev:defaultValue>0</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows clearing completed_at on an already-completed maintenance or reparenting a maintenance across companies.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight GET /api/v1/maintenances/{id} checks guarding deleted parent assets, completion date ordering, un-completion, and cross-company reparenting.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -50517,6 +51079,30 @@ Creates a new user who can't login to system</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows clearing completed_at on an already-completed maintenance or reparenting a maintenance across companies.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight GET /api/v1/maintenances/{id} checks guarding deleted parent assets, completion date ordering, un-completion, and cross-company reparenting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
         <maml:description>
@@ -50591,7 +51177,7 @@ Creates a new user who can't login to system</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Checks out an asset to a user, location, or asset using either asset ID or asset tag. When using asset ID, calls `POST /api/v1/hardware/{id}/checkout`. When using asset tag, calls `POST /api/v1/hardware/bytag/{tag}/checkout`.</maml:para>
+      <maml:para>Checks out an asset to a user, location, or asset using either asset ID or asset tag. When using asset ID, calls POST /api/v1/hardware/{id}/checkout. When using asset tag, calls POST /api/v1/hardware/bytag/{tag}/checkout.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -50715,6 +51301,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -50872,6 +51469,17 @@ Creates a new user who can't login to system</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -51041,6 +51649,18 @@ Creates a new user who can't login to system</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -52805,6 +53425,17 @@ Sets count of component with ID 42 to 12</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET check verifying the component is not archived before checkout.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -52901,6 +53532,18 @@ Sets count of component with ID 42 to 12</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET check verifying the component is not archived before checkout.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -53804,6 +54447,17 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET check verifying the consumable is not archived before checkout.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -53900,6 +54554,18 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET check verifying the consumable is not archived before checkout.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -56248,6 +56914,17 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight Get-SnipeitKitItem check verifying child_id is already attached to kit_id before PUT.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -56344,6 +57021,18 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight Get-SnipeitKitItem check verifying child_id is already attached to kit_id before PUT.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -57525,7 +58214,7 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Checkout specific license seat to user, asset or both</maml:para>
+      <maml:para>Checkout a specific license seat to a user or asset, or clear assignments with explicit nulls.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -57613,6 +58302,17 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight GET /licenses/{id}/seats/{seat_id} check used to guard against disabled seats, non-reassignable overwrites, and cross-kind switches.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -57734,6 +58434,18 @@ Update consumable with stock count 20, alert when stock is 5 or lower</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight GET /licenses/{id}/seats/{seat_id} check used to guard against disabled seats, non-reassignable overwrites, and cross-kind switches.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -59710,6 +60422,17 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips the pre-flight check verifying no checked-out assets use this status label when changing its type to archived or undeployable.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -59854,6 +60577,18 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips the pre-flight check verifying no checked-out assets use this status label when changing its type to archived or undeployable.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -60967,6 +61702,28 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           </dev:type>
           <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Allows changing -companies even when the user holds assigned assets belonging to a removed company (for example when Full Multiple Companies Support is disabled).</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
           <maml:description>
@@ -61459,6 +62216,30 @@ Checkin license seat ID 1 of license ID 1</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Allows changing -companies even when the user holds assigned assets belonging to a removed company (for example when Full Multiple Companies Support is disabled).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>
@@ -63617,7 +64398,7 @@ Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Submits an array of asset IDs to the Snipe-IT bulk edit endpoint (/api/v1/hardware/bulkedit) to update shared properties in a single batch operation.</maml:para>
+      <maml:para>Sends asset IDs and property updates to PATCH /api/v1/hardware/bulk in chunks of 100. Returns each server envelope with overall status, messages, and per-asset results.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -63765,6 +64546,17 @@ Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass</dev:code>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>0</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SkipPreFlight</maml:name>
+          <maml:description>
+            <maml:para>Skips pre-flight GET checks verifying that checked-out assets are not moved to an archived or undeployable status label.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
           <maml:name>WhatIf</maml:name>
@@ -63946,6 +64738,18 @@ Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass</dev:code>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SkipPreFlight</maml:name>
+        <maml:description>
+          <maml:para>Skips pre-flight GET checks verifying that checked-out assets are not moved to an archived or undeployable status label.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="wi">
         <maml:name>WhatIf</maml:name>

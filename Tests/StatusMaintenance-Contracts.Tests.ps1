@@ -14,6 +14,8 @@ Describe 'Status label and maintenance server contracts' {
                 $script:requests.Add([pscustomobject]@{ Uri = $Uri.OriginalString; Method = $Method; Body = $parsed })
                 if ($Method -eq 'GET' -and $Uri -like '*/statuslabels/*') {
                     [pscustomobject]@{ id = 1; type = 'pending'; color = '#123456'; show_in_nav = $true; default_label = $false }
+                } elseif ($Method -eq 'GET' -and $Uri -like '*/maintenances/*') {
+                    [pscustomobject]@{ id = 1; asset = [pscustomobject]@{ id = 1; deleted_at = $null }; completed_at = $null }
                 } elseif ($Method -eq 'GET' -and $Uri -like '*/maintenance-types*') {
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 29; name = 'Custom inspection' }) }
                 } else {
@@ -52,7 +54,7 @@ Describe 'Status label and maintenance server contracts' {
             $session = [SnipeitSession]::new('https://tenant.invalid', (ConvertTo-SecureString 'test-key' -AsPlainText -Force))
             Set-SnipeitStatus -id 1 -name Renamed -Session $session -Confirm:$false
             Set-SnipeitAssetMaintenance -id 2 -asset_maintenance_type 'Custom inspection' -Session $session -Confirm:$false
-            $script:requests.Count | Should -Be 4
+            $script:requests.Count | Should -Be 5
             foreach ($request in $script:requests) { $request.Uri | Should -BeLike 'https://tenant.invalid/*' }
         }
 
@@ -90,7 +92,7 @@ Describe 'Status label and maintenance server contracts' {
         ) {
             param($Command, $Inputs)
             & $Command @Inputs -asset_maintenance_type 'Custom inspection' -Confirm:$false
-            $script:requests[0].Uri | Should -Match '/maintenance-types\?'
+            @($script:requests | Where-Object { $_.Uri -match '/maintenance-types\?' }).Count | Should -Be 1
             $script:requests[-1].Body.maintenance_type_id | Should -Be 29
             $script:requests[-1].Body.PSObject.Properties.Name | Should -Not -Contain 'asset_maintenance_type'
         }
@@ -99,10 +101,12 @@ Describe 'Status label and maintenance server contracts' {
             New-SnipeitAssetMaintenance -asset_id 1 -supplier_id 1 -title Inspect -start_date '2026-01-01' -asset_maintenance_type '42' -Confirm:$false
             Set-SnipeitAssetMaintenance -id 1 -asset_maintenance_type '43' -Confirm:$false
             Set-SnipeitAssetMaintenance -id 1 -title Renamed -Confirm:$false
-            $script:requests.Count | Should -Be 3
-            $script:requests[0].Body.maintenance_type_id | Should -Be 42
-            $script:requests[1].Body.maintenance_type_id | Should -Be 43
-            $script:requests[2].Body.PSObject.Properties.Name | Should -Not -Contain 'maintenance_type_id'
+            $writeRequests = @($script:requests | Where-Object { $_.Method -ne 'GET' })
+            $writeRequests.Count | Should -Be 3
+            $writeRequests[0].Body.maintenance_type_id | Should -Be 42
+            $writeRequests[1].Body.maintenance_type_id | Should -Be 43
+            $writeRequests[2].Body.PSObject.Properties.Name | Should -Not -Contain 'maintenance_type_id'
+            @($script:requests | Where-Object { $_.Uri -match '/maintenance-types' }).Count | Should -Be 0
         }
 
         It 'Maintenance type names fail clearly when missing or ambiguous' {

@@ -28,10 +28,12 @@ Describe 'Verified API compatibility contracts' {
             Set-SnipeitUser -id 1 -companies 2,7 -Confirm:$false
             Set-SnipeitUser -id 1 -company_id 4 -Confirm:$false
             Set-SnipeitUser -id 1 -notes x -Confirm:$false
-            $script:requests[0].Body.company_ids | Should -Be @(2,7)
-            $script:requests[1].Body.company_ids | Should -Be @(4)
-            $script:requests[2].Body.PSObject.Properties.Name | Should -Not -Contain 'company_ids'
-            $script:requests[0].Body.PSObject.Properties.Name | Should -Not -Contain 'companies'
+            $patches = @($script:requests | Where-Object { $_.Method -eq 'PATCH' })
+            $patches.Count | Should -Be 3
+            $patches[0].Body.company_ids | Should -Be @(2,7)
+            $patches[1].Body.company_ids | Should -Be @(4)
+            $patches[2].Body.PSObject.Properties.Name | Should -Not -Contain 'company_ids'
+            $patches[0].Body.PSObject.Properties.Name | Should -Not -Contain 'companies'
         }
 
         It 'New-SnipeitUser preserves omitted memberships' {
@@ -50,10 +52,11 @@ Describe 'Verified API compatibility contracts' {
 
         It 'Remove-SnipeitAssetBulk deletes each unique ID and emits associated outcomes' {
             $result = @(Remove-SnipeitAssetBulk -id 5,9,5 -Confirm:$false)
-            $script:requests.Count | Should -Be 2
-            $script:requests[0].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/5'
-            $script:requests[1].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/9'
-            $script:requests[0].Method | Should -Be 'DELETE'
+            $deletes = @($script:requests | Where-Object { $_.Method -eq 'DELETE' })
+            $deletes.Count | Should -Be 2
+            $deletes[0].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/5'
+            $deletes[1].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/9'
+            $deletes[0].Method | Should -Be 'DELETE'
             $result.id | Should -Be @(5,9)
             $result[0].status | Should -Be 'success'
             $result[0].messages | Should -Be 'Saved'
@@ -63,7 +66,7 @@ Describe 'Verified API compatibility contracts' {
         It 'Remove-SnipeitAssetBulk preserves business failure details and continues to the next ID' {
             Mock Invoke-RestMethod {
                 [pscustomobject]@{ status = 'error'; messages = @{ id = @('Missing') }; payload = $null }
-            } -ParameterFilter { $Uri -like '*/hardware/5' }
+            } -ParameterFilter { $Method -eq 'DELETE' -and $Uri -like '*/hardware/5' }
             $failures = @()
             $result = @(Remove-SnipeitAssetBulk -id 5,9 -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable failures)
             $result.Count | Should -Be 2

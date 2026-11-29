@@ -22,7 +22,7 @@ Set-SnipeitUser [-id] <Int32[]> [[-first_name] <String>] [[-last_name] <String>]
  [[-display_name] <String>] [[-address] <String>] [[-city] <String>] [[-state] <String>] [[-country] <String>]
  [[-zip] <String>] [[-locale] <String>] [[-mobile] <String>] [[-remote] <Boolean>] [[-vip] <Boolean>]
  [[-autoassign_licenses] <Boolean>] [[-website] <String>] [[-gravatar] <String>] [[-scim_externalid] <String>]
- [[-start_date] <DateTime>] [[-end_date] <DateTime>] [[-permissions] <Hashtable>]
+ [[-start_date] <DateTime>] [[-end_date] <DateTime>] [[-permissions] <Hashtable>] [-Force] [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -172,8 +172,8 @@ Accept wildcard characters: False
 
 ### -companies
 
-Replaces the user's complete company membership list (company_ids on the API). The legacy company_id alias also replaces
-memberships. Omit to preserve existing memberships.
+Replaces the user's complete company membership list (company_ids on the API).
+The legacy company_id alias also replaces memberships. Omit to preserve existing memberships.
 
 ```yaml
 Type: Int32[]
@@ -637,8 +637,7 @@ Accept wildcard characters: False
 
 ### -permissions
 
-Replacement direct permission map. An empty hashtable clears direct permissions subject to server privilege
-restrictions.
+Replacement direct permission map. An empty hashtable clears direct permissions subject to server privilege restrictions.
 
 ```yaml
 Type: Hashtable
@@ -648,6 +647,38 @@ Aliases:
 Required: False
 Position: 37
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+
+Allows changing -companies even when the user holds assigned assets belonging to a removed company (for example when Full Multiple Companies Support is disabled).
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -701,17 +732,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

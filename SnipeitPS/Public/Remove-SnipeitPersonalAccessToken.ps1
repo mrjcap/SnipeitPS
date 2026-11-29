@@ -12,6 +12,9 @@ Opaque string identifier of the token to revoke.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips pre-flight verification via Get-SnipeitPersonalAccessToken confirming tokenId is an active personal access token (not an OAuth session token).
+
 .OUTPUTS
 None
 
@@ -30,7 +33,9 @@ function Remove-SnipeitPersonalAccessToken {
         [string]$tokenId,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -39,6 +44,27 @@ function Remove-SnipeitPersonalAccessToken {
 
     process {
         if ($PSCmdlet.ShouldProcess("Personal Access Token ID $tokenId", $MyInvocation.MyCommand.Name)) {
+            if (-not $SkipPreFlight) {
+                $activeTokens = @(Get-SnipeitPersonalAccessToken -Session $Session -ErrorAction Stop)
+                $foundPat = $false
+                foreach ($token in $activeTokens) {
+                    if ($null -eq $token) { continue }
+                    $candidateId = if ($token -is [System.Collections.IDictionary] -and $token.Contains('id')) {
+                        [string]$token['id']
+                    } elseif ($null -ne $token.PSObject.Properties['id']) {
+                        [string]$token.id
+                    } else {
+                        $null
+                    }
+                    if ($candidateId -ceq $tokenId) {
+                        $foundPat = $true
+                        break
+                    }
+                }
+                if (-not $foundPat) {
+                    throw [System.InvalidOperationException]::new("Token ID '$tokenId' was not found among active personal access tokens. To revoke an OAuth or session token, use Revoke-SnipeitCurrentToken, or pass -SkipPreFlight to bypass.")
+                }
+            }
             $Parameters = @{
                 Route       = "$script:SnipeitApiPrefix/account/personal-access-tokens/{tokenId}"
                 RouteTokens = @{ tokenId = $tokenId }

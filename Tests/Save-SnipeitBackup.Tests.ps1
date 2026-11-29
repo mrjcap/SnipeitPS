@@ -35,6 +35,7 @@ Describe 'Save-SnipeitBackup' {
         }
 
         It 'Downloads latest backup via GET /api/v1/settings/backups/download/latest' {
+            Mock Get-SnipeitBackup { @([pscustomobject]@{ filename = 'latest.zip' }) }
             Mock Invoke-WebRequest {
                 param($Uri, $Method, $Headers, $OutFile)
                 $script:capturedCalls.Add(@{ Uri = $Uri; Method = $Method; Headers = $Headers; OutFile = $OutFile })
@@ -55,6 +56,7 @@ Describe 'Save-SnipeitBackup' {
         }
 
         It 'Downloads latest backup with custom OutFileName' {
+            Mock Get-SnipeitBackup { @([pscustomobject]@{ filename = 'latest.zip' }) }
             Mock Invoke-WebRequest {
                 param($Uri, $Method, $Headers, $OutFile)
                 $script:capturedCalls.Add(@{ OutFile = $OutFile })

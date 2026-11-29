@@ -63,6 +63,12 @@ Checkout snapshot entity type: User, Asset or Location. This does not check out 
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER Force
+Allows clearing completed_at on an already-completed maintenance or reparenting a maintenance across companies.
+
+.PARAMETER SkipPreFlight
+Skips pre-flight GET /api/v1/maintenances/{id} checks guarding deleted parent assets, completion date ordering, un-completion, and cross-company reparenting.
+
 .OUTPUTS
 
 System.Management.Automation.PSCustomObject
@@ -126,7 +132,11 @@ function Set-SnipeitAssetMaintenance() {
 
         [Nullable[int]]$completed_by,
 
-        [Nullable[int]]$asset_maintenance_time
+        [Nullable[int]]$asset_maintenance_time,
+
+        [switch]$Force,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -189,11 +199,118 @@ function Set-SnipeitAssetMaintenance() {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/maintenances/$maintenance_id"
                 Method        = $RequestType
-                Session = $Session
-                Body          = $Values
+                Session       = $Session
+                Body          = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("Maintenance ID $maintenance_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight) {
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $maintenance_id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -ne $current) {
+                        $assetObj = if ($current -is [System.Collections.IDictionary]) {
+                            if ($current.Contains('asset')) { $current['asset'] } else { $null }
+                        } elseif ($null -ne $current.PSObject.Properties['asset']) {
+                            $current.asset
+                        } else {
+                            $null
+                        }
+                        $deletedAt = if ($null -ne $assetObj) {
+                            if ($assetObj -is [System.Collections.IDictionary]) {
+                                if ($assetObj.Contains('deleted_at')) { $assetObj['deleted_at'] } else { $null }
+                            } elseif ($null -ne $assetObj.PSObject.Properties['deleted_at']) {
+                                $assetObj.deleted_at
+                            } else {
+                                $null
+                            }
+                        } else {
+                            $null
+                        }
+                        if ($null -ne $deletedAt) {
+                            throw [System.InvalidOperationException]::new("Maintenance ID $maintenance_id belongs to a soft-deleted asset and cannot be updated. Use -SkipPreFlight to bypass.")
+                        }
+
+                        $existingCompleted = if ($current -is [System.Collections.IDictionary]) {
+                            if ($current.Contains('completed_at')) { $current['completed_at'] } else { $null }
+                        } elseif ($null -ne $current.PSObject.Properties['completed_at']) {
+                            $current.completed_at
+                        } else {
+                            $null
+                        }
+                        if ($PSBoundParameters.ContainsKey('completed_at') -and $null -eq $completed_at -and $null -ne $existingCompleted -and -not $Force) {
+                            throw [System.InvalidOperationException]::new("Maintenance ID $maintenance_id is already completed. Clearing completed_at reopens it without reversing completion history; pass -Force to override or -SkipPreFlight to bypass.")
+                        }
+
+                        if ($null -ne $completed_at -and -not $PSBoundParameters.ContainsKey('start_date')) {
+                            $rawStart = if ($current -is [System.Collections.IDictionary]) {
+                                if ($current.Contains('start_date')) { $current['start_date'] } else { $null }
+                            } elseif ($null -ne $current.PSObject.Properties['start_date']) {
+                                $current.start_date
+                            } else {
+                                $null
+                            }
+                            if ($null -ne $rawStart) {
+                                $dateText = if ($rawStart -is [System.Collections.IDictionary] -and $rawStart.Contains('date')) {
+                                    [string]$rawStart['date']
+                                } elseif ($null -ne $rawStart.PSObject.Properties['date']) {
+                                    [string]$rawStart.date
+                                } else {
+                                    [string]$rawStart
+                                }
+                                $parsedStart = [datetime]::MinValue
+                                if (-not [string]::IsNullOrWhiteSpace($dateText) -and [datetime]::TryParse($dateText, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$parsedStart)) {
+                                    if ($completed_at.Date -lt $parsedStart.Date) {
+                                        throw [System.ArgumentOutOfRangeException]::new('completed_at', "completed_at cannot be earlier than existing start_date ($($parsedStart.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture))).")
+                                    }
+                                }
+                            }
+                        }
+
+                        if ($PSBoundParameters.ContainsKey('asset_id')) {
+                            $existingAssetId = if ($null -ne $assetObj) {
+                                if ($assetObj -is [System.Collections.IDictionary] -and $assetObj.Contains('id')) { $assetObj['id'] }
+                                elseif ($null -ne $assetObj.PSObject.Properties['id']) { $assetObj.id }
+                                else { $null }
+                            } else {
+                                $null
+                            }
+                            $parsedExistingAssetId = 0
+                            if ($null -ne $existingAssetId -and [int]::TryParse([string]$existingAssetId, [ref]$parsedExistingAssetId) -and $parsedExistingAssetId -ne $asset_id) {
+                                $currentCompanyObj = if ($current -is [System.Collections.IDictionary] -and $current.Contains('company')) { $current['company'] }
+                                elseif ($null -ne $current.PSObject.Properties['company']) { $current.company }
+                                else { $null }
+                                $currentCompanyId = if ($null -ne $currentCompanyObj) {
+                                    if ($currentCompanyObj -is [System.Collections.IDictionary] -and $currentCompanyObj.Contains('id')) { $currentCompanyObj['id'] }
+                                    elseif ($null -ne $currentCompanyObj.PSObject.Properties['id']) { $currentCompanyObj.id }
+                                    else { $null }
+                                } else {
+                                    $null
+                                }
+                                $targetAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $asset_id } -Method GET -Session $Session -ErrorAction Stop
+                                $targetCompanyObj = if ($null -ne $targetAsset) {
+                                    if ($targetAsset -is [System.Collections.IDictionary] -and $targetAsset.Contains('company')) { $targetAsset['company'] }
+                                    elseif ($null -ne $targetAsset.PSObject.Properties['company']) { $targetAsset.company }
+                                    else { $null }
+                                } else {
+                                    $null
+                                }
+                                $targetCompanyId = if ($null -ne $targetCompanyObj) {
+                                    if ($targetCompanyObj -is [System.Collections.IDictionary] -and $targetCompanyObj.Contains('id')) { $targetCompanyObj['id'] }
+                                    elseif ($null -ne $targetCompanyObj.PSObject.Properties['id']) { $targetCompanyObj.id }
+                                    else { $null }
+                                } else {
+                                    $null
+                                }
+                                if ([string]$currentCompanyId -ne [string]$targetCompanyId) {
+                                    if ($Force) {
+                                        Write-Warning "Reparenting maintenance ID $maintenance_id across companies leaves calendar_events on the old company on unpatched servers."
+                                    } else {
+                                        throw [System.InvalidOperationException]::new("Reparenting maintenance ID $maintenance_id from company '$currentCompanyId' to asset ID $asset_id in company '$targetCompanyId' leaves calendar_events on the old company on unpatched servers. Pass -Force to override or -SkipPreFlight to bypass.")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if ($PSBoundParameters.ContainsKey('completed_by') -and $null -ne $completed_by) {
                     Write-Warning 'Unpatched Snipe-IT servers ignore completed_by on PATCH /maintenances/{id}.'
                 }
@@ -201,7 +318,7 @@ function Set-SnipeitAssetMaintenance() {
                     Write-Warning 'Clearing completed_at to null may reopen a completed maintenance without reversing completion history on unpatched servers.'
                 }
                 if ($PSBoundParameters.ContainsKey('asset_maintenance_type')) {
-                    $Values['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
+                    $Parameters.Body['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
                 }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result

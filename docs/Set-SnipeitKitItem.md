@@ -15,13 +15,14 @@ Updates the quantity of an item in a predefined kit in Snipe-IT.
 
 ```
 Set-SnipeitKitItem [-kit_id] <Int32> [-ItemType] <String> [-child_id] <Int32> [-quantity] <Int32>
- [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Session <SnipeitSession>] [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Updates the quantity for an attached item (license, model, accessory, or consumable) in a predefined kit in Snipe-IT via
-PUT. Route IDs never enter the request body; only quantity is sent.
+Updates the quantity for an attached item (license, model, accessory, or consumable) in a
+predefined kit in Snipe-IT via PUT. Route IDs never enter the request body; only quantity is sent.
 
 ## EXAMPLES
 
@@ -113,6 +114,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight Get-SnipeitKitItem check verifying child_id is already attached to kit_id before PUT.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -162,17 +179,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

@@ -20,6 +20,9 @@ ID(s) of the file to remove. Accepts pipeline input by property name.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -41,7 +44,9 @@ function Remove-SnipeitFile {
         [int[]]$file_id,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -50,8 +55,17 @@ function Remove-SnipeitFile {
 
     process {
         foreach ($singleId in $id) {
+            $cachedFiles = $null
+            $fetchedFiles = $false
             foreach ($singleFileId in $file_id) {
                 if ($PSCmdlet.ShouldProcess("Remove file $singleFileId from $EntityType $singleId", "Remove file")) {
+                    if (-not $SkipPreFlight) {
+                        if (-not $fetchedFiles) {
+                            $cachedFiles = @(Get-SnipeitFile -EntityType $EntityType -id $singleId -All -Session $Session -ErrorAction Stop)
+                            $fetchedFiles = $true
+                        }
+                        Test-SnipeitActiveFileForDelete -EntityType $EntityType -ParentId $singleId -FileId $singleFileId -CachedFiles $cachedFiles -Session $Session
+                    }
                     $params = @{
                         Route         = '/api/v1/{object_type}/{id}/files/{file_id}/delete'
                         PathParameter = @{
@@ -62,7 +76,19 @@ function Remove-SnipeitFile {
                         Method        = 'DELETE'
                         Session       = $Session
                     }
-                    Invoke-SnipeitMethod @params
+                    $deleteErrors = @()
+                    $deleteResult = Invoke-SnipeitMethod @params -ErrorVariable deleteErrors
+                    if (-not $SkipPreFlight -and $fetchedFiles -and $deleteErrors.Count -eq 0) {
+                        $cachedFiles = @($cachedFiles | Where-Object {
+                            if ($null -eq $_) { return $false }
+                            $rawFid = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('id')) { $_['id'] }
+                            elseif ($null -ne $_.PSObject.Properties['id']) { $_.id }
+                            else { $null }
+                            $parsedFid = 0
+                            -not ($null -ne $rawFid -and [int]::TryParse([string]$rawFid, [ref]$parsedFid) -and $parsedFid -eq $singleFileId)
+                        })
+                    }
+                    $deleteResult
                 }
             }
         }

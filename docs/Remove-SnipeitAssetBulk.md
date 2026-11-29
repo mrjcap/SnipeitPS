@@ -14,14 +14,14 @@ Deletes multiple hardware assets in a single bulk API request.
 ## SYNTAX
 
 ```
-Remove-SnipeitAssetBulk [-id] <Int32[]> [[-Session] <SnipeitSession>] [-ProgressAction <ActionPreference>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-SnipeitAssetBulk [-id] <Int32[]> [[-Session] <SnipeitSession>] [-CheckinFirst] [-Force] [-SkipPreFlight]
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Submits an array of asset IDs to the Snipe-IT bulk delete endpoint (/api/v1/hardware/bulkdelete) to delete assets in
-batch.
+Sends DELETE /api/v1/hardware/{id} for each unique asset ID after confirmation.
+Returns id, status, messages, and payload for each response. Failed requests also emit errors.
 
 ## EXAMPLES
 
@@ -61,6 +61,54 @@ Aliases:
 Required: False
 Position: 2
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CheckinFirst
+
+When specified, checks in any currently assigned asset via Reset-SnipeitAssetOwner before deleting so future restores succeed cleanly on unpatched Snipe-IT servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+
+Allows deleting currently assigned assets without checking them in first (warns that unpatched servers leave assigned_type populated and prevent restore).
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips the pre-flight GET used to check whether each asset is currently assigned. Use for least-privilege accounts lacking assets.view permission or against patched servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -114,17 +162,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
-### System.Management.Automation.PSCustomObject
-
+### SnipeitPS.AssetBulkDeleteResult
 ## NOTES
 
 ## RELATED LINKS

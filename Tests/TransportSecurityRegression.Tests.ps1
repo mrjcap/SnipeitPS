@@ -89,10 +89,15 @@ Describe 'Transport security regression contracts' {
         }
 
         It 'Retains successful no-content token revocation' {
-            Mock Invoke-RestMethod { return $null }
+            Mock Invoke-RestMethod {
+                if ($Method -eq 'GET') {
+                    return @([pscustomobject]@{ id = 'test-id'; name = 'Test' })
+                }
+                return $null
+            }
             $result = Remove-SnipeitPersonalAccessToken -tokenId 'test-id' -Session $script:securitySession -Confirm:$false
             $result | Should -BeNullOrEmpty
-            Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
         }
 
         Context '<Operation> upload error metadata' -ForEach @(

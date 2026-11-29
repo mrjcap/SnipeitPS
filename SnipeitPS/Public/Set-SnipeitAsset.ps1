@@ -114,6 +114,9 @@
     .PARAMETER customfields
     Hashtable of custom fields and extra fields that need passing through to Snipe-IT
 
+    .PARAMETER SkipPreFlight
+    Skips pre-flight GET checks for circular asset-to-asset assignment chains and archiving checked-out assets. Use for least-privilege accounts lacking assets.view or statuslabels.view permission.
+
     .EXAMPLE
     Set-SnipeitAsset -id 1 -status_id 1 -model_id 1 -name "Machine1"
 
@@ -214,7 +217,9 @@ function Set-SnipeitAsset() {
 
         [Nullable[int]]$assigned_asset,
 
-        [Nullable[int]]$assigned_location
+        [Nullable[int]]$assigned_location,
+
+        [switch]$SkipPreFlight
     )
     begin{
         $assignmentTargets = @('assigned_user', 'assigned_asset', 'assigned_location')
@@ -293,6 +298,19 @@ function Set-SnipeitAsset() {
         if ($parsedAssignedAsset -ne 0 -and $id -contains $parsedAssignedAsset) {
             throw [System.ArgumentException]::new("Asset ID $parsedAssignedAsset cannot be assigned to itself.", 'assigned_asset')
         }
+        $effectiveStatusId = $Values['status_id']
+        $parsedStatusId = 0
+        if ($null -ne $effectiveStatusId -and $effectiveStatusId -isnot [bool]) {
+            $statusText = [System.Convert]::ToString($effectiveStatusId, [System.Globalization.CultureInfo]::InvariantCulture)
+            $parsedStatusDecimal = [decimal]0
+            $numStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
+            if ([decimal]::TryParse($statusText, $numStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedStatusDecimal) -and
+                [decimal]::Truncate($parsedStatusDecimal) -eq $parsedStatusDecimal -and
+                $parsedStatusDecimal -ge 1 -and $parsedStatusDecimal -le [int]::MaxValue) {
+                $parsedStatusId = [int]$parsedStatusDecimal
+            }
+        }
+        $hasEffectiveStatusId = ($parsedStatusId -gt 0)
 
         if ($id.Count -gt 1) {
             if ($RequestType -eq 'Put') {
@@ -321,6 +339,14 @@ function Set-SnipeitAsset() {
                         Set-SnipeitPSLegacyUrl -url $url
                         $legacyApplied = $true
                     }
+                    if (-not $SkipPreFlight) {
+                        if ($parsedAssignedAsset -gt 0) {
+                            Test-SnipeitAssetAssignmentCycle -TargetAssetId $parsedAssignedAsset -SourceAssetIds $id -Session $Session
+                        }
+                        if ($hasEffectiveStatusId) {
+                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $Session
+                        }
+                    }
                     $result = Invoke-SnipeitMethod @Parameters
                     $result
                 } finally {
@@ -348,6 +374,14 @@ function Set-SnipeitAsset() {
                         if ($hasLegacyUrl) {
                             Set-SnipeitPSLegacyUrl -url $url
                             $legacyApplied = $true
+                        }
+                        if (-not $SkipPreFlight) {
+                            if ($parsedAssignedAsset -gt 0) {
+                                Test-SnipeitAssetAssignmentCycle -TargetAssetId $parsedAssignedAsset -SourceAssetIds @($asset_id) -Session $Session
+                            }
+                            if ($hasEffectiveStatusId) {
+                                Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $Session
+                            }
                         }
                         $result = Invoke-SnipeitMethod @Parameters
                         $result

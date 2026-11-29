@@ -14,27 +14,26 @@ Check out an asset to a user, location, or asset.
 ## SYNTAX
 
 ### ById (Default)
-
 ```
 Set-SnipeitAssetOwner [-id] <Int32[]> [-assigned_id] <Int32> [[-checkout_to_type] <String>] [[-name] <String>]
  [[-note] <String>] [[-expected_checkin] <DateTime>] [[-checkout_at] <DateTime>] [[-status_id] <Int32>]
- [-requestable <Boolean>] [[-Session] <SnipeitSession>] [-ProgressAction <ActionPreference>] [-WhatIf]
- [-Confirm] [<CommonParameters>]
+ [-requestable <Boolean>] [[-Session] <SnipeitSession>] [-SkipPreFlight] [-ProgressAction <ActionPreference>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ByTag
-
 ```
 Set-SnipeitAssetOwner [-tag] <String[]> [-assigned_id] <Int32> [[-checkout_to_type] <String>]
  [[-name] <String>] [[-note] <String>] [[-expected_checkin] <DateTime>] [[-checkout_at] <DateTime>]
- [[-status_id] <Int32>] [-requestable <Boolean>] [[-Session] <SnipeitSession>]
+ [[-status_id] <Int32>] [-requestable <Boolean>] [[-Session] <SnipeitSession>] [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Checks out an asset to a user, location, or asset using either asset ID or asset tag. When using asset ID, calls `POST
-/api/v1/hardware/{id}/checkout`. When using asset tag, calls `POST /api/v1/hardware/bytag/{tag}/checkout`.
+Checks out an asset to a user, location, or asset using either asset ID or asset tag.
+When using asset ID, calls POST /api/v1/hardware/{id}/checkout.
+When using asset tag, calls POST /api/v1/hardware/bytag/{tag}/checkout.
 
 ## EXAMPLES
 
@@ -228,6 +227,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -277,17 +292,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

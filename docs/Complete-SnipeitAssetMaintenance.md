@@ -15,14 +15,15 @@ Complete hardware asset maintenance.
 
 ```
 Complete-SnipeitAssetMaintenance [-id] <Int32[]> [[-note] <String>] [[-Session] <SnipeitSession>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-POST /api/v1/maintenances/{id}/complete marks each record complete. The server sets completed_at to its current
-timestamp and records the completing user. No client completion date is accepted. The optional note is recorded in the
-completion action log, not as a separate journal note. The server rejects records that are already complete.
+Posts to /api/v1/maintenances/{id}/complete. Inside ShouldProcess, performs a pre-flight
+GET /api/v1/maintenances/{id} unless -SkipPreFlight is set to prevent mutating maintenances
+belonging to soft-deleted assets, re-completing already-completed records, or completing
+maintenances whose start_date is in the future.
 
 ## EXAMPLES
 
@@ -38,7 +39,7 @@ Previews the operation without changing server data.
 
 ### -id
 
-One or more maintenance record IDs, each from 1 to 2147483647.
+Positive maintenance ID or array of IDs.
 
 ```yaml
 Type: Int32[]
@@ -54,7 +55,7 @@ Accept wildcard characters: False
 
 ### -note
 
-Optional completion action note. Allows null; sent only when explicitly bound.
+Optional completion note.
 
 ```yaml
 Type: String
@@ -70,7 +71,7 @@ Accept wildcard characters: False
 
 ### -Session
 
-Optional SnipeitSession instance. If omitted or null, uses the current module connection.
+Optional custom SnipeitSession instance.
 
 ```yaml
 Type: SnipeitSession
@@ -80,6 +81,22 @@ Aliases:
 Required: False
 Position: 3
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips the pre-flight GET /api/v1/maintenances/{id} safety check. Use for least-privilege accounts lacking assets.view permission or against patched servers.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -133,23 +150,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
-
-### System.Management.Automation.PSObject
-
-Accepts objects with matching properties: id.
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
-Returns the API response processed by the module dispatcher.
-
 ## NOTES
 
 Requires a connection to a Snipe-IT server that supports this endpoint. Supports -WhatIf and -Confirm. Confirmation

@@ -179,6 +179,7 @@ Describe "Remove-SnipeitStatus" {
 Describe "Remove-SnipeitGroup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
+            Mock Get-SnipeitUser { @() }
             Mock Invoke-SnipeitMethod { return $null }
         }
     }
@@ -235,6 +236,7 @@ Describe "Remove-SnipeitFieldset" {
 Describe "Remove-SnipeitAssetFile" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
+            Mock Get-SnipeitFile { @([pscustomobject]@{ id = 7; filename = 'hardware-3-a.pdf' }, [pscustomobject]@{ id = 55; filename = 'hardware-20-b.pdf' }) }
             Mock Invoke-SnipeitMethod { return $null }
         }
     }
@@ -263,6 +265,7 @@ Describe "Remove-SnipeitAssetFile" {
 Describe "Remove-SnipeitModelFile" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
+            Mock Get-SnipeitFile { @([pscustomobject]@{ id = 12; filename = 'models-4-a.pdf' }, [pscustomobject]@{ id = 88; filename = 'models-30-b.pdf' }) }
             Mock Invoke-SnipeitMethod { return $null }
         }
     }

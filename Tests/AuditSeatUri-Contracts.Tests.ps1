@@ -45,10 +45,12 @@ Describe 'Audit, license seat, and URI server contracts' {
             Set-SnipeitLicenseSeat -id 1 -seat_id 2 -note 'Issued' -Confirm:$false
             Set-SnipeitLicenseSeat -id 1 -seat_id 2 -assigned_to 4 -note 'User' -Confirm:$false
             Set-SnipeitLicenseSeat -id 1 -seat_id 2 -asset_id 5 -Confirm:$false
-            $script:requests[0].Body.notes | Should -Be 'Issued'
-            $script:requests[0].Body.PSObject.Properties.Name | Should -Not -Contain 'note'
-            $script:requests[1].Body.assigned_to | Should -Be 4
-            $script:requests[2].Body.asset_id | Should -Be 5
+            $mutations = @($script:requests | Where-Object { $_.Method -ne 'GET' })
+            $mutations.Count | Should -Be 3
+            $mutations[0].Body.notes | Should -Be 'Issued'
+            $mutations[0].Body.PSObject.Properties.Name | Should -Not -Contain 'note'
+            $mutations[1].Body.assigned_to | Should -Be 4
+            $mutations[2].Body.asset_id | Should -Be 5
         }
 
         It 'Set-SnipeitLicenseSeat rejects two non-null targets before HTTP' {

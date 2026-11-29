@@ -23,6 +23,9 @@ Optional custom filename to use when saving the latest backup. Defaults to lates
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips pre-flight Get-SnipeitBackup check verifying at least one .zip archive exists before requesting -Latest.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -56,7 +59,9 @@ function Save-SnipeitBackup {
         [string]$OutFileName,
 
         [Parameter(Mandatory = $false, Position = 2)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -96,6 +101,19 @@ function Save-SnipeitBackup {
         }
 
         if ($PSCmdlet.ShouldProcess($targetName, "Download backup")) {
+            if ($PSCmdlet.ParameterSetName -eq 'Latest' -and -not $SkipPreFlight) {
+                $backups = @(Get-SnipeitBackup -Session $Session -ErrorAction Stop)
+                $zipBackups = @($backups | Where-Object {
+                    if ($null -eq $_) { return $false }
+                    $fname = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('filename')) { [string]$_['filename'] }
+                    elseif ($null -ne $_.PSObject.Properties['filename']) { [string]$_.filename }
+                    else { [string]$_ }
+                    $fname -match '\.zip$'
+                })
+                if ($zipBackups.Count -eq 0) {
+                    throw [System.InvalidOperationException]::new('No .zip backup archives exist on the Snipe-IT server; aborting -Latest download to prevent a server HTTP 500 error. Use -SkipPreFlight to bypass.')
+                }
+            }
             try {
                 $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $downloadSession
 

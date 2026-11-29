@@ -127,7 +127,8 @@ Describe 'Current API acquisition contracts' {
                 @{ EntityType = 'Consumable'; Route = 'consumables'; Amount = 0 }
             ) {
                 $result = Invoke-SnipeitQuantityAdjustment -EntityType $EntityType -resource_id 7 -amount $Amount -note 'Stock count' -Session $script:acquisitionSession -Confirm:$false
-                $call = $script:acquisitionCalls[0]
+                $writeCalls = @($script:acquisitionCalls | Where-Object { $_.Method -ne 'GET' })
+                $call = $writeCalls[0]
                 $call.Uri | Should -BeExactly "https://acquisition.invalid/api/v1/$Route/7/adjust-quantity"
                 $call.Method | Should -Be 'Post'
                 $call.Json.amount | Should -Be $Amount
@@ -160,8 +161,9 @@ Describe 'Current API acquisition contracts' {
 
             It 'Adjusts each explicitly supplied parent ID' {
                 Invoke-SnipeitQuantityAdjustment -EntityType Consumable -resource_id 7,8 -amount 1 -note 'Received' -Session $script:acquisitionSession -Confirm:$false
-                $script:acquisitionCalls.Count | Should -Be 2
-                $script:acquisitionCalls[1].Uri | Should -Match '/consumables/8/adjust-quantity$'
+                $writeCalls = @($script:acquisitionCalls | Where-Object { $_.Method -ne 'GET' })
+                $writeCalls.Count | Should -Be 2
+                $writeCalls[1].Uri | Should -Match '/consumables/8/adjust-quantity$'
             }
 
             It 'Binds deliberate resource_id pipeline properties without accepting ambiguous id' {
@@ -230,7 +232,7 @@ Describe 'Current API acquisition contracts' {
                     [IO.File]::WriteAllText($parameters.File, 'receipt')
                 }
                 { Invoke-SnipeitQuantityAdjustment @parameters } | Should -Throw '*Below assigned quantity*'
-                $script:acquisitionCalls.Count | Should -Be 1
+                @($script:acquisitionCalls | Where-Object { $_.Method -ne 'GET' }).Count | Should -Be 1
             }
 
             It 'Never retries a failed adjustment through ordinary resource updates' {

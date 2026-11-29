@@ -22,6 +22,9 @@
     .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+    .PARAMETER SkipPreFlight
+Skips the pre-flight GET check verifying the accessory is not archived before checkout.
+
 .OUTPUTS
     System.Management.Automation.PSCustomObject
 
@@ -51,7 +54,9 @@ function Set-SnipeitAccessoryOwner() {
         [SnipeitSession]$Session,
 
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$checkout_qty
+        [int]$checkout_qty,
+
+        [switch]$SkipPreFlight
     )
     begin{
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
@@ -77,6 +82,23 @@ function Set-SnipeitAccessoryOwner() {
             }
 
             if ($PSCmdlet.ShouldProcess("Accessory ID $accessory_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight) {
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/accessories/{id}" -PathParameter @{ id = $accessory_id } -Method GET -Session $Session -ErrorAction Stop
+                    $isArchived = if ($null -ne $current) {
+                        if ($current -is [System.Collections.IDictionary]) {
+                            if ($current.Contains('archived')) { $current['archived'] } else { $null }
+                        } elseif ($null -ne $current.PSObject.Properties['archived']) {
+                            $current.archived
+                        } else {
+                            $null
+                        }
+                    } else {
+                        $null
+                    }
+                    if ($isArchived -is [bool] -and $isArchived) {
+                        throw [System.InvalidOperationException]::new("Accessory ID $accessory_id is archived and cannot be checked out. Unarchive it first or use -SkipPreFlight to bypass.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

@@ -14,38 +14,35 @@ Submits a self-service checkout request for inventory.
 ## SYNTAX
 
 ### Asset (Default)
-
 ```
-New-SnipeitAccountRequest [-asset_id] <Int32> [-Session <SnipeitSession>] [-ProgressAction <ActionPreference>]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+New-SnipeitAccountRequest [-asset_id] <Int32> [-Session <SnipeitSession>] [-SkipPreFlight]
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Consumable
-
 ```
-New-SnipeitAccountRequest [-Session <SnipeitSession>] [-consumable_id] <Int32>
+New-SnipeitAccountRequest [-Session <SnipeitSession>] [-consumable_id] <Int32> [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Component
-
 ```
-New-SnipeitAccountRequest [-Session <SnipeitSession>] [-component_id] <Int32>
+New-SnipeitAccountRequest [-Session <SnipeitSession>] [-component_id] <Int32> [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### License
-
 ```
-New-SnipeitAccountRequest [-Session <SnipeitSession>] [-license_id] <Int32>
+New-SnipeitAccountRequest [-Session <SnipeitSession>] [-license_id] <Int32> [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Requests an asset, consumable, component or license on behalf of the current user. The server fixes the requested
-quantity to 1 and takes no request body, custom notes or reservation dates. IDs refer to inventory, not checkout-request
-rows. Accessory and model request mutations are not exposed by this API.
+Requests an asset, consumable, component or license on behalf of the current user.
+The server fixes the requested quantity to 1 and takes no request body, custom notes
+or reservation dates. IDs refer to inventory, not checkout-request rows. Accessory
+and model request mutations are not exposed by this API.
 
 ## EXAMPLES
 
@@ -143,6 +140,22 @@ Accept pipeline input: True (ByPropertyName, ByValue)
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips pre-flight self-assignment lookup against GET /api/v1/account/assets when requesting an asset.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -192,17 +205,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

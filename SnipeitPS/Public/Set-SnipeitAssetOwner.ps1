@@ -40,6 +40,9 @@ Set whether the checked-out asset may be requested. Omitted values leave the fla
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips the pre-flight ancestor walk used to detect circular asset-to-asset assignment chains. Use for least-privilege accounts lacking assets.view permission or against patched servers.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -90,7 +93,9 @@ function Set-SnipeitAssetOwner {
         [Nullable[bool]]$requestable,
 
         [Parameter(Mandatory = $false, Position = 8)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -129,6 +134,9 @@ function Set-SnipeitAssetOwner {
             }
             foreach ($asset_id in $id) {
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
+                    if ($checkout_to_type -eq 'asset' -and -not $SkipPreFlight) {
+                        Test-SnipeitAssetAssignmentCycle -TargetAssetId $assigned_id -SourceAssetIds @($asset_id) -Session $Session
+                    }
                     $Parameters = @{
                         Api         = "$script:SnipeitApiPrefix/hardware/$asset_id/checkout"
                         Route       = "$script:SnipeitApiPrefix/hardware/{id}/checkout"
@@ -145,6 +153,9 @@ function Set-SnipeitAssetOwner {
         } elseif ($PSCmdlet.ParameterSetName -eq 'ByTag') {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
+                    if ($checkout_to_type -eq 'asset' -and -not $SkipPreFlight) {
+                        Test-SnipeitAssetAssignmentCycle -TargetAssetId $assigned_id -SourceAssetTags @($asset_tag) -Session $Session
+                    }
                     $Parameters = @{
                         Api         = "$script:SnipeitApiPrefix/hardware/bytag/$asset_tag/checkout"
                         Route       = "$script:SnipeitApiPrefix/hardware/bytag/{tag}/checkout"

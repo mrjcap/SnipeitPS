@@ -17,6 +17,9 @@
     .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+    .PARAMETER SkipPreFlight
+Skips the pre-flight GET check verifying the component is not archived before checkout.
+
 .OUTPUTS
 
     System.Management.Automation.PSCustomObject
@@ -46,7 +49,9 @@ function Set-SnipeitComponentOwner() {
         [string]$note,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin{
@@ -64,6 +69,23 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Component ID $component_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight) {
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/components/{id}" -PathParameter @{ id = $component_id } -Method GET -Session $Session -ErrorAction Stop
+                    $isArchived = if ($null -ne $current) {
+                        if ($current -is [System.Collections.IDictionary]) {
+                            if ($current.Contains('archived')) { $current['archived'] } else { $null }
+                        } elseif ($null -ne $current.PSObject.Properties['archived']) {
+                            $current.archived
+                        } else {
+                            $null
+                        }
+                    } else {
+                        $null
+                    }
+                    if ($isArchived -is [bool] -and $isArchived) {
+                        throw [System.InvalidOperationException]::new("Component ID $component_id is archived and cannot be checked out. Unarchive it first or use -SkipPreFlight to bypass.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

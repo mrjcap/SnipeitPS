@@ -14,27 +14,23 @@ Downloads a Snipe-IT backup file or the latest backup.
 ## SYNTAX
 
 ### ByFilename (Default)
-
 ```
-Save-SnipeitBackup [-filename] <String> [-path] <String> [[-Session] <SnipeitSession>]
+Save-SnipeitBackup [-filename] <String> [-path] <String> [[-Session] <SnipeitSession>] [-SkipPreFlight]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Latest
-
 ```
 Save-SnipeitBackup [-path] <String> [-Latest] [-OutFileName <String>] [[-Session] <SnipeitSession>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Downloads either a specific backup file by name via `GET /api/v1/settings/backups/download/{file}` or the most recent
-backup via `GET /api/v1/settings/backups/download/latest`. Requires superuser privileges.
-
-Downloads require HTTPS and do not follow redirects. The download replaces an existing destination atomically only after
-a successful transfer. Failed transfers leave the destination unchanged. The result retains `status`, `filename`, and
-`path`, and includes `Length` and `ContentType`.
+Downloads either a specific backup file by name via GET /api/v1/settings/backups/download/{file}
+or the most recent backup via GET /api/v1/settings/backups/download/latest. Requires superuser privileges.
+Downloads over HTTPS with redirects disabled. An existing destination is replaced atomically only after a successful
+transfer; failed transfers leave it unchanged.
 
 ## EXAMPLES
 
@@ -132,6 +128,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips pre-flight Get-SnipeitBackup check verifying at least one .zip archive exists before requesting -Latest.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -181,17 +193,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

@@ -15,6 +15,7 @@ Describe 'New-SnipeitAccountRequest' {
         It 'Submits checkout request to /api/v1/account/request/{asset} with empty body' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                if ($Method -eq 'Get' -and $Route -eq '/api/v1/account/assets') { return @() }
                 $tokens = if ($RouteTokens) { $RouteTokens } else { $PathParameter }
                 $script:capturedCalls.Add(@{ Route = $Route; RouteTokens = $tokens; Method = $Method; Body = $Body; Session = $Session })
                 return [pscustomobject]@{ status = 'success'; messages = 'Asset requested' }
@@ -33,6 +34,7 @@ Describe 'New-SnipeitAccountRequest' {
         It 'Supports pipeline input for asset_id' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                if ($Method -eq 'Get' -and $Route -eq '/api/v1/account/assets') { return @() }
                 $tokens = if ($RouteTokens) { $RouteTokens } else { $PathParameter }
                 $script:capturedCalls.Add(@{ asset = $tokens.asset })
                 return [pscustomobject]@{ status = 'success' }

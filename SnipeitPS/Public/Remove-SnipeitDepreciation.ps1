@@ -13,6 +13,9 @@ The ID(s) of the depreciation schedule(s) to remove.
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER SkipPreFlight
+Skips pre-flight active and inactive license lookups verifying no license references this depreciation schedule.
+
 .OUTPUTS
 System.Management.Automation.PSCustomObject
 
@@ -30,7 +33,9 @@ function Remove-SnipeitDepreciation {
         [int[]]$id,
 
         [Parameter(Mandatory = $false)]
-        [SnipeitSession]$Session
+        [SnipeitSession]$Session,
+
+        [switch]$SkipPreFlight
     )
 
     begin {
@@ -40,6 +45,13 @@ function Remove-SnipeitDepreciation {
     process {
         foreach ($dep_id in $id) {
             if ($PSCmdlet.ShouldProcess("Depreciation ID $dep_id", "Remove depreciation")) {
+                if (-not $SkipPreFlight) {
+                    $activeLicenses = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; limit = 1 } -Session $Session -ErrorAction Stop)
+                    $inactiveLicenses = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; status = 'inactive'; limit = 1 } -Session $Session -ErrorAction Stop)
+                    if ($activeLicenses.Count -gt 0 -or $inactiveLicenses.Count -gt 0) {
+                        throw [System.InvalidOperationException]::new("Depreciation ID $dep_id is still referenced by one or more licenses and should not be deleted. Reassign or clear depreciation_id on those licenses first, or pass -SkipPreFlight to bypass.")
+                    }
+                }
                 $params = @{
                     Route   = "/api/v1/depreciations/$dep_id"
                     Method  = 'DELETE'

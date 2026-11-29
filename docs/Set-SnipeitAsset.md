@@ -23,13 +23,13 @@ Set-SnipeitAsset [-id] <Int32[]> [[-asset_tag] <String>] [[-name] <String>] [[-s
  [[-location_id] <Int32>] [[-byod] <Boolean>] [[-eol_explicit] <Boolean>] [[-asset_eol_date] <DateTime>]
  [[-expected_checkin] <DateTime>] [[-next_audit_date] <DateTime>] [[-last_audit_date] <DateTime>]
  [[-last_checkin] <DateTime>] [[-assigned_user] <Int32>] [[-assigned_asset] <Int32>]
- [[-assigned_location] <Int32>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-assigned_location] <Int32>] [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Update a specific Asset or bulk update multiple Assets in the Snipe-IT asset system. When multiple IDs are passed, the
-function routes to `PATCH /api/v1/hardware/bulk` for a single API call.
+Update a specific Asset in the Snipe-IT asset system
 
 ## EXAMPLES
 
@@ -622,8 +622,8 @@ Accept wildcard characters: False
 
 ### -assigned_location
 
-Location ID to check out the asset to as part of the update. Specify only one assignment target. Null targets do not
-check assets in; use Reset-SnipeitAssetOwner for checkin.
+Location ID to check out the asset to as part of the update. Specify only one assignment target.
+Null targets do not check assets in; use Reset-SnipeitAssetOwner for checkin.
 
 ```yaml
 Type: Int32
@@ -633,6 +633,22 @@ Aliases:
 Required: False
 Position: 35
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SkipPreFlight
+
+Skips pre-flight GET checks for circular asset-to-asset assignment chains and archiving checked-out assets. Use for least-privilege accounts lacking assets.view or statuslabels.view permission.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -686,10 +702,7 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 

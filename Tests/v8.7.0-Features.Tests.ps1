@@ -48,7 +48,7 @@ Describe "Snipe-IT v8.7.0 Features and Compatibility" {
                 $date = [datetime]"2026-12-31"
                 Set-SnipeitAssetMaintenance -id 1 -expected_completion_date $date -Confirm:$false
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                    $Body['expected_completion_date'] -eq "2026-12-31"
+                    $Method -eq 'Patch' -and $null -ne $Body -and $Body['expected_completion_date'] -eq "2026-12-31"
                 }
             }
         }
@@ -59,7 +59,7 @@ Describe "Snipe-IT v8.7.0 Features and Compatibility" {
                 $date = [datetime]"2026-12-31"
                 Set-SnipeitAssetMaintenance -id 1 -completion_date $date -Confirm:$false
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                    $Body['expected_completion_date'] -eq "2026-12-31"
+                    $Method -eq 'Patch' -and $null -ne $Body -and $Body['expected_completion_date'] -eq "2026-12-31"
                 }
             }
         }

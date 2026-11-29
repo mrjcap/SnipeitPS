@@ -27,7 +27,7 @@ Describe 'Tier 1 zero-call API mitigations' {
                 Mock Invoke-SnipeitMethod { [pscustomobject]@{ id = 4; qty = 1 } }
                 New-SnipeitComponent -name 'RAM' -category_id 2 -qty 1 -Session $script:t1Session -Confirm:$false | Out-Null
                 Set-SnipeitComponent -id 4 -qty 1 -Session $script:t1Session -Confirm:$false | Out-Null
-                Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly
+                Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -ne 'GET' }
             }
 
             It 'Rejects qty above 99999 or below 0 on New-SnipeitConsumable and Set-SnipeitConsumable before HTTP' -ForEach @(
@@ -46,7 +46,7 @@ Describe 'Tier 1 zero-call API mitigations' {
                 New-SnipeitConsumable -name 'Ink' -category_id 2 -qty 99999 -Session $script:t1Session -Confirm:$false | Out-Null
                 Set-SnipeitConsumable -id 4 -qty 0 -Session $script:t1Session -Confirm:$false | Out-Null
                 Set-SnipeitConsumable -id 4 -qty 99999 -Session $script:t1Session -Confirm:$false | Out-Null
-                Should -Invoke Invoke-SnipeitMethod -Times 4 -Exactly
+                Should -Invoke Invoke-SnipeitMethod -Times 4 -Exactly -ParameterFilter { $Method -ne 'GET' }
             }
         }
 
@@ -108,7 +108,7 @@ Describe 'Tier 1 zero-call API mitigations' {
                 $warnings.Count | Should -Be 2
                 ($warnings -join ' ') | Should -Match 'completed_by'
                 ($warnings -join ' ') | Should -Match 'completed_at'
-                Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly
+                Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter { $Method -ne 'GET' }
             }
         }
 

@@ -160,9 +160,13 @@ Describe 'Sync-SnipeitAsset missing-tag reconciliation, single multipart warning
             }
 
             It 'Still allows Set-SnipeitConsumableOwner without optional checkout_qty' {
-                Mock Invoke-RestMethod { return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 1 } } }
+                Mock Invoke-RestMethod {
+                    param($Method)
+                    if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; archived = $false } }
+                    return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 1 } }
+                }
                 { Set-SnipeitConsumableOwner -id 1 -assigned_to 10 -Session $script:testSession -Confirm:$false } | Should -Not -Throw
-                Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
             }
 
             It 'Rejects zero and negative checkin_qty on Reset-SnipeitComponentOwner before transport' -ForEach @(

@@ -13,6 +13,9 @@ Describe 'Invoke-SnipeitImport' {
         }
 
         It 'Translates parameters to exact JSON body keys' {
+            Mock Get-SnipeitImport -ModuleName SnipeitPS {
+                @([pscustomobject]@{ id = 5 })
+            }
             Mock Invoke-SnipeitHttpRequest -ModuleName SnipeitPS {
                 param($Request, $Session)
                 $script:capturedRequest = $Request

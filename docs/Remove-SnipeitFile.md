@@ -15,13 +15,13 @@ Removes a file attachment from an entity in Snipe-IT.
 
 ```
 Remove-SnipeitFile [-EntityType] <String> [-id] <Int32[]> [-file_id] <Int32[]> [-Session <SnipeitSession>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Deletes a file attachment from an allowlisted Snipe-IT entity. Audits files cannot be deleted by the server API and
-audits is excluded from the allowed entity types.
+Deletes a file attachment from an allowlisted Snipe-IT entity. Note that audits files cannot be deleted
+by the API and audits is excluded from the allowed entity types.
 
 ## EXAMPLES
 
@@ -35,8 +35,9 @@ Remove-SnipeitFile -EntityType 'hardware' -id 1 -file_id 10
 
 ### -EntityType
 
-The type of object to remove the file from. Supported types: accessories, assets, components, consumables, hardware,
-licenses, locations, maintenances, models, suppliers, users, companies, departments.
+The type of object to remove the file from. Supported types:
+accessories, assets, components, consumables, hardware, licenses, locations,
+maintenances, models, suppliers, users, companies, departments.
 
 ```yaml
 Type: String
@@ -98,6 +99,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips the pre-flight Get-SnipeitFile check guarding against duplicate deletion logs and orphaned audit uploads.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -147,17 +164,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

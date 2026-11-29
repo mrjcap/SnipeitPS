@@ -17,13 +17,14 @@ Updates multiple hardware assets in a single bulk API request.
 Update-SnipeitAssetBulk [-id] <Int32[]> [[-status_id] <Int32>] [[-model_id] <Int32>] [[-company_id] <Int32>]
  [[-location_id] <Int32>] [[-rtd_location_id] <Int32>] [[-supplier_id] <Int32>] [[-notes] <String>]
  [[-warranty_months] <Int32>] [[-purchase_date] <DateTime>] [[-customfields] <Hashtable>]
- [[-Session] <SnipeitSession>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [[-Session] <SnipeitSession>] [-SkipPreFlight] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Submits an array of asset IDs to the Snipe-IT bulk edit endpoint (/api/v1/hardware/bulkedit) to update shared properties
-in a single batch operation.
+Sends asset IDs and property updates to PATCH /api/v1/hardware/bulk in chunks of 100.
+Returns each server envelope with overall status, messages, and per-asset results.
 
 ## EXAMPLES
 
@@ -227,6 +228,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SkipPreFlight
+
+Skips pre-flight GET checks verifying that checked-out assets are not moved to an archived or undeployable status label.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -WhatIf
 
 Shows what would happen if the cmdlet runs. The cmdlet is not run.
@@ -276,17 +293,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

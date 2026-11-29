@@ -10,6 +10,9 @@ Describe 'Set-SnipeitKitItem' {
             $sess.ThrottleLimit = 0
             $script:testSession = $sess
             $script:capturedCalls = [System.Collections.Generic.List[object]]::new()
+            Mock Get-SnipeitKitItem -ModuleName SnipeitPS {
+                @([pscustomobject]@{ id = 9 }, [pscustomobject]@{ id = 15 }, [pscustomobject]@{ id = 25 }, [pscustomobject]@{ id = 35 })
+            }
         }
 
         It 'Updates kit model quantity via PUT sending quantity only' {

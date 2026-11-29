@@ -120,6 +120,12 @@ Replacement direct permission map. An empty hashtable clears direct permissions 
 .PARAMETER Session
 Optional custom SnipeitSession instance.
 
+.PARAMETER Force
+Allows changing -companies even when the user holds assigned assets belonging to a removed company (for example when Full Multiple Companies Support is disabled).
+
+.PARAMETER SkipPreFlight
+Skips pre-flight GET checks verifying assigned asset company membership when -companies is supplied.
+
 .OUTPUTS
 
     System.Management.Automation.PSCustomObject
@@ -224,7 +230,11 @@ function Set-SnipeitUser() {
 
         [Nullable[datetime]]$end_date,
 
-        [hashtable]$permissions
+        [hashtable]$permissions,
+
+        [switch]$Force,
+
+        [switch]$SkipPreFlight
     )
     begin{
         if ($PSBoundParameters.ContainsKey('groups') -and $null -ne $groups) {
@@ -273,6 +283,36 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
+                if (-not $SkipPreFlight -and $PSBoundParameters.ContainsKey('companies')) {
+                    $allowedCompanies = [System.Collections.Generic.HashSet[int]]::new()
+                    if ($null -ne $companies) {
+                        foreach ($cid in $companies) { [void]$allowedCompanies.Add($cid) }
+                    }
+                    $assignedAssets = @(Get-SnipeitAsset -user_id $user_id -all -Session $Session -ErrorAction Stop)
+                    $conflictingCompanies = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($asset in $assignedAssets) {
+                        if ($null -eq $asset) { continue }
+                        $compObj = if ($asset -is [System.Collections.IDictionary] -and $asset.Contains('company')) { $asset['company'] }
+                        elseif ($null -ne $asset.PSObject.Properties['company']) { $asset.company }
+                        else { $null }
+                        if ($null -eq $compObj) { continue }
+                        $rawCid = if ($compObj -is [System.Collections.IDictionary] -and $compObj.Contains('id')) { $compObj['id'] }
+                        elseif ($null -ne $compObj.PSObject.Properties['id']) { $compObj.id }
+                        else { $null }
+                        $parsedCid = 0
+                        if ($null -ne $rawCid -and [int]::TryParse([string]$rawCid, [ref]$parsedCid) -and $parsedCid -gt 0 -and -not $allowedCompanies.Contains($parsedCid)) {
+                            [void]$conflictingCompanies.Add($parsedCid)
+                        }
+                    }
+                    if ($conflictingCompanies.Count -gt 0) {
+                        $companyList = (@($conflictingCompanies) | Sort-Object) -join ', '
+                        if ($Force) {
+                            Write-Warning "User ID $user_id has assigned asset(s) in company ID(s) [$companyList] removed by -companies."
+                        } else {
+                            throw [System.InvalidOperationException]::new("User ID $user_id has assigned asset(s) in company ID(s) [$companyList] not included in -companies. Reassign assets first, pass -Force if FMCS is disabled, or use -SkipPreFlight.")
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

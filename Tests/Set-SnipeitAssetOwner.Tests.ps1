@@ -53,6 +53,7 @@ Describe 'Set-SnipeitAssetOwner' {
         It 'Checks out asset to target asset type' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 20; assigned_to = $null } }
                 $script:capturedCalls.Add(@{ Body = $Body })
                 return [pscustomobject]@{ status = 'success' }
             }
