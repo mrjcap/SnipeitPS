@@ -50,16 +50,17 @@ function Register-SnipeitCustomField() {
     begin{
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
 $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
-
-        $Parameters = @{
-            Api    = "$script:SnipeitApiPrefix/fields/$id/associate"
-            Method = 'POST'
-            Session = $Session
-            Body   = $Values
-        }
     }
 
     process{
+        $Parameters = @{
+            Route         = "$script:SnipeitApiPrefix/fields/{id}/associate"
+            PathParameter = @{ id = $id }
+            Method        = 'POST'
+            Session       = $Session
+            Body          = $Values.Clone()
+        }
+
         if ($PSCmdlet.ShouldProcess("Field ID $id", $MyInvocation.MyCommand.Name)) {
             $result = Invoke-SnipeitMethod @Parameters
             $result

@@ -14,7 +14,7 @@ Gets fields associated with a specific fieldset.
 ## SYNTAX
 
 ```
-Get-SnipeitFieldsetField [-id] <Int32> [[-model_id] <Int32>] [[-Session] <SnipeitSession>]
+Get-SnipeitFieldsetField [-id] <Int32> [-model_id <Int32>] [[-Session] <SnipeitSession>]
  [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
@@ -66,7 +66,7 @@ Parameter Sets: (All)
 Aliases: model
 
 Required: False
-Position: 2
+Position: Named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
