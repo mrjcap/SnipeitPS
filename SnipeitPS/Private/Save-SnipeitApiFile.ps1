@@ -80,6 +80,8 @@ function Save-SnipeitApiFile {
         ErrorAction        = 'Stop'
     }
 
+    Wait-SnipeitSessionThrottle -Session $activeSession
+
     $response = $null
     try {
         $response = Invoke-WebRequest @splat
