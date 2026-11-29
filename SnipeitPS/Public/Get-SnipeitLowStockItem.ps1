@@ -8,11 +8,10 @@ low-stock rows. No threshold override is available. Row id is a composite key
 such as consumable-5; item.id is the inventory ID. Do not use the row id as an
 inventory mutation ID. Models and licenses cannot use quantity adjustment.
 Use PreserveResponse for the unmodified response envelope. It takes precedence over all.
-Note: on upstream Snipe-IT 8986cbdbff, Helper::checkLowInventory omits qty (returning 0) and reports
-percent inconsistently across depleted items (100 for zero-quantity items, models, and licenses, but 0
-for depleted accessories with positive total quantity); returned rows already meet the server alert
-condition (remaining below min_amt plus the configured alert threshold), so evaluate remaining and
-min_amt with that threshold rather than relying on qty or percent.
+Note: on upstream Snipe-IT 8986cbdbff, Helper::checkLowInventory omits qty (returning 0) and computes
+percent inconsistently across depleted item types; treat returned rows as already selected by the server
+rather than recomputing eligibility from qty, percent, or remaining alone (consumables with auto-consume
+disabled filter on consumed count rather than remaining).
 .PARAMETER search
 Filters item names.
 .PARAMETER sort
