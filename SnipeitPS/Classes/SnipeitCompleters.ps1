@@ -6,23 +6,70 @@ class SnipeitCompleterHelper {
         return $null
     }
 
-    static [string] ResolveCacheScope([object]$boundSession, [System.Management.Automation.PSModuleInfo]$module) {
-        $url = $null
-        if ($null -ne $boundSession) {
-            $url = if ($boundSession -is [System.Collections.IDictionary]) { $boundSession['url'] } else { $boundSession.Url }
-        } elseif ($null -ne $module) {
-            $url = & $module {
-                if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-                    $script:SnipeitPSSession['url']
-                } elseif ($null -ne $script:SnipeitPSSession) {
-                    $script:SnipeitPSSession.Url
+    static [string] ComputeCredentialFingerprint([object]$tokenSource) {
+        if ($null -eq $tokenSource) {
+            return 'anon'
+        }
+        $fingerprint = 'anon'
+        $bstr = [System.IntPtr]::Zero
+        try {
+            $plain = $null
+            if ($tokenSource -is [System.Security.SecureString]) {
+                $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($tokenSource)
+                $plain = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+            } else {
+                $plain = [string]$tokenSource
+            }
+            if (-not [string]::IsNullOrWhiteSpace($plain)) {
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($plain)
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                try {
+                    $hashBytes = $sha.ComputeHash($bytes)
+                    $fingerprint = [System.BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()
+                } finally {
+                    [System.Array]::Clear($bytes, 0, $bytes.Length)
+                    $sha.Dispose()
                 }
             }
+        } finally {
+            if ($bstr -ne [System.IntPtr]::Zero) {
+                [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
         }
-        if ([string]::IsNullOrWhiteSpace([string]$url)) {
-            return 'default'
+        return $fingerprint
+    }
+
+    static [string] ResolveCacheScope([object]$boundSession, [System.Management.Automation.PSModuleInfo]$module) {
+        $url = $null
+        $tokenSource = $null
+        if ($null -ne $boundSession) {
+            if ($boundSession -is [System.Collections.IDictionary]) {
+                $url = $boundSession['url']
+                $tokenSource = $boundSession['apiKey']
+            } else {
+                $url = $boundSession.Url
+                $tokenSource = $boundSession.ApiKey
+            }
+        } elseif ($null -ne $module) {
+            $sessionInfo = & $module {
+                if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
+                    @{ Url = $script:SnipeitPSSession['url']; Token = $script:SnipeitPSSession['apiKey'] }
+                } elseif ($null -ne $script:SnipeitPSSession) {
+                    @{ Url = $script:SnipeitPSSession.Url; Token = $script:SnipeitPSSession.ApiKey }
+                }
+            }
+            if ($null -ne $sessionInfo) {
+                $url = $sessionInfo['Url']
+                $tokenSource = $sessionInfo['Token']
+            }
         }
-        return ([string]$url).TrimEnd('/').ToLowerInvariant()
+        $normalizedUrl = if ([string]::IsNullOrWhiteSpace([string]$url)) {
+            'default'
+        } else {
+            ([string]$url).TrimEnd('/').ToLowerInvariant()
+        }
+        $credFingerprint = [SnipeitCompleterHelper]::ComputeCredentialFingerprint($tokenSource)
+        return "$normalizedUrl|$credFingerprint"
     }
 
     static [System.Collections.Generic.List[System.Management.Automation.CompletionResult]] Complete(

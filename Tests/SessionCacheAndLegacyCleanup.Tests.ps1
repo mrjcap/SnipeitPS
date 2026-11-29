@@ -6,6 +6,11 @@ BeforeAll {
 }
 
 Describe 'Session rollback, cache isolation, legacy cleanup, and alias consistency' {
+    BeforeEach {
+        Mock Invoke-RestMethod -ModuleName SnipeitPS { throw 'Unexpected unmocked Invoke-RestMethod call' }
+        Mock Invoke-WebRequest -ModuleName SnipeitPS { throw 'Unexpected unmocked Invoke-WebRequest call' }
+    }
+
     Context 'Connect-SnipeitPS rollback on failed verification' {
         It 'Restores disconnected session when Test-SnipeitPSConnection fails' {
             InModuleScope 'SnipeitPS' {
@@ -87,6 +92,41 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 $resB[0].ListItemText | Should -BeLike '*BetaModel*'
             }
         }
+
+        It 'Isolates completion cache entries for sessions sharing a URL with different API keys without storing raw secrets' {
+            InModuleScope 'SnipeitPS' {
+                [SnipeitCache]::Clear()
+                $adminToken = 'admin-priv-secret-token'
+                $limitedToken = 'limited-user-secret-token'
+                $sessAdmin = [SnipeitSession]::new('https://shared-tenant.example.test', (ConvertTo-SecureString $adminToken -AsPlainText -Force))
+                $sessLimited = [SnipeitSession]::new('https://shared-tenant.example.test', (ConvertTo-SecureString $limitedToken -AsPlainText -Force))
+
+                Mock Invoke-RestMethod {
+                    param($Headers)
+                    if ($Headers['Authorization'] -eq "Bearer $adminToken") {
+                        return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 101; name = 'AdminModel' }) }
+                    }
+                    return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 202; name = 'LimitedModel' }) }
+                }
+
+                $completer = [SnipeitModelCompleter]::new()
+                $resAdmin = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $sessAdmin }))
+                $resLimited = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $sessLimited }))
+
+                $resAdmin.Count | Should -Be 1
+                $resAdmin[0].ListItemText | Should -BeLike '*AdminModel*'
+                $resLimited.Count | Should -Be 1
+                $resLimited[0].ListItemText | Should -BeLike '*LimitedModel*'
+
+                $cacheKeys = @([SnipeitCache]::Store.Keys)
+                $cacheKeys.Count | Should -Be 2
+                foreach ($k in $cacheKeys) {
+                    $k | Should -Not -BeLike "*$adminToken*"
+                    $k | Should -Not -BeLike "*$limitedToken*"
+                    $k | Should -BeLike 'https://shared-tenant.example.test|*|Models'
+                }
+            }
+        }
     }
 
     Context 'Legacy credential cleanup on exceptions' {
@@ -104,6 +144,7 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
 
                     $script:SnipeitPSSession.legacyUrl | Should -BeNullOrEmpty
                     $script:SnipeitPSSession.legacyApiKey | Should -BeNullOrEmpty
+                    Should -Invoke Invoke-RestMethod -Times 0 -Exactly
                 } finally {
                     Remove-Item -LiteralPath $tmpImg -Force -ErrorAction SilentlyContinue
                 }
