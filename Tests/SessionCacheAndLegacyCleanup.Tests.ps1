@@ -127,6 +127,37 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 }
             }
         }
+
+        It 'Preserves URL path casing while normalizing scheme and host in completion cache keys' {
+            InModuleScope 'SnipeitPS' {
+                [SnipeitCache]::Clear()
+                $sharedKey = ConvertTo-SecureString 'same-secret-key' -AsPlainText -Force
+                $sessUpper = [SnipeitSession]::new('https://inventory.example.test/Production', $sharedKey)
+                $sessLower = [SnipeitSession]::new('https://inventory.example.test/production', $sharedKey)
+                $sessSameHostUpper = [SnipeitSession]::new('HTTPS://INVENTORY.EXAMPLE.TEST:443/Production/', $sharedKey)
+
+                $script:fetchCount = 0
+                Mock Invoke-RestMethod {
+                    param($Uri)
+                    $script:fetchCount++
+                    if ($Uri -cmatch '/Production/') {
+                        return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 1; name = 'ProdUpperModel' }) }
+                    }
+                    return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 2; name = 'ProdLowerModel' }) }
+                }
+
+                $completer = [SnipeitModelCompleter]::new()
+                $resUpper = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $sessUpper }))
+                $resLower = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $sessLower }))
+                $resReuse = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $sessSameHostUpper }))
+
+                $resUpper[0].ListItemText | Should -BeLike '*ProdUpperModel*'
+                $resLower[0].ListItemText | Should -BeLike '*ProdLowerModel*'
+                $resReuse[0].ListItemText | Should -BeLike '*ProdUpperModel*'
+                $script:fetchCount | Should -Be 2
+                [SnipeitCache]::Store.Count | Should -Be 2
+            }
+        }
     }
 
     Context 'Legacy credential cleanup on exceptions' {

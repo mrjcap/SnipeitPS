@@ -6,6 +6,39 @@ class SnipeitCompleterHelper {
         return $null
     }
 
+    static [string] ComputeSha256Hex([string]$value) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($value)
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hex = ''
+        try {
+            $hashBytes = $sha.ComputeHash($bytes)
+            $hex = [System.BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()
+        } finally {
+            [System.Array]::Clear($bytes, 0, $bytes.Length)
+            $sha.Dispose()
+        }
+        return $hex
+    }
+
+    static [string] ComputeUrlScope([object]$url) {
+        $rawUrl = [string]$url
+        if ([string]::IsNullOrWhiteSpace($rawUrl)) {
+            return 'default'
+        }
+        $trimmed = $rawUrl.Trim()
+        $parsedUri = $null
+        if ([System.Uri]::TryCreate($trimmed, [System.UriKind]::Absolute, [ref]$parsedUri)) {
+            $origin = "$($parsedUri.Scheme.ToLowerInvariant())://$($parsedUri.Authority.ToLowerInvariant())"
+            $pathPart = $parsedUri.AbsolutePath.TrimEnd('/')
+            $canonical = "$origin$pathPart$($parsedUri.Query)"
+            $urlHash = [SnipeitCompleterHelper]::ComputeSha256Hex($canonical)
+            return "$origin|$urlHash"
+        }
+        $fallback = $trimmed.TrimEnd('/')
+        $fallbackHash = [SnipeitCompleterHelper]::ComputeSha256Hex($fallback)
+        return "raw|$fallbackHash"
+    }
+
     static [string] ComputeCredentialFingerprint([object]$tokenSource) {
         if ($null -eq $tokenSource) {
             return 'anon'
@@ -21,15 +54,7 @@ class SnipeitCompleterHelper {
                 $plain = [string]$tokenSource
             }
             if (-not [string]::IsNullOrWhiteSpace($plain)) {
-                $bytes = [System.Text.Encoding]::UTF8.GetBytes($plain)
-                $sha = [System.Security.Cryptography.SHA256]::Create()
-                try {
-                    $hashBytes = $sha.ComputeHash($bytes)
-                    $fingerprint = [System.BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()
-                } finally {
-                    [System.Array]::Clear($bytes, 0, $bytes.Length)
-                    $sha.Dispose()
-                }
+                $fingerprint = [SnipeitCompleterHelper]::ComputeSha256Hex($plain)
             }
         } finally {
             if ($bstr -ne [System.IntPtr]::Zero) {
@@ -63,13 +88,9 @@ class SnipeitCompleterHelper {
                 $tokenSource = $sessionInfo['Token']
             }
         }
-        $normalizedUrl = if ([string]::IsNullOrWhiteSpace([string]$url)) {
-            'default'
-        } else {
-            ([string]$url).TrimEnd('/').ToLowerInvariant()
-        }
+        $urlScope = [SnipeitCompleterHelper]::ComputeUrlScope($url)
         $credFingerprint = [SnipeitCompleterHelper]::ComputeCredentialFingerprint($tokenSource)
-        return "$normalizedUrl|$credFingerprint"
+        return "$urlScope|$credFingerprint"
     }
 
     static [System.Collections.Generic.List[System.Management.Automation.CompletionResult]] Complete(
