@@ -99,7 +99,7 @@ function Sync-SnipeitAsset {
         try {
             $existing = Get-SnipeitAsset -asset_tag $asset_tag @sessionArgs -ErrorAction Stop
         } catch {
-            if ($_.FullyQualifiedErrorId -like 'SnipeitApiError*' -and $_.Exception.Message -match '(?i)asset does not exist|not found') {
+            if ($_.FullyQualifiedErrorId -like 'SnipeitApiError*' -and $_.Exception.Message -match '(?i)^\s*asset\s+(?:does not exist|not found)\.?\s*$') {
                 $existing = $null
             } else {
                 throw

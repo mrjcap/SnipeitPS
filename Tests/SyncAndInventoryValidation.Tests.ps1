@@ -8,6 +8,8 @@ Describe 'Sync-SnipeitAsset missing-tag reconciliation, single multipart warning
             $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
             $script:testSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:testSession.ThrottleLimit = 0
+            Mock Invoke-RestMethod { throw 'Unexpected unmocked Invoke-RestMethod call' }
+            Mock Invoke-WebRequest { throw 'Unexpected unmocked Invoke-WebRequest call' }
         }
 
         Context 'Sync-SnipeitAsset missing-asset handling and confirmation forwarding' {
@@ -59,30 +61,60 @@ Describe 'Sync-SnipeitAsset missing-tag reconciliation, single multipart warning
                 Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly
             }
 
+            It 'Rethrows non-asset not-found SnipeitApiError envelopes without mutating for Ensure <Ensure>' -ForEach @(
+                @{ Ensure = 'Absent' }
+                @{ Ensure = 'Present' }
+            ) {
+                Mock Invoke-RestMethod {
+                    return [pscustomobject]@{ status = 'error'; messages = 'API endpoint not found.'; payload = $null }
+                }
+                Mock New-SnipeitAsset { throw 'Must not create on non-asset not-found error' }
+                Mock Set-SnipeitAsset { throw 'Must not update on non-asset not-found error' }
+                Mock Remove-SnipeitAsset { throw 'Must not delete on non-asset not-found error' }
+
+                { Sync-SnipeitAsset -asset_tag 'ROUTE-ERR' -Ensure $Ensure -Session $script:testSession -Confirm:$false } |
+                    Should -Throw '*API endpoint not found*'
+                Should -Invoke New-SnipeitAsset -Times 0 -Exactly
+                Should -Invoke Set-SnipeitAsset -Times 0 -Exactly
+                Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly
+            }
+
             It 'Passes -Confirm:$false to New-SnipeitAsset and Set-SnipeitAsset after Sync-SnipeitAsset confirms' {
-                $script:createConfirm = $null
-                $script:updateConfirm = $null
+                $script:createConfirmBound = $false
+                $script:createConfirmValue = $null
+                $script:updateConfirmBound = $false
+                $script:updateConfirmValue = $null
                 Mock Get-SnipeitAsset { return $null }
                 Mock New-SnipeitAsset {
                     param($Confirm)
-                    $script:createConfirm = $Confirm
+                    $script:createConfirmBound = $PSBoundParameters.ContainsKey('Confirm')
+                    if ($script:createConfirmBound) {
+                        $script:createConfirmValue = [bool]$Confirm
+                    }
                     return [pscustomobject]@{ id = 10; asset_tag = 'TAG-C' }
                 }
 
                 $null = Sync-SnipeitAsset -asset_tag 'TAG-C' -model_id 1 -status_id 1 -Ensure Present -Session $script:testSession -Confirm:$false
-                [bool]$script:createConfirm | Should -BeFalse
+                Should -Invoke New-SnipeitAsset -Times 1 -Exactly
+                $script:createConfirmBound | Should -BeTrue
+                $script:createConfirmValue | Should -BeFalse
 
                 Mock Get-SnipeitAsset {
                     return [pscustomobject]@{ id = 10; asset_tag = 'TAG-U'; name = 'Old' }
                 }
                 Mock Set-SnipeitAsset {
                     param($Confirm)
-                    $script:updateConfirm = $Confirm
+                    $script:updateConfirmBound = $PSBoundParameters.ContainsKey('Confirm')
+                    if ($script:updateConfirmBound) {
+                        $script:updateConfirmValue = [bool]$Confirm
+                    }
                     return [pscustomobject]@{ id = 10; asset_tag = 'TAG-U'; name = 'New' }
                 }
 
                 $null = Sync-SnipeitAsset -asset_tag 'TAG-U' -name 'New' -Ensure Present -Session $script:testSession -Confirm:$false
-                [bool]$script:updateConfirm | Should -BeFalse
+                Should -Invoke Set-SnipeitAsset -Times 1 -Exactly
+                $script:updateConfirmBound | Should -BeTrue
+                $script:updateConfirmValue | Should -BeFalse
             }
         }
 
