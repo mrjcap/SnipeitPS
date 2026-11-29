@@ -27,6 +27,7 @@ function Remove-SnipeitUser () {
 
     Param(
         [parameter(mandatory = $true,ValueFromPipelineByPropertyName)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int[]]$id,
 
         [Parameter(Mandatory = $false)]

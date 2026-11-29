@@ -20,7 +20,7 @@ Describe 'Inventory archive parity with Snipe-IT 95b7e49' {
         Context '<Command> archive writes' -ForEach @(
             @{ Command = 'New-SnipeitAccessory'; Extra = @{ name = 'Fixture'; category_id = 3; qty = 0 }; Leaf = 'accessories'; Method = 'POST'; LastParameter = 'default_purchase_cost'; LastPosition = 18 },
             @{ Command = 'Set-SnipeitAccessory'; Extra = @{ id = 7 }; Leaf = 'accessories/7'; Method = 'PATCH'; LastParameter = 'default_purchase_cost'; LastPosition = 22 },
-            @{ Command = 'New-SnipeitComponent'; Extra = @{ name = 'Fixture'; category_id = 3; qty = 0 }; Leaf = 'components'; Method = 'POST'; LastParameter = 'requestable'; LastPosition = 19 },
+            @{ Command = 'New-SnipeitComponent'; Extra = @{ name = 'Fixture'; category_id = 3; qty = 1 }; Leaf = 'components'; Method = 'POST'; LastParameter = 'requestable'; LastPosition = 19 },
             @{ Command = 'Set-SnipeitComponent'; Extra = @{ id = 7 }; Leaf = 'components/7'; Method = 'PATCH'; LastParameter = 'requestable'; LastPosition = 23 },
             @{ Command = 'New-SnipeitConsumable'; Extra = @{ name = 'Fixture'; category_id = 3; qty = 0 }; Leaf = 'consumables'; Method = 'POST'; LastParameter = 'default_purchase_cost'; LastPosition = 19 },
             @{ Command = 'Set-SnipeitConsumable'; Extra = @{ id = 7 }; Leaf = 'consumables/7'; Method = 'PATCH'; LastParameter = 'default_purchase_cost'; LastPosition = 23 }

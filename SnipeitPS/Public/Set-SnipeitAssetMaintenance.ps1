@@ -139,6 +139,9 @@ function Set-SnipeitAssetMaintenance() {
         if ($PSBoundParameters.ContainsKey('assigned_to')) {
             throw 'assigned_to is unsupported and was ignored by the server. Use responsible_party_id only for the responsible User; use Set-SnipeitAssetMaintenance checked_out_to_id/type only to edit the separate checkout snapshot. These relationships are not equivalent.'
         }
+        if ($PSBoundParameters.ContainsKey('start_date') -and $null -ne $completed_at -and $completed_at.Date -lt $start_date.Date) {
+            throw [System.ArgumentOutOfRangeException]::new('completed_at', 'completed_at cannot be earlier than start_date.')
+        }
         $hasSnapshotId = $PSBoundParameters.ContainsKey('checked_out_to_id')
         $hasSnapshotType = $PSBoundParameters.ContainsKey('checked_out_to_type')
         if ($hasSnapshotId -ne $hasSnapshotType) {
@@ -191,6 +194,12 @@ function Set-SnipeitAssetMaintenance() {
             }
 
             if ($PSCmdlet.ShouldProcess("Maintenance ID $maintenance_id", $MyInvocation.MyCommand.Name)) {
+                if ($PSBoundParameters.ContainsKey('completed_by') -and $null -ne $completed_by) {
+                    Write-Warning 'Unpatched Snipe-IT servers ignore completed_by on PATCH /maintenances/{id}.'
+                }
+                if ($PSBoundParameters.ContainsKey('completed_at') -and $null -eq $completed_at) {
+                    Write-Warning 'Clearing completed_at to null may reopen a completed maintenance without reversing completion history on unpatched servers.'
+                }
                 if ($PSBoundParameters.ContainsKey('asset_maintenance_type')) {
                     $Values['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
                 }

@@ -278,6 +278,22 @@ function Set-SnipeitAsset() {
             }
         }
 
+        $effectiveAssignedAsset = $Values['assigned_asset']
+        $parsedAssignedAsset = 0
+        if ($null -ne $effectiveAssignedAsset -and $effectiveAssignedAsset -isnot [bool]) {
+            $assignedText = [System.Convert]::ToString($effectiveAssignedAsset, [System.Globalization.CultureInfo]::InvariantCulture)
+            $parsedDecimal = [decimal]0
+            $numStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
+            if ([decimal]::TryParse($assignedText, $numStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedDecimal) -and
+                [decimal]::Truncate($parsedDecimal) -eq $parsedDecimal -and
+                $parsedDecimal -ge [int]::MinValue -and $parsedDecimal -le [int]::MaxValue) {
+                $parsedAssignedAsset = [int]$parsedDecimal
+            }
+        }
+        if ($parsedAssignedAsset -ne 0 -and $id -contains $parsedAssignedAsset) {
+            throw [System.ArgumentException]::new("Asset ID $parsedAssignedAsset cannot be assigned to itself.", 'assigned_asset')
+        }
+
         if ($id.Count -gt 1) {
             if ($RequestType -eq 'Put') {
                 Write-Warning "Set-SnipeitAsset bulk endpoint only supports PATCH. Overriding -RequestType Put to PATCH for bulk update."

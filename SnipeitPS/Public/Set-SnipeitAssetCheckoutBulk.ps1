@@ -97,6 +97,10 @@ function Set-SnipeitAssetCheckoutBulk {
             return
         }
 
+        if ($checkout_to_type -eq 'asset' -and $accumulatedIds.Contains($assigned_id)) {
+            throw [System.ArgumentException]::new("Asset ID $assigned_id cannot be checked out to itself.", 'assigned_id')
+        }
+
         $displayIds = if ($accumulatedIds.Count -gt 10) {
             ($accumulatedIds[0..9] -join ', ') + "... ($($accumulatedIds.Count - 10) more)"
         } else {

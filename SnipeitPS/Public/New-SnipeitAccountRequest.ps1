@@ -68,6 +68,17 @@ function New-SnipeitAccountRequest {
     process {
         $requestType = $PSCmdlet.ParameterSetName.ToLowerInvariant()
         $requestId = $PSBoundParameters["${requestType}_id"]
+        if ($requestType -eq 'asset' -and $null -ne $PSItem) {
+            $assignedToSelf = $null
+            if ($PSItem -is [System.Collections.IDictionary] -and $PSItem.Contains('assigned_to_self')) {
+                $assignedToSelf = $PSItem['assigned_to_self']
+            } elseif ($null -ne $PSItem.PSObject.Properties['assigned_to_self']) {
+                $assignedToSelf = $PSItem.assigned_to_self
+            }
+            if ($assignedToSelf -is [bool] -and $assignedToSelf) {
+                throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested.")
+            }
+        }
         $route = if ($requestType -eq 'asset') {
             "$script:SnipeitApiPrefix/account/request/{asset}"
         } else {

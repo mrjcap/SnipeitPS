@@ -16,7 +16,7 @@ Optional ID number of the Consumable
 Optional Name of the Consumable
 
 .PARAMETER qty
-Optional Quantity of consumable
+Optional Quantity of consumable (0 to 99999).
 
 .PARAMETER category_id
 Required Category ID of the Consumable, this can be obtained using Get-SnipeitCategory
@@ -117,7 +117,7 @@ function Set-SnipeitConsumable() {
         [string]$name,
 
         [parameter(mandatory = $false)]
-        [ValidateRange(0, [int]::MaxValue)]
+        [ValidateRange(0, 99999)]
         [int]$qty,
 
         [parameter(mandatory = $false)]

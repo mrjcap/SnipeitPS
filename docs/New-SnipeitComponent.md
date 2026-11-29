@@ -71,7 +71,7 @@ Accept wildcard characters: False
 
 ### -qty
 
-Quantity of the components you have
+Quantity of the components you have. Must be at least 1.
 
 ```yaml
 Type: Int32

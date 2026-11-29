@@ -18,7 +18,7 @@ Describe 'Current model requestability and default purchase costs' {
             }
         }
         It 'preserves true, false, null, and omission for <Command> requestable' -ForEach @(
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0};Leaf='components';Method='POST'},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1};Leaf='components';Method='POST'},
             @{Command='Set-SnipeitComponent';Extra=@{id=7};Leaf='components/7';Method='PATCH'},
             @{Command='New-SnipeitLicense';Extra=@{name='Fixture';seats=1;category_id=3};Leaf='licenses';Method='POST'},
             @{Command='Set-SnipeitLicense';Extra=@{id=7};Leaf='licenses/7';Method='PATCH'}
@@ -44,7 +44,7 @@ Describe 'Current model requestability and default purchase costs' {
         It 'preserves default-cost values independently of acquisition cost for <Command>' -ForEach @(
             @{Command='New-SnipeitAccessory';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='accessories';Method='POST'},
             @{Command='Set-SnipeitAccessory';Extra=@{id=7;unit_cost=9.50d};Leaf='accessories/7';Method='PATCH'},
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='components';Method='POST'},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1;purchase_cost='9.50'};Leaf='components';Method='POST'},
             @{Command='Set-SnipeitComponent';Extra=@{id=7;unit_cost=9.50d};Leaf='components/7';Method='PATCH'},
             @{Command='New-SnipeitConsumable';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='consumables';Method='POST'},
             @{Command='Set-SnipeitConsumable';Extra=@{id=7;unit_cost=9.50d};Leaf='consumables/7';Method='PATCH'}
@@ -72,7 +72,7 @@ Describe 'Current model requestability and default purchase costs' {
         It 'rejects default costs outside the server range before HTTP for <Command>' -ForEach @(
             @{Command='New-SnipeitAccessory';Extra=@{name='Fixture';category_id=3;qty=0}},
             @{Command='Set-SnipeitAccessory';Extra=@{id=7}},
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0}},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1}},
             @{Command='Set-SnipeitComponent';Extra=@{id=7}},
             @{Command='New-SnipeitConsumable';Extra=@{name='Fixture';category_id=3;qty=0}},
             @{Command='Set-SnipeitConsumable';Extra=@{id=7}}
@@ -82,7 +82,7 @@ Describe 'Current model requestability and default purchase costs' {
             $script:modelFieldCalls.Count | Should -Be 0
         }
         It 'suppresses model-field writes with WhatIf for <Command>' -ForEach @(
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0;requestable=$false;default_purchase_cost=0d}},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1;requestable=$false;default_purchase_cost=0d}},
             @{Command='Set-SnipeitComponent';Extra=@{id=7;requestable=$false;default_purchase_cost=0d}},
             @{Command='New-SnipeitLicense';Extra=@{name='Fixture';seats=1;category_id=3;requestable=$false}},
             @{Command='Set-SnipeitLicense';Extra=@{id=7;requestable=$false}},

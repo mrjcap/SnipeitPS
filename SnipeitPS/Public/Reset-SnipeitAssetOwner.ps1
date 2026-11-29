@@ -83,9 +83,11 @@ function Reset-SnipeitAssetOwner {
         [datetime]$checkin_at,
 
         [Parameter(Position = 1)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$status_id,
 
         [Parameter(Position = 2)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$location_id,
 
         [switch]$update_default_location,

@@ -9,7 +9,7 @@ Add a new Consumable to Snipe-IT asset system
 Required Name of the Consumable
 
 .PARAMETER qty
-Required Quantity of consumable
+Required Quantity of consumable (0 to 99999).
 
 .PARAMETER category_id
 Required Category ID of the Consumable, this can be obtained using Get-SnipeitCategory
@@ -98,6 +98,7 @@ function New-SnipeitConsumable() {
         [string]$name,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(0, 99999)]
         [int]$qty,
 
         [parameter(mandatory = $true)]

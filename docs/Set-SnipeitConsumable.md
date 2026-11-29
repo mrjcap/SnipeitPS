@@ -77,7 +77,7 @@ Accept wildcard characters: False
 
 ### -qty
 
-Optional Quantity of consumable
+Optional Quantity of consumable (0 to 99999).
 
 ```yaml
 Type: Int32

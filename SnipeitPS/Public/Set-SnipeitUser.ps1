@@ -227,6 +227,13 @@ function Set-SnipeitUser() {
         [hashtable]$permissions
     )
     begin{
+        if ($PSBoundParameters.ContainsKey('groups') -and $null -ne $groups) {
+            foreach ($groupId in $groups) {
+                if ($groupId -lt 1) {
+                    throw [System.ArgumentOutOfRangeException]::new('groups', 'Group IDs must be positive integers.')
+                }
+            }
+        }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
 $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 

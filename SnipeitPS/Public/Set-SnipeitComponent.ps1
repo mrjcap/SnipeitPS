@@ -16,7 +16,7 @@ ID number of component or array of IDs
 Component name
 
 .PARAMETER qty
-Quantity of the components you have
+Quantity of the components you have. Must be at least 1.
 
 .PARAMETER min_amt
 Minimum Quantity of the components before alert is triggered
@@ -112,6 +112,7 @@ function Set-SnipeitComponent() {
         [int[]]$id,
 
         [parameter(mandatory = $false)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$qty,
 
         [Nullable[System.Int32]]$min_amt,

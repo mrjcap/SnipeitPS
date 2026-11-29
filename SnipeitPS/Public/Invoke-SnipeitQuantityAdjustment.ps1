@@ -73,6 +73,7 @@ function Invoke-SnipeitQuantityAdjustment {
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [ValidateLength(1, 65535)]
+        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$note,
 
         [Nullable[decimal]]$unit_cost,

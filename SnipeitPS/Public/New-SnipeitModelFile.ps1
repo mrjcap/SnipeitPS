@@ -62,7 +62,9 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
                 Session = $Session
                 Body   = $Values
             }
-            Invoke-SnipeitMethod @Parameters
+            $response = Invoke-SnipeitMethod @Parameters
+            Test-SnipeitUploadedFilePresence -Response $response -EntityType 'models' -EntityId $id
+            $response
         }
     }
 

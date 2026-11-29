@@ -120,6 +120,13 @@ function Set-SnipeitAssetOwner {
         }
 
         if ($PSCmdlet.ParameterSetName -eq 'ById') {
+            if ($checkout_to_type -eq 'asset') {
+                foreach ($asset_id in $id) {
+                    if ($asset_id -eq $assigned_id) {
+                        throw [System.ArgumentException]::new("Asset ID $asset_id cannot be checked out to itself.", 'assigned_id')
+                    }
+                }
+            }
             foreach ($asset_id in $id) {
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
                     $Parameters = @{

@@ -66,6 +66,9 @@ function New-SnipeitFile {
         }
 
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
+            if ($EntityType -eq 'audits') {
+                Write-Warning "Files uploaded with -EntityType 'audits' cannot be deleted cleanly through the REST API on unpatched Snipe-IT servers."
+            }
             $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
             $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
             if ($null -eq $sessUrl) {
@@ -79,11 +82,15 @@ function New-SnipeitFile {
                 $fields['notes'] = $notes
             }
 
-            Send-SnipeitMultipart -Uri $uploadUri `
-                                  -Files $resolvedFiles.ToArray() `
-                                  -Fields $fields `
-                                  -FileFieldName 'file[]' `
-                                  -Session $Session
+            $response = Send-SnipeitMultipart -Uri $uploadUri `
+                                              -Files $resolvedFiles.ToArray() `
+                                              -Fields $fields `
+                                              -FileFieldName 'file[]' `
+                                              -Session $Session
+            if ($EntityType -ne 'audits') {
+                Test-SnipeitUploadedFilePresence -Response $response -EntityType $EntityType -EntityId $id
+            }
+            $response
         }
     }
 

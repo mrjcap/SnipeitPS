@@ -12,7 +12,7 @@ Component name
 ID number of category
 
 .PARAMETER qty
-Quantity of the components you have
+Quantity of the components you have. Must be at least 1.
 
 .PARAMETER company_id
 ID number of company
@@ -101,6 +101,7 @@ function New-SnipeitComponent() {
         [int]$category_id,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$qty,
 
         [Nullable[int]]$company_id,

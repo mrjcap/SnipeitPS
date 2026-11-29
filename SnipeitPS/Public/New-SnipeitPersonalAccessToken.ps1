@@ -29,6 +29,8 @@ function New-SnipeitPersonalAccessToken {
     [System.Diagnostics.CodeAnalysis.SuppressMessage('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'Newly generated API token secret returned from server is immediately encapsulated into a SecureString for safe in-memory handling')]
     param(
         [Parameter(Mandatory = $false, Position = 0)]
+        [ValidateNotNullOrEmpty()]
+        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$name = 'Auth Token',
 
         [Parameter(Mandatory = $false)]
