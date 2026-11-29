@@ -114,6 +114,9 @@ function Get-SnipeitFile {
                 try {
                     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
                     $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
+                    if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
+                        throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
+                    }
                     $baseUri = ([string]$sessUrl).TrimEnd('/')
                     $fileUri = "$baseUri$script:SnipeitApiPrefix/$EntityType/$id/files/$file_id"
                     $fileUri += ConvertTo-GetParameter -InputObject $query
