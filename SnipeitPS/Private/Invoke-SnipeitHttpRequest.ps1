@@ -259,14 +259,14 @@ function Invoke-SnipeitHttpRequest {
                 Write-Error "${codeDisplay}error from Snipe-IT API: $responseBody"
                 return
             }
-            if ($null -ne $jsonObj -and $jsonObj.status -eq 'error') { return $jsonObj }
+            if ($null -ne $jsonObj -and $jsonObj.status -eq 'error' -and $statusCode -notin @(401, 429)) { return $jsonObj }
             if (-not $responseBody) {
                 $category = [System.Management.Automation.ErrorCategory]::ConnectionError
                 $errorId = 'SnipeitTransportError'
             }
         }
 
-        if (-not $LegacyErrors -and $null -ne $jsonObj -and ($jsonObj.status -eq 'import-errors' -or $jsonObj.status -eq 'error')) {
+        if (-not $LegacyErrors -and $null -ne $jsonObj -and ($jsonObj.status -eq 'import-errors' -or $jsonObj.status -eq 'error') -and $statusCode -notin @(401, 429)) {
             $category = [System.Management.Automation.ErrorCategory]::InvalidData
             $errorId = 'SnipeitApiError'
         }
