@@ -19,7 +19,7 @@ function New-SnipeitAssetMaintenanceNote {
             if ($PSCmdlet.ShouldProcess("maintenances/$itemId/notes", $MyInvocation.MyCommand.Name)) {
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight) {
-                    $current = Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenances/$itemId" -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $itemId } -Method GET -Session $Session
                     if ($null -eq $current) {
                         Write-Error "Cannot verify maintenance $itemId before posting a note because its pre-flight lookup failed."
                         continue

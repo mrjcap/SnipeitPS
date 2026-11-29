@@ -18,6 +18,8 @@ BeforeDiscovery {
 
 Describe 'Slice A exported HTTP contracts' {
     BeforeEach {
+        $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+        $env:SNIPEITPS_SKIP_PREFLIGHT = $null
         InModuleScope SnipeitPS {
             $script:SnipeitPSSession.url = 'https://contract.invalid'
             $script:SnipeitPSSession.apiKey = 'offline-test'
@@ -32,6 +34,10 @@ Describe 'Slice A exported HTTP contracts' {
             [pscustomobject]@{status='success';payload=[pscustomobject]@{id=2};messages='Saved'}
         }
         }
+    }
+
+    AfterEach {
+        $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
     }
 
     It '<Command> is exported and sends <Method> <Route> with exact fields' -ForEach $cases {
@@ -133,9 +139,15 @@ Describe 'Slice A exported HTTP contracts' {
 Describe 'Maintenance relationship semantics' {
     InModuleScope SnipeitPS {
         BeforeEach {
+            $script:prevRelSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             Mock Invoke-SnipeitMethod { [pscustomobject]@{id=2} }
             Mock Resolve-SnipeitMaintenanceTypeId { 9 }
             $create = @{asset_id=1;supplier_id=2;title='Inspect';start_date='2026-01-01';asset_maintenance_type='9'}
+        }
+
+        AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevRelSkipPreflight
         }
 
         It 'Rejects any bound legacy assigned_to on New and Set before HTTP' {
@@ -185,9 +197,10 @@ Describe 'Maintenance relationship semantics' {
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
                 $null -ne $Body -and -not $Body.ContainsKey('checked_out_to_id') -and -not $Body.ContainsKey('checked_out_to_type') -and -not $Body.ContainsKey('responsible_party_id')
             }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly
             Set-SnipeitAssetMaintenance -id 2 -checked_out_to_id 3 -checked_out_to_type User -WhatIf
             New-SnipeitAssetMaintenance @create -responsible_party_id 3 -WhatIf
-            Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter { $Method -ne 'GET' }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly
         }
     }
 }
