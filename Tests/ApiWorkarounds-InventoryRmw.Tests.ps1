@@ -103,17 +103,21 @@ Describe 'Snipe-IT API Tier 2 inventory and department RMW mitigations' {
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' }
             }
 
-            It 'Blocks Consumable PATCH when requested qty is below checked_out' {
+            It 'Blocks Consumable PATCH when requested qty is below in-use count derived from qty minus remaining or checked_out' {
                 Mock Invoke-RestMethod {
                     param($Method)
                     if ($Method -eq 'GET') {
-                        return [pscustomobject]@{ id = 5; company = $null; checked_out = 6 }
+                        return [pscustomobject]@{ id = 5; company = $null; qty = 10; remaining = 4 }
                     }
-                    throw 'PATCH must not run when qty < checked_out'
+                    return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 5 } }
                 }
 
                 { Set-SnipeitConsumable -id 5 -name 'Paper' -qty 4 -Session $script:rmwSession -Confirm:$false } | Should -Throw '*checked-out*'
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' }
+
+                $ok = Set-SnipeitConsumable -id 5 -name 'Paper' -qty 6 -Session $script:rmwSession -Confirm:$false
+                $ok.id | Should -Be 5
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'PATCH' }
             }
         }
 

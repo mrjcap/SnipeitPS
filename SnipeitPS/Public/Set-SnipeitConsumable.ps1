@@ -225,9 +225,14 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                         }
                         $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
                     }
-                    if ($needQtyCheck -and $current.PSObject.Properties['checked_out'] -and $null -ne $current.checked_out) {
-                        $inUse = [int]$current.checked_out
-                        if ($qty -lt $inUse) {
+                    if ($needQtyCheck) {
+                        $inUse = $null
+                        if ($current.PSObject.Properties['checked_out'] -and $null -ne $current.checked_out) {
+                            $inUse = [int]$current.checked_out
+                        } elseif ($current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
+                            $inUse = [Math]::Max(0, [int]$current.qty - [int]$current.remaining)
+                        }
+                        if ($null -ne $inUse -and $qty -lt $inUse) {
                             throw [System.ArgumentOutOfRangeException]::new('qty', "Consumable $consumable_id has $inUse checked-out unit(s); qty cannot be reduced below $inUse.")
                         }
                     }
