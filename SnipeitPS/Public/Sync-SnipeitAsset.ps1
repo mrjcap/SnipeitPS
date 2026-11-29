@@ -110,6 +110,19 @@ function Sync-SnipeitAsset {
             if ($null -ne $existing -and $existing.id) {
                 if ($PSCmdlet.ShouldProcess("Asset '$asset_tag' (ID: $($existing.id))", "Remove Asset (Ensure: Absent)")) {
                     if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
+                        if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                            $componentCheck = if ($existing.PSObject.Properties['components']) {
+                                $existing
+                            } else {
+                                Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $existing.id } -Method GET -GetParameters @{ components = 'true' } @sessionArgs -ErrorAction Stop
+                            }
+                            if ($null -eq $componentCheck) {
+                                throw [System.InvalidOperationException]::new("Cannot verify installed components for asset $($existing.id) before check-in and deletion.")
+                            }
+                            if ($componentCheck.PSObject.Properties['components'] -and @($componentCheck.components).Count -gt 0) {
+                                throw [System.InvalidOperationException]::new("Asset $($existing.id) has $(@($componentCheck.components).Count) installed component assignment(s); aborting check-in and deletion to avoid mutating ownership before a blocked delete.")
+                            }
+                        }
                         Reset-SnipeitAssetOwner -id $existing.id -Confirm:$false @sessionArgs | Out-Null
                     }
                     Remove-SnipeitAsset -id $existing.id -Confirm:$false @sessionArgs

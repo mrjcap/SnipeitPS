@@ -5,6 +5,8 @@ BeforeDiscovery {
 Describe 'Verified API compatibility contracts' {
     InModuleScope SnipeitPS {
         BeforeEach {
+            $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             $script:SnipeitPSSession.url = 'https://contract.invalid'
             $script:SnipeitPSSession.apiKey = 'test-only-key'
             $script:SnipeitPSSession.throttleLimit = 0
@@ -14,6 +16,10 @@ Describe 'Verified API compatibility contracts' {
                 $script:requests.Add([pscustomobject]@{ Uri = [string]$Uri; Method = $Method; Body = $parsed })
                 [pscustomobject]@{ status = 'success'; messages = 'Saved'; payload = [pscustomobject]@{ id = 1 } }
             }
+        }
+
+        AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
         }
 
         It 'New-SnipeitUser sends replacement company_ids for multiple companies and legacy alias' {

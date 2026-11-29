@@ -80,10 +80,21 @@ function New-SnipeitAccountRequest {
             if ($requestType -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 if ($null -eq $heldAssetIds) {
                     $heldAssetIds = [System.Collections.Generic.HashSet[int]]::new()
-                    $heldAssets = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session)
-                    foreach ($held in $heldAssets) {
-                        if ($null -ne $held -and $held.PSObject.Properties['id'] -and $null -ne $held.id) {
-                            [void]$heldAssetIds.Add([int]$held.id)
+                    try {
+                        $heldAssets = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session -ErrorAction Stop)
+                        foreach ($held in $heldAssets) {
+                            if ($null -ne $held -and $held.PSObject.Properties['id'] -and $null -ne $held.id) {
+                                [void]$heldAssetIds.Add([int]$held.id)
+                            }
+                        }
+                    } catch {
+                        $isNotFound = $_.Exception.Message -match '\b404\b' -or
+                            ($_.TargetObject -is [System.Collections.IDictionary] -and $_.TargetObject['StatusCode'] -eq 404)
+                        if ($isNotFound) {
+                            Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
+                        } else {
+                            $heldAssetIds = $null
+                            throw
                         }
                     }
                 }

@@ -46,14 +46,15 @@ function Remove-SnipeitAsset () {
 
             if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $existing = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -GetParameters @{ components = 'true' } -Session $Session
-                    if ($null -ne $existing) {
-                        if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
-                            throw [System.InvalidOperationException]::new("Asset $asset_id is currently checked out; deleting a checked-out asset leaves assigned_type populated and blocks REST restore on upstream Snipe-IT. Call Reset-SnipeitAssetOwner -id $asset_id first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
-                        }
-                        if ($existing.PSObject.Properties['components'] -and @($existing.components).Count -gt 0) {
-                            throw [System.InvalidOperationException]::new("Asset $asset_id has $(@($existing.components).Count) installed component assignment(s); deleting the host hides component stock on upstream Snipe-IT. Check in components via Reset-SnipeitComponentOwner first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
-                        }
+                    $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $asset_id } -Method GET -GetParameters @{ components = 'true' } -Session $Session -ErrorAction Stop
+                    if ($null -eq $existing) {
+                        throw [System.InvalidOperationException]::new("Cannot verify asset $asset_id before deletion because its pre-flight lookup returned no record.")
+                    }
+                    if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
+                        throw [System.InvalidOperationException]::new("Asset $asset_id is currently checked out; deleting a checked-out asset leaves assigned_type populated and blocks REST restore on upstream Snipe-IT. Call Reset-SnipeitAssetOwner -id $asset_id first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
+                    }
+                    if ($existing.PSObject.Properties['components'] -and @($existing.components).Count -gt 0) {
+                        throw [System.InvalidOperationException]::new("Asset $asset_id has $(@($existing.components).Count) installed component assignment(s); deleting the host hides component stock on upstream Snipe-IT. Check in components via Reset-SnipeitComponentOwner first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
                     }
                 }
                 $result = Invoke-SnipeitMethod @Parameters

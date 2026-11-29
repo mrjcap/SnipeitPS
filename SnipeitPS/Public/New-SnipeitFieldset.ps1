@@ -50,7 +50,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
     process {
         if ($PSCmdlet.ShouldProcess("Fieldset '$name'", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $fields = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/fields" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session)
+                $fields = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/fields" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session -ErrorAction Stop)
                 $autoAddFields = @($fields | Where-Object { $null -ne $_ -and $_.PSObject.Properties['auto_add_to_fieldsets'] -and $_.auto_add_to_fieldsets -eq $true })
                 if ($autoAddFields.Count -gt 0) {
                     $labels = ($autoAddFields | ForEach-Object { "id=$($_.id) ($($_.name))" }) -join ', '

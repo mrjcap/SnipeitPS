@@ -38,7 +38,12 @@ Describe "Remove-SnipeitAccessory" {
 Describe "Remove-SnipeitAsset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 1; assigned_to = $null; components = @() }
+                }
+                return $null
+            }
         }
     }
 
@@ -54,7 +59,7 @@ Describe "Remove-SnipeitAsset" {
     It "Handles array of ids" {
         InModuleScope 'SnipeitPS' {
             Remove-SnipeitAsset -id 1,2,3 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 3
+            Should -Invoke Invoke-SnipeitMethod -Times 3 -ParameterFilter { $Method -eq "Delete" }
         }
     }
 
@@ -62,7 +67,7 @@ Describe "Remove-SnipeitAsset" {
         InModuleScope 'SnipeitPS' {
             [PSCustomObject]@{ id = 5 } | Remove-SnipeitAsset -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                $Api -eq "/api/v1/hardware/5"
+                $Api -eq "/api/v1/hardware/5" -and $Method -eq "Delete"
             }
         }
     }

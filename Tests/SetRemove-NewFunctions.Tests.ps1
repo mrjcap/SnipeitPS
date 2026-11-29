@@ -179,7 +179,12 @@ Describe "Remove-SnipeitStatus" {
 Describe "Remove-SnipeitGroup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ total = 0; rows = @() }
+                }
+                return $null
+            }
         }
     }
 
