@@ -42,6 +42,7 @@ function Reset-SnipeitComponentOwner() {
         [int]$id,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$checkin_qty,
 
         [string]$note,

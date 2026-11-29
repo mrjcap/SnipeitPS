@@ -17,7 +17,14 @@ function Send-SnipeitMultipart {
         [object]$Session,
 
         [Parameter(Mandatory = $false)]
-        [string]$Method = 'POST'
+        [string]$Method = 'POST',
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('StandardEnvelope', 'RowsTotal', 'Select2', 'DirectArray', 'DirectObject', 'ScalarText', 'NoContent', 'ImportResult', 'RawData')]
+        [string]$ResponseKind = 'DirectObject',
+
+        [Parameter(Mandatory = $false)]
+        [string]$ResultTypeName
     )
 
     $resolvedFiles = [System.Collections.Generic.List[string]]::new()
@@ -86,7 +93,14 @@ function Send-SnipeitMultipart {
         }
 
         $response = Invoke-SnipeitHttpRequest -Request $req -Session $Session
-        return (ConvertFrom-SnipeitApiResponse -Response $response -ResponseKind DirectObject)
+        $convertArgs = @{
+            Response     = $response
+            ResponseKind = $ResponseKind
+        }
+        if (-not [string]::IsNullOrWhiteSpace($ResultTypeName)) {
+            $convertArgs['ResultTypeName'] = $ResultTypeName
+        }
+        return (ConvertFrom-SnipeitApiResponse @convertArgs)
     } finally {
         if ($null -ne $bodyStream) { $bodyStream.Dispose() }
         if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath -Force }

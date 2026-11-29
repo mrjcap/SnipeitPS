@@ -95,7 +95,16 @@ function Sync-SnipeitAsset {
 
         $sessionArgs = if ($PSBoundParameters.ContainsKey('Session')) { @{ Session = $Session } } else { @{} }
 
-        $existing = Get-SnipeitAsset -asset_tag $asset_tag @sessionArgs -ErrorAction Stop
+        $existing = $null
+        try {
+            $existing = Get-SnipeitAsset -asset_tag $asset_tag @sessionArgs -ErrorAction Stop
+        } catch {
+            if ($_.FullyQualifiedErrorId -like 'SnipeitApiError*' -and $_.Exception.Message -match '(?i)asset does not exist|not found') {
+                $existing = $null
+            } else {
+                throw
+            }
+        }
 
         if ($Ensure -eq 'Absent') {
             if ($null -ne $existing -and $existing.id) {
@@ -122,7 +131,7 @@ function Sync-SnipeitAsset {
             if ($PSBoundParameters.ContainsKey('customfields')) { $createArgs['customfields'] = $customfields }
 
             if ($PSCmdlet.ShouldProcess("Asset '$asset_tag'", "Create New Asset (Ensure: Present)")) {
-                New-SnipeitAsset @createArgs @sessionArgs
+                New-SnipeitAsset @createArgs -Confirm:$false @sessionArgs
             }
         } else {
             $driftDetected = $false
@@ -203,7 +212,7 @@ function Sync-SnipeitAsset {
 
             if ($driftDetected) {
                 if ($PSCmdlet.ShouldProcess("Asset '$asset_tag' (ID: $($existing.id))", "Update Drifted Properties")) {
-                    Set-SnipeitAsset @updatePayload @sessionArgs
+                    Set-SnipeitAsset @updatePayload -Confirm:$false @sessionArgs
                 }
             } else {
                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Asset '$asset_tag' matches desired state; no action taken (Idempotent)."

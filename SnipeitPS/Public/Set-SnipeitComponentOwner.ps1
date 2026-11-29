@@ -40,6 +40,7 @@ function Set-SnipeitComponentOwner() {
         [int]$assigned_to,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$assigned_qty,
 
         [string]$note,
