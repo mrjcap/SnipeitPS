@@ -55,6 +55,23 @@ function Remove-SnipeitAssetBulk {
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $($accumulatedIds -join ', '))"
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Delete Hardware Assets")) {
             foreach ($assetId in $accumulatedIds) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    $existing = Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/hardware/$assetId" -Method GET -GetParameters @{ components = 'true' } -Session $Session
+                    if ($null -ne $existing) {
+                        if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
+                            $msg = "Asset $assetId is currently checked out; check in via Reset-SnipeitAssetOwner before deleting (or set SNIPEITPS_SKIP_PREFLIGHT=1)."
+                            Write-Error $msg
+                            [pscustomobject]@{ id = $assetId; status = 'error'; messages = $msg; payload = $null }
+                            continue
+                        }
+                        if ($existing.PSObject.Properties['components'] -and @($existing.components).Count -gt 0) {
+                            $msg = "Asset $assetId has $(@($existing.components).Count) installed component assignment(s); check in components before deleting (or set SNIPEITPS_SKIP_PREFLIGHT=1)."
+                            Write-Error $msg
+                            [pscustomobject]@{ id = $assetId; status = 'error'; messages = $msg; payload = $null }
+                            continue
+                        }
+                    }
+                }
                 $params = @{
                     Api              = "$script:SnipeitApiPrefix/hardware/$assetId"
                     Method           = 'DELETE'

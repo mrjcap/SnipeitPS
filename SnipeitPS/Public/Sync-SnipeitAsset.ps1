@@ -109,6 +109,9 @@ function Sync-SnipeitAsset {
         if ($Ensure -eq 'Absent') {
             if ($null -ne $existing -and $existing.id) {
                 if ($PSCmdlet.ShouldProcess("Asset '$asset_tag' (ID: $($existing.id))", "Remove Asset (Ensure: Absent)")) {
+                    if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
+                        Reset-SnipeitAssetOwner -id $existing.id -Confirm:$false @sessionArgs | Out-Null
+                    }
                     Remove-SnipeitAsset -id $existing.id -Confirm:$false @sessionArgs
                 }
             } else {

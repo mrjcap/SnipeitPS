@@ -221,6 +221,9 @@ Describe 'Depreciation CRUD Commands' {
             It 'Deletes depreciation via DELETE' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
+                    if ($Method -eq 'GET') {
+                        return [pscustomobject]@{ id = 9; licenses_count = 0 }
+                    }
                     $script:capturedCalls.Add(@{
                         Route   = $Route
                         Method  = $Method
@@ -242,6 +245,9 @@ Describe 'Depreciation CRUD Commands' {
             It 'Supports multiple pipeline IDs' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
+                    if ($Method -eq 'GET') {
+                        return [pscustomobject]@{ id = 10; licenses_count = 0 }
+                    }
                     $script:capturedCalls.Add(@{
                         Route   = $Route
                         Method  = $Method

@@ -63,6 +63,7 @@ function New-SnipeitAccountRequest {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $heldAssetIds = $null
     }
 
     process {
@@ -76,6 +77,20 @@ function New-SnipeitAccountRequest {
         $tokens = @{}
         $tokens[$requestType] = $requestId
         if ($PSCmdlet.ShouldProcess("$($PSCmdlet.ParameterSetName) ID $requestId", $MyInvocation.MyCommand.Name)) {
+            if ($requestType -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                if ($null -eq $heldAssetIds) {
+                    $heldAssetIds = [System.Collections.Generic.HashSet[int]]::new()
+                    $heldAssets = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session)
+                    foreach ($held in $heldAssets) {
+                        if ($null -ne $held -and $held.PSObject.Properties['id'] -and $null -ne $held.id) {
+                            [void]$heldAssetIds.Add([int]$held.id)
+                        }
+                    }
+                }
+                if ($heldAssetIds.Contains($requestId)) {
+                    throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested again.")
+                }
+            }
             $Parameters = @{
                 Route       = $route
                 RouteTokens = $tokens

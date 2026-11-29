@@ -15,6 +15,9 @@ Describe 'Invoke-SnipeitImport' {
         It 'Translates parameters to exact JSON body keys' {
             Mock Invoke-SnipeitHttpRequest -ModuleName SnipeitPS {
                 param($Request, $Session)
+                if ([string]$Request.Method -eq 'GET') {
+                    return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 5; file_path = 'import.csv' }) }
+                }
                 $script:capturedRequest = $Request
                 return [pscustomobject]@{
                     status   = 'success'

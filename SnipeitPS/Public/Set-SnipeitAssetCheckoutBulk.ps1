@@ -105,6 +105,9 @@ function Set-SnipeitAssetCheckoutBulk {
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $displayIds)"
 
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Checkout to $checkout_to_type ID $assigned_id")) {
+            if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $assigned_id -Session $Session
+            }
             foreach ($singleId in $accumulatedIds) {
                 $params = @{
                     Api     = "$script:SnipeitApiPrefix/hardware/$singleId/checkout"
