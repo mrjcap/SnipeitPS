@@ -57,7 +57,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
     process {
         if ($PSCmdlet.ShouldProcess("Asset ID $id", $MyInvocation.MyCommand.Name)) {
             $Parameters = @{
-                Api              = "$script:SnipeitApiPrefix/hardware/$id/files"
+                Api              = (Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/hardware/{id}/files" -PathParameter @{ id = $id })
                 Method           = 'Post'
                 Session          = $Session
                 Body             = $Values

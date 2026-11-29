@@ -16,10 +16,21 @@ function Resolve-SnipeitMaintenanceTypeId {
     try {
         $types = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types" -Method GET -GetParameters @{ search = $Name; limit = 500 } -Session $Session -Paginate -ErrorAction Stop)
     } catch {
-        $isForbidden = $_.FullyQualifiedErrorId -like 'SnipeitAuthError*' -and (
-            $_.Exception.Message -match '\b403\b' -or
-            ($_.TargetObject -is [System.Collections.IDictionary] -and $_.TargetObject['StatusCode'] -eq 403)
-        )
+        $targetStatus = $null
+        if ($null -ne $_.TargetObject) {
+            if ($_.TargetObject -is [System.Collections.IDictionary]) {
+                if ($null -ne $_.TargetObject.PSObject.Methods['ContainsKey'] -and $_.TargetObject.ContainsKey('StatusCode')) {
+                    $targetStatus = $_.TargetObject['StatusCode']
+                } elseif ($_.TargetObject.Contains('StatusCode')) {
+                    $targetStatus = $_.TargetObject['StatusCode']
+                }
+            } elseif ($_.TargetObject.PSObject.Properties['StatusCode']) {
+                $targetStatus = $_.TargetObject.StatusCode
+            }
+        }
+        $isForbidden = ($targetStatus -eq 403) -or
+            ($_.FullyQualifiedErrorId -like 'SnipeitAuthError*' -and $_.Exception.Message -match '\b403\b') -or
+            ($_.Exception.Message -match '^HTTP 403\b')
         if (-not $isForbidden) {
             throw
         }

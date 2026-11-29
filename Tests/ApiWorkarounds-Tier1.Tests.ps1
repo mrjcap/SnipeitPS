@@ -25,16 +25,19 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $resolvedId | Should -Be 17
             }
 
-            It 'Falls back to /maintenance-types/selectlist on HTTP 403 for non-admin assets.edit tokens' {
-                Mock Invoke-SnipeitMethod {
-                    $err = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new('HTTP 403 error from Snipe-IT API: Forbidden'),
-                        'SnipeitAuthError',
-                        [System.Management.Automation.ErrorCategory]::AuthenticationError,
-                        @{ StatusCode = 403 }
-                    )
-                    $PSCmdlet.ThrowTerminatingError($err)
-                } -ParameterFilter { $Api -eq '/api/v1/maintenance-types' }
+            It 'Falls back to /maintenance-types/selectlist on HTTP 403 JSON SnipeitApiError while rethrowing HTTP 401' {
+                Mock Invoke-RestMethod {
+                    $resp = [pscustomobject]@{ StatusCode = 403 }
+                    $resp | Add-Member -MemberType ScriptMethod -Name GetResponseStream -Value {
+                        [System.IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes('{"status":"error","messages":"Forbidden"}'))
+                    }
+                    $ex = [System.Exception]::new('Response status code does not indicate success: 403')
+                    $ex | Add-Member -NotePropertyName Response -NotePropertyValue $resp
+                    $record = [System.Management.Automation.ErrorRecord]::new(
+                        $ex, 'Http403', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{"status":"error","messages":"Forbidden"}')
+                    throw $record
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
 
                 Mock Invoke-RestMethod {
                     param($Uri)
@@ -52,6 +55,18 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
 
                 $resolvedId = Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session
                 $resolvedId | Should -Be 22
+
+                Mock Invoke-RestMethod {
+                    $resp = [pscustomobject]@{ StatusCode = 401 }
+                    $ex = [System.Exception]::new('Response status code does not indicate success: 401')
+                    $ex | Add-Member -NotePropertyName Response -NotePropertyValue $resp
+                    $record = [System.Management.Automation.ErrorRecord]::new(
+                        $ex, 'Http401', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{"status":"error","messages":"Unauthorized"}')
+                    throw $record
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
+
+                { Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session } | Should -Throw '*401*'
             }
         }
 
