@@ -90,7 +90,7 @@ function Reset-SnipeitAssetOwner {
         [int]$status_id,
 
         [Parameter(Position = 2)]
-        [ValidateRange(1, [int]::MaxValue)]
+        [ValidateRange(0, [int]::MaxValue)]
         [int]$location_id,
 
         [switch]$update_default_location,

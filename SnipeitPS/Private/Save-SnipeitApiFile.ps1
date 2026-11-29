@@ -89,8 +89,17 @@ function Save-SnipeitApiFile {
         } catch {
             $httpError = $_
             $statusCode = $null
+            $contentType = ''
             if ($httpError.Exception -and $httpError.Exception.PSObject.Properties['Response'] -and $httpError.Exception.Response) {
-                try { $statusCode = [int]$httpError.Exception.Response.StatusCode } catch { Write-Debug "Could not extract HTTP status code: $_" }
+                $errResp = $httpError.Exception.Response
+                try { $statusCode = [int]$errResp.StatusCode } catch { Write-Debug "Could not extract HTTP status code: $_" }
+                try {
+                    if ($errResp.PSObject.Properties['Content'] -and $null -ne $errResp.Content -and $errResp.Content.PSObject.Properties['Headers'] -and $null -ne $errResp.Content.Headers -and $null -ne $errResp.Content.Headers.ContentType) {
+                        $contentType = [string]$errResp.Content.Headers.ContentType.MediaType
+                    } elseif ($errResp.PSObject.Properties['ContentType'] -and $null -ne $errResp.ContentType) {
+                        $contentType = [string]$errResp.ContentType
+                    }
+                } catch { Write-Debug "Could not extract HTTP Content-Type: $_" }
             }
             $responseBody = $null
             if ($script:IsPowerShell7) {
@@ -116,12 +125,12 @@ function Save-SnipeitApiFile {
                 }
             }
 
-            $isHtml = $false
+            $isHtml = $contentType -match '(?i)(?:text/html|application/xhtml\+xml)'
             if ($responseBody -match '(?si)<html.*?>.*?<title>(.*?)</title>') {
                 $htmlTitle = $matches[1].Trim()
                 $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
                 $isHtml = $true
-            } elseif ($responseBody -match '(?si)<html') {
+            } elseif ($responseBody -match '(?si)<html' -or $isHtml) {
                 $responseBody = "Server returned HTML error response instead of file content. Please check server availability."
                 $isHtml = $true
             }

@@ -69,7 +69,13 @@ function Test-SnipeitUploadResult {
         return
     }
 
-    $candidates = if ($null -ne $rows) { @($rows) } else { @($Result) }
+    $candidates = if ($null -ne $rows) {
+        @($rows)
+    } elseif ($payloadInfo.Found -and $null -ne $payload) {
+        @($payload)
+    } else {
+        @($Result)
+    }
     $missingDisk = [System.Collections.Generic.List[string]]::new()
     foreach ($row in $candidates) {
         if ($null -eq $row) { continue }

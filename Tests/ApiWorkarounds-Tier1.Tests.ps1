@@ -12,8 +12,30 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
             Mock Invoke-WebRequest { throw "Unexpected Invoke-WebRequest call: $Method $Uri" }
         }
 
-        Context 'Resolve-SnipeitMaintenanceTypeId via selectlist' {
-            It 'Resolves maintenance type names via /maintenance-types/selectlist with pagination and HTML decode' {
+        Context 'Resolve-SnipeitMaintenanceTypeId catalog and selectlist fallback' {
+            It 'Resolves maintenance type names via /maintenance-types catalog with HTML decode for v8.7.0 compatibility' {
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{
+                        total = 1
+                        rows  = @([pscustomobject]@{ id = 17; name = 'R&amp;D Audit' })
+                    }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
+
+                $resolvedId = Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session
+                $resolvedId | Should -Be 17
+            }
+
+            It 'Falls back to /maintenance-types/selectlist on HTTP 403 for non-admin assets.edit tokens' {
+                Mock Invoke-SnipeitMethod {
+                    $err = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new('HTTP 403 error from Snipe-IT API: Forbidden'),
+                        'SnipeitAuthError',
+                        [System.Management.Automation.ErrorCategory]::AuthenticationError,
+                        @{ StatusCode = 403 }
+                    )
+                    $PSCmdlet.ThrowTerminatingError($err)
+                } -ParameterFilter { $Api -eq '/api/v1/maintenance-types' }
+
                 Mock Invoke-RestMethod {
                     param($Uri)
                     if ([string]$Uri -match 'page=1') {
@@ -60,10 +82,10 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
             }
         }
 
-        Context 'Save-SnipeitApiFile HTML 403 sanitization' {
+        Context 'Save-SnipeitApiFile HTML error sanitization' {
             It 'Sanitizes HTML 403 responses into SnipeitAuthError without leaking markup' {
                 Mock Invoke-WebRequest {
-                    $resp = [pscustomobject]@{ StatusCode = 403 }
+                    $resp = [pscustomobject]@{ StatusCode = 403; ContentType = 'text/html; charset=utf-8' }
                     $resp | Add-Member -MemberType ScriptMethod -Name GetResponseStream -Value {
                         [System.IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes('<html><head><title>403 Forbidden</title></head><body>Unauthorized</body></html>'))
                     }
@@ -89,10 +111,42 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $caught.Exception.Message | Should -Not -Match '<body>'
                 Test-Path -LiteralPath $dest | Should -BeFalse
             }
+
+            It 'Detects HTML 502 via Content-Type when PowerShell 7 strips tags from ErrorDetails' {
+                Mock Invoke-WebRequest {
+                    $resp = [pscustomobject]@{
+                        StatusCode = 502
+                        Content    = [pscustomobject]@{
+                            Headers = [pscustomobject]@{
+                                ContentType = [pscustomobject]@{ MediaType = 'text/html' }
+                            }
+                        }
+                    }
+                    $ex = [System.Exception]::new('Response status code does not indicate success: 502 (Bad Gateway)')
+                    $ex | Add-Member -NotePropertyName Response -NotePropertyValue $resp
+                    $record = [System.Management.Automation.ErrorRecord]::new(
+                        $ex, 'Http502', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('502 Bad Gateway nginx')
+                    throw $record
+                }
+
+                $dest = Join-Path $TestDrive 'backup502.zip'
+                $caught = $null
+                try {
+                    Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/settings/backups/download/latest' -OutFile $dest -Session $script:t1Session
+                } catch {
+                    $caught = $_
+                }
+                $caught | Should -Not -BeNullOrEmpty
+                $caught.FullyQualifiedErrorId | Should -BeLike 'SnipeitTransportError*'
+                $caught.Exception.Message | Should -Match 'HTTP 502'
+                $caught.Exception.Message | Should -Match 'HTML error response'
+                Test-Path -LiteralPath $dest | Should -BeFalse
+            }
         }
 
         Context 'Upload exists_on_disk failure detection and canonical entity casing' {
-            It 'Throws SnipeitUploadStorageError when exists_on_disk is false on non-audit uploads' {
+            It 'Throws SnipeitUploadStorageError when exists_on_disk is false under payload.rows' {
                 Mock Invoke-RestMethod {
                     [pscustomobject]@{
                         status   = 'success'
@@ -113,6 +167,21 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 }
             }
 
+            It 'Throws SnipeitUploadStorageError when exists_on_disk is false directly under payload without rows' {
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{
+                        status   = 'success'
+                        messages = 'Uploaded'
+                        payload  = [pscustomobject]@{ id = 57; filename = 'direct-1.pdf'; exists_on_disk = $false }
+                    }
+                }
+                $file = Join-Path $TestDrive 'directfail.pdf'
+                [System.IO.File]::WriteAllText($file, 'DATA')
+
+                { New-SnipeitFile -EntityType 'hardware' -id 1 -File $file -Session $script:t1Session -Confirm:$false -ErrorAction Stop } |
+                    Should -Throw -ErrorId 'SnipeitUploadStorageError*'
+            }
+
             It 'Does not fail on exists_on_disk false for EntityType audits' {
                 Mock Invoke-RestMethod {
                     [pscustomobject]@{
@@ -131,7 +200,7 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $res.status | Should -Be 'success'
             }
 
-            It 'Warns when upload returns status success with total 0 rows' {
+            It 'Warns when upload returns status success with total 0 rows on New-SnipeitFile, New-SnipeitAssetFile, and New-SnipeitModelFile while preserving payload output' {
                 Mock Invoke-RestMethod {
                     [pscustomobject]@{
                         status   = 'success'
@@ -142,11 +211,21 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $file = Join-Path $TestDrive 'trashed-user.pdf'
                 [System.IO.File]::WriteAllText($file, 'DATA')
 
-                $warnings = $null
-                $res = New-SnipeitFile -EntityType 'users' -id 9 -File $file -Session $script:t1Session -Confirm:$false -WarningVariable warnings -WarningAction SilentlyContinue
-                $res.status | Should -Be 'success'
-                @($warnings).Count | Should -BeGreaterThan 0
-                ([string]$warnings[0]) | Should -Match '0 visible file rows'
+                $warnings1 = $null
+                $res1 = New-SnipeitFile -EntityType 'users' -id 9 -File $file -Session $script:t1Session -Confirm:$false -WarningVariable warnings1 -WarningAction SilentlyContinue
+                $res1.status | Should -Be 'success'
+                @($warnings1).Count | Should -BeGreaterThan 0
+                ([string]$warnings1[0]) | Should -Match '0 visible file rows'
+
+                $warnings2 = $null
+                $res2 = New-SnipeitAssetFile -id 1 -file $file -Session $script:t1Session -Confirm:$false -WarningVariable warnings2 -WarningAction SilentlyContinue
+                $res2.total | Should -Be 0
+                @($warnings2).Count | Should -BeGreaterThan 0
+
+                $warnings3 = $null
+                $res3 = New-SnipeitModelFile -id 2 -file $file -Session $script:t1Session -Confirm:$false -WarningVariable warnings3 -WarningAction SilentlyContinue
+                $res3.total | Should -Be 0
+                @($warnings3).Count | Should -BeGreaterThan 0
             }
         }
 
@@ -167,11 +246,21 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
         }
 
         Context 'Reset-SnipeitAssetOwner and Set-SnipeitUser local validation' {
-            It 'Rejects nonpositive status_id, location_id, or overlong name in Reset-SnipeitAssetOwner before HTTP' {
+            It 'Allows location_id 0 to clear location while rejecting negative location_id, nonpositive status_id, or overlong name' {
                 { Reset-SnipeitAssetOwner -id 1 -status_id 0 -Session $script:t1Session -Confirm:$false } | Should -Throw
                 { Reset-SnipeitAssetOwner -id 1 -location_id -3 -Session $script:t1Session -Confirm:$false } | Should -Throw
                 { Reset-SnipeitAssetOwner -id 1 -name ('x' * 256) -Session $script:t1Session -Confirm:$false } | Should -Throw
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+
+                $script:capturedCheckinBody = $null
+                Mock Invoke-RestMethod {
+                    param($Body)
+                    $script:capturedCheckinBody = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                    [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 1 } }
+                } -ParameterFilter { $Method -eq 'POST' -and $Uri -like '*/hardware/1/checkin' }
+
+                Reset-SnipeitAssetOwner -id 1 -location_id 0 -Session $script:t1Session -Confirm:$false | Out-Null
+                $script:capturedCheckinBody.location_id | Should -Be 0
             }
 
             It 'Rejects nonpositive group/FK IDs and self-manager assignment in Set-SnipeitUser before HTTP' {

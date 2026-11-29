@@ -75,7 +75,11 @@ function New-SnipeitFile {
             }
             $canonicalEntityType = $EntityType.ToLowerInvariant()
             $baseUri = ([string]$sessUrl).TrimEnd('/')
-            $uploadUri = "$baseUri$script:SnipeitApiPrefix/$canonicalEntityType/$id/files"
+            $resolvedPath = Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/{object_type}/{id}/files" -PathParameter @{
+                object_type = $canonicalEntityType
+                id          = $id
+            }
+            $uploadUri = "$baseUri$resolvedPath"
 
             $fields = @{}
             if ($PSBoundParameters.ContainsKey('notes') -and $null -ne $notes) {

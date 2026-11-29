@@ -3,7 +3,7 @@
 Restores soft-deleted consumables or clears their archive flag.
 .DESCRIPTION
 By default, posts an empty JSON object to /api/v1/consumables/{id}/restore.
-Restore requires delete permission (note: upstream Snipe-IT 8986cbdbff additionally requires a superuser token because its delete policy checks empty deleted_at). Use Unarchive to post to
+Restore requires delete permission (note: upstream Snipe-IT 8986cbdbff additionally requires an admin or superuser token because its delete policy checks empty deleted_at before allowing non-admin delete). Use Unarchive to post to
 /api/v1/consumables/{id}/unarchive instead; this requires update permission.
 Restoring a soft-deleted item does not clear its archive flag. Unarchive does
 not restore soft-deleted items. Server errors remain on the error stream;

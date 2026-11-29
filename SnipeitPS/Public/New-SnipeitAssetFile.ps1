@@ -57,14 +57,19 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
     process {
         if ($PSCmdlet.ShouldProcess("Asset ID $id", $MyInvocation.MyCommand.Name)) {
             $Parameters = @{
-                Api    = "$script:SnipeitApiPrefix/hardware/$id/files"
-                Method = 'Post'
-                Session = $Session
-                Body   = $Values
+                Api              = "$script:SnipeitApiPrefix/hardware/$id/files"
+                Method           = 'Post'
+                Session          = $Session
+                Body             = $Values
+                PreserveResponse = $true
             }
             $uploadResult = Invoke-SnipeitMethod @Parameters
             Test-SnipeitUploadResult -Result $uploadResult -EntityType 'hardware' -ExpectedCount 1
-            $uploadResult
+            if ($null -ne $uploadResult -and $uploadResult.PSObject.Properties['status'] -and $uploadResult.PSObject.Properties['payload']) {
+                $uploadResult.payload
+            } else {
+                $uploadResult
+            }
         }
     }
 
