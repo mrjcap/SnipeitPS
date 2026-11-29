@@ -150,8 +150,13 @@ function Get-SnipeitSelectList {
         if ($PSBoundParameters.ContainsKey('onlyTopLevel') -and $EntityType -ne 'Company') {
             throw "Parameter 'onlyTopLevel' is not supported for EntityType '$EntityType'."
         }
-        if (($PSBoundParameters.ContainsKey('deployable') -or $PSBoundParameters.ContainsKey('pending') -or $PSBoundParameters.ContainsKey('archived')) -and $EntityType -ne 'Status') {
-            throw "Parameter 'deployable' is not supported for EntityType '$EntityType'."
+        foreach ($statusFlag in @('deployable', 'pending', 'archived')) {
+            if ($PSBoundParameters.ContainsKey($statusFlag) -and $EntityType -ne 'Status') {
+                throw "Parameter '$statusFlag' is not supported for EntityType '$EntityType'."
+            }
+        }
+        if ($all -and $preserveResponse) {
+            throw [System.ArgumentException]::new('Use all to stream rows or preserveResponse to retrieve one raw page, not both.')
         }
 
         $route = switch ($EntityType) {

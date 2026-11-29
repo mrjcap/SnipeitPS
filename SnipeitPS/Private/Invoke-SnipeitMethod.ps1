@@ -120,9 +120,28 @@ function Invoke-SnipeitMethod {
 
         $GetParameters_Original = if ($GetParameters) { $GetParameters.Clone() } else { $null }
 
-        if ($GetParameters -and ($apiUri -notlike "*[?]*")) {
+        if ($GetParameters) {
             Write-Debug "Using `$GetParameters: $($GetParameters | Out-String)"
-            [string]$apiUri = $apiUri + (ConvertTo-GetParameter $GetParameters)
+            $querySuffix = ConvertTo-GetParameter $GetParameters
+            if ($querySuffix) {
+                if ($apiUri -like "*[?]*") {
+                    $uriParts = $apiUri -split '\?', 2
+                    $existingPairs = @($uriParts[1] -split '&' | Where-Object {
+                        if ([string]::IsNullOrEmpty($_)) { return $false }
+                        $pairKey = [System.Net.WebUtility]::UrlDecode(($_ -split '=', 2)[0])
+                        -not $GetParameters.ContainsKey($pairKey)
+                    })
+                    $newQuery = $querySuffix.TrimStart('?')
+                    $combinedQuery = if ($existingPairs.Count -gt 0) {
+                        ($existingPairs -join '&') + '&' + $newQuery
+                    } else {
+                        $newQuery
+                    }
+                    [string]$apiUri = "$($uriParts[0])?$combinedQuery"
+                } else {
+                    [string]$apiUri = $apiUri + $querySuffix
+                }
+            }
             $GetParameters = $null
         }
 
@@ -232,6 +251,7 @@ function Invoke-SnipeitMethod {
                 elseif ($targetRoute -match '(?i)/models') { $targetTypeName = 'SnipeitPS.Model' }
                 elseif ($targetRoute -match '(?i)/categories') { $targetTypeName = 'SnipeitPS.Category' }
                 elseif ($targetRoute -match '(?i)/locations') { $targetTypeName = 'SnipeitPS.Location' }
+                elseif ($targetRoute -match '(?i)/statuslabels/assets/') { $targetTypeName = 'SnipeitPS.StatusCount' }
                 elseif ($targetRoute -match '(?i)/statuslabels|/status') { $targetTypeName = 'SnipeitPS.Status' }
                 elseif ($targetRoute -match '(?i)/companies') { $targetTypeName = 'SnipeitPS.Company' }
                 elseif ($targetRoute -match '(?i)/suppliers') { $targetTypeName = 'SnipeitPS.Supplier' }
@@ -250,7 +270,6 @@ function Invoke-SnipeitMethod {
                 elseif ($targetRoute -match '(?i)/depreciations(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.Depreciation' }
                 elseif ($targetRoute -match '(?i)/labels(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.LabelDefinition' }
                 elseif ($targetRoute -match '(?i)/notes(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.AssetNote' }
-                elseif ($targetRoute -match '(?i)/statuslabels/assets/') { $targetTypeName = 'SnipeitPS.StatusCount' }
                 elseif ($targetRoute -match '(?i)/settings/login-attempts') { $targetTypeName = 'SnipeitPS.LoginAttempt' }
                 elseif ($targetRoute -match '(?i)/settings/ldaptestlogin') { $targetTypeName = 'SnipeitPS.LdapLoginTestResult' }
                 elseif ($targetRoute -match '(?i)/settings/ldaptest') { $targetTypeName = 'SnipeitPS.LdapTestResult' }
