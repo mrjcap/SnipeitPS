@@ -36,7 +36,6 @@ function Get-SnipeitAlias(){
     'Set-Accessory' = 'Set-SnipeitAccessory';
     'Get-Accessory' = 'Get-SnipeitAccessory';
     'Get-License' = 'Get-SnipeitLicense';
-    'Get-Location' = 'Get-SnipeitLocation';
     'Remove-Asset' = 'Remove-SnipeitAsset';
     'Remove-User' = 'Remove-SnipeitUser';}
 }
