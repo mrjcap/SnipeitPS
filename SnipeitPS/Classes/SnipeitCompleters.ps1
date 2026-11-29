@@ -1,10 +1,104 @@
 class SnipeitCompleterHelper {
+    static [object] ResolveBoundSession([System.Collections.IDictionary]$fakeBoundParameters) {
+        if ($null -ne $fakeBoundParameters -and $fakeBoundParameters.Contains('Session')) {
+            return $fakeBoundParameters['Session']
+        }
+        return $null
+    }
+
+    static [string] ComputeSha256Hex([string]$value) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($value)
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hex = ''
+        try {
+            $hashBytes = $sha.ComputeHash($bytes)
+            $hex = [System.BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()
+        } finally {
+            [System.Array]::Clear($bytes, 0, $bytes.Length)
+            $sha.Dispose()
+        }
+        return $hex
+    }
+
+    static [string] ComputeUrlScope([object]$url) {
+        $rawUrl = [string]$url
+        if ([string]::IsNullOrWhiteSpace($rawUrl)) {
+            return 'default'
+        }
+        $trimmed = $rawUrl.Trim()
+        $parsedUri = $null
+        if ([System.Uri]::TryCreate($trimmed, [System.UriKind]::Absolute, [ref]$parsedUri)) {
+            $origin = "$($parsedUri.Scheme.ToLowerInvariant())://$($parsedUri.Authority.ToLowerInvariant())"
+            $pathPart = $parsedUri.AbsolutePath.TrimEnd('/')
+            $canonical = "$origin$pathPart$($parsedUri.Query)"
+            $urlHash = [SnipeitCompleterHelper]::ComputeSha256Hex($canonical)
+            return "$origin|$urlHash"
+        }
+        $fallback = $trimmed.TrimEnd('/')
+        $fallbackHash = [SnipeitCompleterHelper]::ComputeSha256Hex($fallback)
+        return "raw|$fallbackHash"
+    }
+
+    static [string] ComputeCredentialFingerprint([object]$tokenSource) {
+        if ($null -eq $tokenSource) {
+            return 'anon'
+        }
+        $fingerprint = 'anon'
+        $bstr = [System.IntPtr]::Zero
+        try {
+            $plain = $null
+            if ($tokenSource -is [System.Security.SecureString]) {
+                $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($tokenSource)
+                $plain = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+            } else {
+                $plain = [string]$tokenSource
+            }
+            if (-not [string]::IsNullOrWhiteSpace($plain)) {
+                $fingerprint = [SnipeitCompleterHelper]::ComputeSha256Hex($plain)
+            }
+        } finally {
+            if ($bstr -ne [System.IntPtr]::Zero) {
+                [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
+        }
+        return $fingerprint
+    }
+
+    static [string] ResolveCacheScope([object]$boundSession, [System.Management.Automation.PSModuleInfo]$module) {
+        $url = $null
+        $tokenSource = $null
+        if ($null -ne $boundSession) {
+            if ($boundSession -is [System.Collections.IDictionary]) {
+                $url = $boundSession['url']
+                $tokenSource = $boundSession['apiKey']
+            } else {
+                $url = $boundSession.Url
+                $tokenSource = $boundSession.ApiKey
+            }
+        } elseif ($null -ne $module) {
+            $sessionInfo = & $module {
+                if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
+                    @{ Url = $script:SnipeitPSSession['url']; Token = $script:SnipeitPSSession['apiKey'] }
+                } elseif ($null -ne $script:SnipeitPSSession) {
+                    @{ Url = $script:SnipeitPSSession.Url; Token = $script:SnipeitPSSession.ApiKey }
+                }
+            }
+            if ($null -ne $sessionInfo) {
+                $url = $sessionInfo['Url']
+                $tokenSource = $sessionInfo['Token']
+            }
+        }
+        $urlScope = [SnipeitCompleterHelper]::ComputeUrlScope($url)
+        $credFingerprint = [SnipeitCompleterHelper]::ComputeCredentialFingerprint($tokenSource)
+        return "$urlScope|$credFingerprint"
+    }
+
     static [System.Collections.Generic.List[System.Management.Automation.CompletionResult]] Complete(
         [string]$cacheKey,
         [int]$ttl,
         [scriptblock]$fetcher,
         [string]$wordToComplete) {
-        return [SnipeitCompleterHelper]::Complete($cacheKey, $ttl, $fetcher, $wordToComplete, $null, $null)
+        return [SnipeitCompleterHelper]::Complete($cacheKey, $ttl, $fetcher, $wordToComplete, $null, $null, $null)
     }
 
     static [System.Collections.Generic.List[System.Management.Automation.CompletionResult]] Complete(
@@ -14,11 +108,32 @@ class SnipeitCompleterHelper {
         [string]$wordToComplete,
         [scriptblock]$extraFilter,
         [scriptblock]$labelBuilder) {
+        return [SnipeitCompleterHelper]::Complete($cacheKey, $ttl, $fetcher, $wordToComplete, $extraFilter, $labelBuilder, $null)
+    }
+
+    static [System.Collections.Generic.List[System.Management.Automation.CompletionResult]] Complete(
+        [string]$cacheKey,
+        [int]$ttl,
+        [scriptblock]$fetcher,
+        [string]$wordToComplete,
+        [scriptblock]$extraFilter,
+        [scriptblock]$labelBuilder,
+        [System.Collections.IDictionary]$fakeBoundParameters) {
         $module = Get-Module -Name SnipeitPS
+        $boundSession = [SnipeitCompleterHelper]::ResolveBoundSession($fakeBoundParameters)
+        $scope = [SnipeitCompleterHelper]::ResolveCacheScope($boundSession, $module)
+        $scopedCacheKey = "$scope|$cacheKey"
+
+        $effectiveFetcher = $fetcher
         if ($null -ne $module) {
-            $fetcher = $module.NewBoundScriptBlock($fetcher)
+            $moduleBound = $module.NewBoundScriptBlock($fetcher)
+            $effectiveFetcher = { & $moduleBound $boundSession }.GetNewClosure()
+        } elseif ($null -ne $boundSession) {
+            $localFetcher = $fetcher
+            $effectiveFetcher = { & $localFetcher $boundSession }.GetNewClosure()
         }
-        $items = [SnipeitCache]::GetOrAdd($cacheKey, $ttl, $fetcher)
+
+        $items = [SnipeitCache]::GetOrAdd($scopedCacheKey, $ttl, $effectiveFetcher)
         $results = [System.Collections.Generic.List[System.Management.Automation.CompletionResult]]::new()
         if ($null -ne $items) {
             foreach ($item in $items) {
@@ -47,7 +162,14 @@ class SnipeitModelCompleter : System.Management.Automation.IArgumentCompleter {
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Models', 300, { try { Get-SnipeitModel -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Models', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitModel @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -55,9 +177,16 @@ class SnipeitStatusCompleter : System.Management.Automation.IArgumentCompleter {
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Statuses', 300, { try { Get-SnipeitStatus -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete, $null, {
+        return [SnipeitCompleterHelper]::Complete('Statuses', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitStatus @p
+            } catch { @() }
+        }, $wordToComplete, $null, {
             param($i) if ($i.type) { "$($i.name) [$($i.type)]" } else { [string]$i.name }
-        })
+        }, $fakeBoundParameters)
     }
 }
 
@@ -65,9 +194,16 @@ class SnipeitCategoryCompleter : System.Management.Automation.IArgumentCompleter
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Categories', 300, { try { Get-SnipeitCategory -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete, $null, {
+        return [SnipeitCompleterHelper]::Complete('Categories', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitCategory @p
+            } catch { @() }
+        }, $wordToComplete, $null, {
             param($i) if ($i.category_type) { "$($i.name) [$($i.category_type)]" } else { [string]$i.name }
-        })
+        }, $fakeBoundParameters)
     }
 }
 
@@ -75,7 +211,14 @@ class SnipeitLocationCompleter : System.Management.Automation.IArgumentCompleter
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Locations', 300, { try { Get-SnipeitLocation -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Locations', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitLocation @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -83,7 +226,14 @@ class SnipeitCompanyCompleter : System.Management.Automation.IArgumentCompleter 
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Companies', 300, { try { Get-SnipeitCompany -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Companies', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitCompany @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -91,7 +241,14 @@ class SnipeitSupplierCompleter : System.Management.Automation.IArgumentCompleter
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Suppliers', 300, { try { Get-SnipeitSupplier -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Suppliers', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitSupplier @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -99,7 +256,14 @@ class SnipeitDepartmentCompleter : System.Management.Automation.IArgumentComplet
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Departments', 300, { try { Get-SnipeitDepartment -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Departments', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitDepartment @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -107,7 +271,14 @@ class SnipeitManufacturerCompleter : System.Management.Automation.IArgumentCompl
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Manufacturers', 300, { try { Get-SnipeitManufacturer -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete)
+        return [SnipeitCompleterHelper]::Complete('Manufacturers', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitManufacturer @p
+            } catch { @() }
+        }, $wordToComplete, $null, $null, $fakeBoundParameters)
     }
 }
 
@@ -115,11 +286,17 @@ class SnipeitUserCompleter : System.Management.Automation.IArgumentCompleter {
     [System.Collections.Generic.IEnumerable[System.Management.Automation.CompletionResult]] CompleteArgument(
         [string]$commandName, [string]$parameterName, [string]$wordToComplete,
         [System.Management.Automation.Language.CommandAst]$commandAst, [System.Collections.IDictionary]$fakeBoundParameters) {
-        return [SnipeitCompleterHelper]::Complete('Users', 300, { try { Get-SnipeitUser -all -ErrorAction SilentlyContinue } catch { @() } }, $wordToComplete, {
+        return [SnipeitCompleterHelper]::Complete('Users', 300, {
+            param($s)
+            try {
+                $p = @{ all = $true; ErrorAction = 'SilentlyContinue' }
+                if ($null -ne $s) { $p['Session'] = $s }
+                Get-SnipeitUser @p
+            } catch { @() }
+        }, $wordToComplete, {
             param($i, $w) [string]$i.username -like "*$w*"
         }, {
             param($i) if ($i.username) { "$($i.name) ($($i.username))" } else { [string]$i.name }
-        })
+        }, $fakeBoundParameters)
     }
 }
-

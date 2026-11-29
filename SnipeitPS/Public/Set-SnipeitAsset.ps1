@@ -239,14 +239,13 @@ function Set-SnipeitAsset() {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
 
-        if ($PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey) {
+        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey
+        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url
+        if ($hasLegacyApiKey) {
             Write-Warning "-apiKey parameter is deprecated, please use Connect-SnipeitPS instead."
-            Set-SnipeitPSLegacyApiKey -apiKey $apiKey
         }
-
-        if ($PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url) {
+        if ($hasLegacyUrl) {
             Write-Warning "-url parameter is deprecated, please use Connect-SnipeitPS instead."
-            Set-SnipeitPSLegacyUrl -url $url
         }
 
     }
@@ -296,8 +295,23 @@ function Set-SnipeitAsset() {
             }
 
             if ($PSCmdlet.ShouldProcess("Asset IDs $($id -join ', ')", $MyInvocation.MyCommand.Name)) {
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                $legacyApplied = $false
+                try {
+                    if ($hasLegacyApiKey) {
+                        Set-SnipeitPSLegacyApiKey -apiKey $apiKey
+                        $legacyApplied = $true
+                    }
+                    if ($hasLegacyUrl) {
+                        Set-SnipeitPSLegacyUrl -url $url
+                        $legacyApplied = $true
+                    }
+                    $result = Invoke-SnipeitMethod @Parameters
+                    $result
+                } finally {
+                    if ($legacyApplied) {
+                        Reset-SnipeitPSLegacyApi
+                    }
+                }
             }
         } else {
             foreach($asset_id in $id) {
@@ -309,8 +323,23 @@ function Set-SnipeitAsset() {
                 }
 
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    $legacyApplied = $false
+                    try {
+                        if ($hasLegacyApiKey) {
+                            Set-SnipeitPSLegacyApiKey -apiKey $apiKey
+                            $legacyApplied = $true
+                        }
+                        if ($hasLegacyUrl) {
+                            Set-SnipeitPSLegacyUrl -url $url
+                            $legacyApplied = $true
+                        }
+                        $result = Invoke-SnipeitMethod @Parameters
+                        $result
+                    } finally {
+                        if ($legacyApplied) {
+                            Reset-SnipeitPSLegacyApi
+                        }
+                    }
                 }
             }
         }
@@ -318,8 +347,5 @@ function Set-SnipeitAsset() {
 
     end {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
-        if (($PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url) -or ($PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey)) {
-            Reset-SnipeitPSLegacyApi
-        }
     }
 }
