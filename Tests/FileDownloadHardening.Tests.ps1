@@ -90,6 +90,45 @@ Describe 'File download throttling and disconnected byte-fetch guard' {
             $sess.ThrottledRequests.Count | Should -Be 5
         }
 
+        It 'Preserves shared queue and future reservations across interleaved API requests and file downloads' {
+            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $sess = [SnipeitSession]::new('https://contract.invalid', $key)
+            $sess.ThrottleLimit = 2
+            $sess.ThrottlePeriod = 60000
+            $sess.ThrottleMode = 'Burst'
+            $originalQueue = $sess.ThrottledRequests
+
+            $script:sleeps = [System.Collections.Generic.List[int]]::new()
+            Mock Start-Sleep {
+                param($Milliseconds)
+                $script:sleeps.Add([int]$Milliseconds)
+            }
+            Mock Invoke-WebRequest {
+                param($OutFile)
+                [System.IO.File]::WriteAllBytes($OutFile, [byte[]](7, 8))
+                return [pscustomobject]@{ Headers = @{ 'Content-Type' = 'application/octet-stream' } }
+            }
+            Mock Invoke-RestMethod {
+                return [pscustomobject]@{ id = 1; name = 'Asset1' }
+            }
+
+            $null = Save-SnipeitFile -EntityType hardware -id 1 -file_id 1 -OutFile (Join-Path $TestDrive 'mix-1.bin') -Session $sess -Confirm:$false
+            $null = Get-SnipeitAsset -id 1 -Session $sess
+            $null = Save-SnipeitFile -EntityType hardware -id 1 -file_id 2 -OutFile (Join-Path $TestDrive 'mix-2.bin') -Session $sess -Confirm:$false
+            $null = Get-SnipeitAsset -id 1 -Session $sess
+            $null = Save-SnipeitFile -EntityType hardware -id 1 -file_id 3 -OutFile (Join-Path $TestDrive 'mix-3.bin') -Session $sess -Confirm:$false
+
+            [object]::ReferenceEquals($originalQueue, $sess.ThrottledRequests) | Should -BeTrue
+            $script:sleeps.Count | Should -Be 3
+            $script:sleeps[0] | Should -BeGreaterThan 50000
+            $script:sleeps[0] | Should -BeLessOrEqual 60000
+            $script:sleeps[1] | Should -BeGreaterThan 50000
+            $script:sleeps[1] | Should -BeLessOrEqual 60000
+            $script:sleeps[2] | Should -BeGreaterThan 110000
+            $script:sleeps[2] | Should -BeLessOrEqual 120000
+            $sess.ThrottledRequests.Count | Should -Be 5
+        }
+
         It 'Does not sleep when throttleLimit is 0' {
             $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
             $sess = [SnipeitSession]::new('https://contract.invalid', $key)
