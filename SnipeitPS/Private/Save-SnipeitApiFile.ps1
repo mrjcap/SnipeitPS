@@ -86,74 +86,112 @@ function Save-SnipeitApiFile {
     $tThreshold = if ($activeSession -is [System.Collections.IDictionary]) { [int]$activeSession['throttleThreshold'] } else { [int]$activeSession.ThrottleThreshold }
 
     if ($tLimit -gt 0) {
+        $periodTicks = [long]$tPeriod * 10000L
         $nowFileTime = (Get-Date).ToFileTime()
-        $cutoff = $nowFileTime - ($tPeriod * 10000)
+        $cutoff = $nowFileTime - $periodTicks
 
-        $queue = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['throttledRequests'] } else { $activeSession.ThrottledRequests }
-        if ($null -eq $queue -or $queue -isnot [System.Collections.Generic.Queue[long]]) {
-            $existing = if ($null -ne $queue) { [long[]]$queue } else { @() }
-            $queue = [System.Collections.Generic.Queue[long]]::new()
-            foreach ($t in $existing) {
-                if ($t -gt $cutoff -and $t -le $nowFileTime) {
-                    $queue.Enqueue($t)
-                }
-            }
-            if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['throttledRequests'] = $queue } else { $activeSession.ThrottledRequests = $queue }
+        $sessionLock = if ($activeSession -is [System.Collections.IDictionary] -and $null -ne $activeSession.SyncRoot) {
+            $activeSession.SyncRoot
+        } else {
+            $activeSession
         }
 
-        $naptime = 0
-        [System.Threading.Monitor]::Enter($queue)
+        $naptime = 0L
+        [System.Threading.Monitor]::Enter($sessionLock)
         try {
-            while ($queue.Count -gt 0 -and $queue.Peek() -le $cutoff) {
-                [void]$queue.Dequeue()
+            if ($activeSession -is [System.Collections.IDictionary]) {
+                $queue = $activeSession['throttledRequests']
+            } else {
+                $queue = $activeSession.ThrottledRequests
             }
 
-            $reqCount = $queue.Count
-            switch ($tMode) {
-                "Burst" {
-                    if ($reqCount -ge $tLimit -and $reqCount -gt 0) {
-                        $oldest = $queue.Peek()
-                        $elapsedMs = [Math]::Round(($nowFileTime - $oldest) / 10000)
-                        $naptime = [Math]::Max(0, ($tPeriod - $elapsedMs))
-                        if ($naptime -eq 0) { $naptime = 1 }
+            if ($null -eq $queue -or $queue -isnot [System.Collections.Generic.Queue[long]]) {
+                $existing = if ($null -ne $queue) { [long[]]$queue } else { [long[]]@() }
+                if ($existing.Length -gt 1) {
+                    [System.Array]::Sort($existing)
+                }
+                $queue = [System.Collections.Generic.Queue[long]]::new()
+                foreach ($t in $existing) {
+                    if ($t -gt $cutoff) {
+                        $queue.Enqueue($t)
                     }
                 }
-                "Constant" {
-                    $lastTime = if ($activeSession -is [System.Collections.IDictionary]) { [long]$activeSession['lastRequestFileTime'] } else { [long]$activeSession.LastRequestFileTime }
-                    if ($lastTime -gt 0 -and $tLimit -gt 0) {
-                        $prevRequestTime = [Math]::Round(($nowFileTime - $lastTime) / 10000)
-                        $intervalMs = [Math]::Round($tPeriod / $tLimit)
-                        $naptime = [Math]::Max(0, ($intervalMs - $prevRequestTime))
-                    }
+                if ($activeSession -is [System.Collections.IDictionary]) {
+                    $activeSession['throttledRequests'] = $queue
+                } else {
+                    $activeSession.ThrottledRequests = $queue
                 }
-                "Adaptive" {
-                    $unThrottledRequests = $tLimit * ($tThreshold / 100)
-                    if ($reqCount -ge $unThrottledRequests -and $reqCount -gt 0) {
-                        $oldest = $queue.Peek()
-                        $elapsedMs = [Math]::Round(($nowFileTime - $oldest) / 10000)
-                        $remainingPeriodMs = [Math]::Max(0, ($tPeriod - $elapsedMs))
-                        $remaining = $tLimit - $reqCount
-                        if ($remaining -lt 1) { $remaining = 1 }
-                        $naptime = [Math]::Round($remainingPeriodMs / $remaining)
-                        if ($naptime -eq 0 -and $reqCount -ge $tLimit) {
-                            $naptime = 1
+            }
+
+            [System.Threading.Monitor]::Enter($queue)
+            try {
+                while ($queue.Count -gt 0 -and $queue.Peek() -le $cutoff) {
+                    [void]$queue.Dequeue()
+                }
+
+                $reqCount = $queue.Count
+                switch ($tMode) {
+                    "Burst" {
+                        if ($reqCount -ge $tLimit -and $reqCount -gt 0) {
+                            $items = $queue.ToArray()
+                            if ($items.Length -gt 1) {
+                                [System.Array]::Sort($items)
+                            }
+                            $anchor = $items[$reqCount - $tLimit]
+                            $targetTime = $anchor + $periodTicks
+                            if ($targetTime -gt $nowFileTime) {
+                                $naptime = [Math]::Max(1L, [long][Math]::Ceiling(($targetTime - $nowFileTime) / 10000.0))
+                            }
+                        }
+                    }
+                    "Constant" {
+                        $lastTime = if ($activeSession -is [System.Collections.IDictionary]) { [long]$activeSession['lastRequestFileTime'] } else { [long]$activeSession.LastRequestFileTime }
+                        if ($lastTime -gt 0 -and $tLimit -gt 0) {
+                            $intervalTicks = [long][Math]::Round($periodTicks / [double]$tLimit)
+                            $targetTime = $lastTime + $intervalTicks
+                            if ($targetTime -gt $nowFileTime) {
+                                $naptime = [Math]::Max(1L, [long][Math]::Ceiling(($targetTime - $nowFileTime) / 10000.0))
+                            }
+                        }
+                    }
+                    "Adaptive" {
+                        $unThrottledRequests = $tLimit * ($tThreshold / 100)
+                        if ($reqCount -ge $tLimit -and $reqCount -gt 0) {
+                            $items = $queue.ToArray()
+                            if ($items.Length -gt 1) {
+                                [System.Array]::Sort($items)
+                            }
+                            $anchor = $items[$reqCount - $tLimit]
+                            $targetTime = $anchor + $periodTicks
+                            if ($targetTime -gt $nowFileTime) {
+                                $naptime = [Math]::Max(1L, [long][Math]::Ceiling(($targetTime - $nowFileTime) / 10000.0))
+                            }
+                        } elseif ($reqCount -ge $unThrottledRequests -and $reqCount -gt 0) {
+                            $oldest = $queue.Peek()
+                            $elapsedMs = [Math]::Round(($nowFileTime - $oldest) / 10000.0)
+                            $remainingPeriodMs = [Math]::Max(0.0, ($tPeriod - $elapsedMs))
+                            $remaining = $tLimit - $reqCount
+                            if ($remaining -lt 1) { $remaining = 1 }
+                            $naptime = [long][Math]::Round($remainingPeriodMs / $remaining)
                         }
                     }
                 }
-            }
-            $scheduledTime = $nowFileTime + ($naptime * 10000)
-            $queue.Enqueue($scheduledTime)
-            if ($activeSession -is [System.Collections.IDictionary]) {
-                $activeSession['lastRequestFileTime'] = $scheduledTime
-            } else {
-                $activeSession.LastRequestFileTime = $scheduledTime
+                $scheduledTime = $nowFileTime + ($naptime * 10000L)
+                $queue.Enqueue($scheduledTime)
+                if ($activeSession -is [System.Collections.IDictionary]) {
+                    $activeSession['lastRequestFileTime'] = $scheduledTime
+                } else {
+                    $activeSession.LastRequestFileTime = $scheduledTime
+                }
+            } finally {
+                [System.Threading.Monitor]::Exit($queue)
             }
         } finally {
-            [System.Threading.Monitor]::Exit($queue)
+            [System.Threading.Monitor]::Exit($sessionLock)
         }
 
         if ($naptime -gt 0) {
-            $safeNap = [int][Math]::Min([int]::MaxValue, [Math]::Max(0, $naptime))
+            $safeNap = [int][Math]::Min([int]::MaxValue, [Math]::Max(0L, $naptime))
             Start-Sleep -Milliseconds $safeNap
         }
     }
