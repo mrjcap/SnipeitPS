@@ -8,15 +8,18 @@ Describe 'Register-SnipeitCustomField pipeline binding and Get-SnipeitFieldsetFi
             $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
             $script:testSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:testSession.ThrottleLimit = 0
+            Mock Invoke-RestMethod { throw 'Unexpected unmocked Invoke-RestMethod call' }
+            Mock Invoke-WebRequest { throw 'Unexpected unmocked Invoke-WebRequest call' }
         }
 
         Context 'Register-SnipeitCustomField pipeline URI evaluation' {
-            It 'Posts each piped field object to its own /api/v1/fields/{id}/associate route instead of /fields/0/associate' {
+            It 'Posts each piped field object to its own tokenized /api/v1/fields/{id}/associate route instead of /fields/0/associate' {
                 $script:capturedCalls = [System.Collections.Generic.List[object]]::new()
                 Mock Invoke-SnipeitMethod {
-                    param($Api, $Method, $Body, $Session)
-                    $script:capturedCalls.Add(@{ Api = $Api; Method = $Method; Body = $Body; Session = $Session })
-                    return [pscustomobject]@{ status = 'success'; api = $Api }
+                    param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                    $tokens = if ($RouteTokens) { $RouteTokens } else { $PathParameter }
+                    $script:capturedCalls.Add(@{ Route = $Route; PathParameter = $tokens; Method = $Method; Body = $Body; Session = $Session })
+                    return [pscustomobject]@{ status = 'success'; id = $tokens['id'] }
                 }
 
                 $items = @(
@@ -27,8 +30,10 @@ Describe 'Register-SnipeitCustomField pipeline binding and Get-SnipeitFieldsetFi
                 $res = @($items | Register-SnipeitCustomField -fieldset_id 5 -order 2 -Session $script:testSession -Confirm:$false)
                 $res.Count | Should -Be 2
                 $script:capturedCalls.Count | Should -Be 2
-                $script:capturedCalls[0].Api | Should -Be '/api/v1/fields/11/associate'
-                $script:capturedCalls[1].Api | Should -Be '/api/v1/fields/22/associate'
+                $script:capturedCalls[0].Route | Should -Be '/api/v1/fields/{id}/associate'
+                $script:capturedCalls[0].PathParameter['id'] | Should -Be 11
+                $script:capturedCalls[1].Route | Should -Be '/api/v1/fields/{id}/associate'
+                $script:capturedCalls[1].PathParameter['id'] | Should -Be 22
                 $script:capturedCalls[0].Method | Should -Be 'POST'
                 $script:capturedCalls[0].Body['fieldset_id'] | Should -Be 5
                 $script:capturedCalls[0].Body['order'] | Should -Be 2

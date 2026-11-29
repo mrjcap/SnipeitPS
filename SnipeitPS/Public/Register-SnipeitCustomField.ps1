@@ -54,10 +54,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
 
     process{
         $Parameters = @{
-            Api     = "$script:SnipeitApiPrefix/fields/$id/associate"
-            Method  = 'POST'
-            Session = $Session
-            Body    = $Values.Clone()
+            Route         = "$script:SnipeitApiPrefix/fields/{id}/associate"
+            PathParameter = @{ id = $id }
+            Method        = 'POST'
+            Session       = $Session
+            Body          = $Values.Clone()
         }
 
         if ($PSCmdlet.ShouldProcess("Field ID $id", $MyInvocation.MyCommand.Name)) {

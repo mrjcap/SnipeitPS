@@ -178,7 +178,8 @@ Describe "Register-SnipeitCustomField" {
         InModuleScope 'SnipeitPS' {
             Register-SnipeitCustomField -id 1 -fieldset_id 5 -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                $Api -eq "/api/v1/fields/1/associate" -and
+                $Route -eq "/api/v1/fields/{id}/associate" -and
+                $PathParameter['id'] -eq 1 -and
                 $Method -eq "POST"
             }
         }
