@@ -12,12 +12,43 @@ function Invoke-SnipeitHttpRequest {
 
     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
 
-    $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-    $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['apiKey'] } else { $activeSession.ApiKey }
+    $sessUrl = $null
+    $sessApiKey = $null
+    if ($activeSession -is [System.Collections.IDictionary]) {
+        $hasLegacyUrl = $activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])
+        $hasLegacyApiKey = $activeSession.Contains('legacyApiKey') -and $null -ne $activeSession['legacyApiKey'] -and (
+            ($activeSession['legacyApiKey'] -is [System.Security.SecureString] -and $activeSession['legacyApiKey'].Length -gt 0) -or
+            ($activeSession['legacyApiKey'] -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyApiKey']))
+        )
+        $sessUrl = if ($hasLegacyUrl) { $activeSession['legacyUrl'] } else { $activeSession['url'] }
+        if ($hasLegacyApiKey) {
+            $sessApiKey = $activeSession['legacyApiKey']
+        } elseif ($hasLegacyUrl) {
+            $baseUrlText = if ($activeSession.Contains('url')) { [string]$activeSession['url'] } else { '' }
+            $legacyUri = $null
+            $baseUri = $null
+            $sameOrigin = [System.Uri]::TryCreate(([string]$activeSession['legacyUrl']).Trim(), [System.UriKind]::Absolute, [ref]$legacyUri) -and
+                [System.Uri]::TryCreate($baseUrlText.Trim(), [System.UriKind]::Absolute, [ref]$baseUri) -and
+                $legacyUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped).Equals(
+                    $baseUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped),
+                    [System.StringComparison]::OrdinalIgnoreCase
+                )
+            if ($sameOrigin) {
+                $sessApiKey = $activeSession['apiKey']
+            } elseif ($activeSession.Contains('apiKey') -and $null -ne $activeSession['apiKey']) {
+                throw [System.InvalidOperationException]::new('Legacy -url override targeting a different host requires -apiKey to prevent sending the active session API key to another server.')
+            }
+        } else {
+            $sessApiKey = $activeSession['apiKey']
+        }
+    } elseif ($null -ne $activeSession) {
+        $sessUrl = $activeSession.Url
+        $sessApiKey = $activeSession.ApiKey
+    }
 
-    if ($null -ne $sessUrl -and $null -ne $sessApiKey) {
+    if ($null -ne $sessUrl -and -not [string]::IsNullOrWhiteSpace([string]$sessUrl) -and $null -ne $sessApiKey) {
         $parsedUrl = $null
-        if (-not [System.Uri]::TryCreate([string]$sessUrl, [System.UriKind]::Absolute, [ref]$parsedUrl) -or
+        if (-not [System.Uri]::TryCreate(([string]$sessUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedUrl) -or
             $parsedUrl.Scheme -ne 'https') {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'Session.Url')
         }

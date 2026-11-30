@@ -79,8 +79,18 @@ function Invoke-SnipeitMethod {
     BEGIN {
         $activeSession = if ($null -ne $Session) { $Session } else { $SnipeitPSSession }
 
-        $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-        [string]$Url = ([string]$sessUrl).TrimEnd('/')
+        $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) {
+            if ($activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])) {
+                $activeSession['legacyUrl']
+            } else {
+                $activeSession['url']
+            }
+        } elseif ($null -ne $activeSession) {
+            $activeSession.Url
+        } else {
+            $null
+        }
+        [string]$Url = ([string]$sessUrl).Trim().TrimEnd('/')
 
         if (($Method -in ("POST", "PUT", "PATCH")) -and (-not $Body)) {
             $message = "The following parameters are required when using the ${Method} parameter: Body."
