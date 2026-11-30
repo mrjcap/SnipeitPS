@@ -20,28 +20,9 @@ function Set-SnipeitPSLegacyUrl {
         [object]$url
     )
     process {
-        $rawUrl = if ($null -eq $url) {
-            ''
-        } elseif ($url -is [System.Uri]) {
-            if ($url.IsAbsoluteUri) { $url.AbsoluteUri } else { $url.OriginalString }
-        } else {
-            [string]$url
-        }
-        $trimmedUrl = $rawUrl.Trim()
-        $parsedUri = $null
-        if ([string]::IsNullOrWhiteSpace($trimmedUrl) -or
-            -not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUri) -or
-            -not [string]::Equals($parsedUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
-        }
-        if (-not [string]::IsNullOrEmpty($parsedUri.UserInfo)) {
-            throw [System.ArgumentException]::new('Snipe-IT URL must not include embedded credentials.', 'url')
-        }
-        if (-not [string]::IsNullOrEmpty($parsedUri.Query) -or -not [string]::IsNullOrEmpty($parsedUri.Fragment)) {
-            throw [System.ArgumentException]::new('Snipe-IT base URL must not include a query string or fragment.', 'url')
-        }
+        $validated = Resolve-SnipeitValidatedBaseUrl -Url $url -ParameterName 'url'
         if ($PSCmdlet.ShouldProcess('Legacy API Session', 'Set legacy API session URL')) {
-            Enter-SnipeitLegacyOverride -Url $trimmedUrl
+            Enter-SnipeitLegacyOverride -Url $validated.Url
         }
     }
 }

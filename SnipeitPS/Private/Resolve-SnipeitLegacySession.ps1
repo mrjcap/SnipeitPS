@@ -5,9 +5,9 @@ Resolves deprecated -url and -apiKey parameters into a request-local SnipeitSess
 .DESCRIPTION
 Validates legacy URL and API key override inputs and constructs a request-local SnipeitSession
 without mutating the shared module session dictionary. Rejects combining explicit -Session with
-legacy overrides, rejects non-HTTPS URLs, embedded credentials, query strings, or fragments, and
-requires -apiKey whenever -url targets a different host or application base path than the connected
-session.
+legacy overrides, rejects non-HTTPS URLs, embedded credentials, query strings, fragments,
+backslashes, or dot-segment traversal, and requires -apiKey whenever -url targets a different
+host or application base path than the connected session.
 
 .PARAMETER Url
 Optional legacy Snipe-IT base URL string or Uri.
@@ -45,29 +45,9 @@ function Resolve-SnipeitLegacySession {
             return $Session
         }
 
-        $parsedUrl = $null
-        $normalizedUrl = $null
+        $validatedLegacyUrl = $null
         if ($hasUrl) {
-            $rawUrl = if ($null -eq $Url) {
-                ''
-            } elseif ($Url -is [System.Uri]) {
-                if ($Url.IsAbsoluteUri) { $Url.AbsoluteUri } else { $Url.OriginalString }
-            } else {
-                [string]$Url
-            }
-            $trimmedUrl = $rawUrl.Trim()
-            if ([string]::IsNullOrWhiteSpace($trimmedUrl) -or
-                -not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUrl) -or
-                -not [string]::Equals($parsedUrl.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
-                throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
-            }
-            if (-not [string]::IsNullOrEmpty($parsedUrl.UserInfo)) {
-                throw [System.ArgumentException]::new('Snipe-IT URL must not include embedded credentials.', 'url')
-            }
-            if (-not [string]::IsNullOrEmpty($parsedUrl.Query) -or -not [string]::IsNullOrEmpty($parsedUrl.Fragment)) {
-                throw [System.ArgumentException]::new('Snipe-IT base URL must not include a query string or fragment.', 'url')
-            }
-            $normalizedUrl = $trimmedUrl.TrimEnd('/')
+            $validatedLegacyUrl = Resolve-SnipeitValidatedBaseUrl -Url $Url -ParameterName 'url'
         }
 
         $secureApiKey = $null
@@ -83,24 +63,31 @@ function Resolve-SnipeitLegacySession {
             $secureApiKey = ConvertTo-SecureString @convertParams
         }
 
-        $baseUrlText = ''
+        $baseUrlRaw = $null
         $baseApiKeyRaw = $null
         if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-            if ($script:SnipeitPSSession.Contains('url') -and $null -ne $script:SnipeitPSSession['url']) {
-                $baseUrlText = ([string]$script:SnipeitPSSession['url']).Trim()
-            }
-            if ($script:SnipeitPSSession.Contains('apiKey')) {
-                $baseApiKeyRaw = $script:SnipeitPSSession['apiKey']
+            $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
+            [System.Threading.Monitor]::Enter($sessionLock)
+            try {
+                if ($script:SnipeitPSSession.Contains('url')) {
+                    $baseUrlRaw = $script:SnipeitPSSession['url']
+                }
+                if ($script:SnipeitPSSession.Contains('apiKey')) {
+                    $baseApiKeyRaw = $script:SnipeitPSSession['apiKey']
+                }
+            } finally {
+                [System.Threading.Monitor]::Exit($sessionLock)
             }
         }
 
-        $parsedBaseUri = $null
-        $hasValidBaseUrl = (-not [string]::IsNullOrWhiteSpace($baseUrlText)) -and
-            [System.Uri]::TryCreate($baseUrlText, [System.UriKind]::Absolute, [ref]$parsedBaseUri) -and
-            [string]::Equals($parsedBaseUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase) -and
-            [string]::IsNullOrEmpty($parsedBaseUri.UserInfo) -and
-            [string]::IsNullOrEmpty($parsedBaseUri.Query) -and
-            [string]::IsNullOrEmpty($parsedBaseUri.Fragment)
+        $validatedBaseUrl = $null
+        if ($null -ne $baseUrlRaw -and -not [string]::IsNullOrWhiteSpace([string]$baseUrlRaw)) {
+            try {
+                $validatedBaseUrl = Resolve-SnipeitValidatedBaseUrl -Url $baseUrlRaw -ParameterName 'Session.Url'
+            } catch {
+                $validatedBaseUrl = $null
+            }
+        }
 
         $hasBaseApiKey = $false
         if ($baseApiKeyRaw -is [System.Security.SecureString]) {
@@ -110,13 +97,9 @@ function Resolve-SnipeitLegacySession {
         }
 
         $matchesBaseUrl = $false
-        if ($hasUrl -and $hasValidBaseUrl) {
-            $legacyOrigin = $parsedUrl.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
-            $baseOrigin = $parsedBaseUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
-            $legacyPath = $parsedUrl.AbsolutePath.TrimEnd('/')
-            $basePath = $parsedBaseUri.AbsolutePath.TrimEnd('/')
-            $matchesBaseUrl = $legacyOrigin.Equals($baseOrigin, [System.StringComparison]::OrdinalIgnoreCase) -and
-                $legacyPath.Equals($basePath, [System.StringComparison]::Ordinal)
+        if ($null -ne $validatedLegacyUrl -and $null -ne $validatedBaseUrl) {
+            $matchesBaseUrl = $validatedLegacyUrl.Origin.Equals($validatedBaseUrl.Origin, [System.StringComparison]::OrdinalIgnoreCase) -and
+                $validatedLegacyUrl.BasePath.Equals($validatedBaseUrl.BasePath, [System.StringComparison]::Ordinal)
         }
 
         $effectiveUrl = $null
@@ -124,14 +107,14 @@ function Resolve-SnipeitLegacySession {
         $shareBaseThrottle = $false
 
         if ($hasUrl -and $hasApiKey) {
-            $effectiveUrl = $normalizedUrl
+            $effectiveUrl = $validatedLegacyUrl.Url
             $effectiveKey = $secureApiKey
             $shareBaseThrottle = $matchesBaseUrl
         } elseif ($hasApiKey) {
-            if (-not $hasValidBaseUrl) {
+            if ($null -eq $validatedBaseUrl) {
                 throw [System.InvalidOperationException]::new('Please use Connect-SnipeitPS or supply -url when using -apiKey.')
             }
-            $effectiveUrl = $baseUrlText.TrimEnd('/')
+            $effectiveUrl = $validatedBaseUrl.Url
             $effectiveKey = $secureApiKey
             $shareBaseThrottle = $true
         } else {
@@ -144,7 +127,7 @@ function Resolve-SnipeitLegacySession {
             if (-not $hasBaseApiKey) {
                 throw [System.InvalidOperationException]::new('Please use Connect-SnipeitPS or supply -apiKey before calling this command.')
             }
-            $effectiveUrl = $normalizedUrl
+            $effectiveUrl = $validatedLegacyUrl.Url
             if ($baseApiKeyRaw -is [System.Security.SecureString]) {
                 $effectiveKey = $baseApiKeyRaw
             } else {
@@ -160,29 +143,36 @@ function Resolve-SnipeitLegacySession {
 
         $resolvedSession = [SnipeitSession]::new($effectiveUrl, $effectiveKey)
         if ($shareBaseThrottle -and $script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-            if ($script:SnipeitPSSession.Contains('throttleLimit') -and $null -ne $script:SnipeitPSSession['throttleLimit']) {
-                $resolvedSession.ThrottleLimit = [int]$script:SnipeitPSSession['throttleLimit']
-            }
-            if ($script:SnipeitPSSession.Contains('throttleThreshold') -and $null -ne $script:SnipeitPSSession['throttleThreshold'] -and [int]$script:SnipeitPSSession['throttleThreshold'] -ge 1) {
-                $resolvedSession.ThrottleThreshold = [int]$script:SnipeitPSSession['throttleThreshold']
-            }
-            if ($script:SnipeitPSSession.Contains('throttleMode') -and -not [string]::IsNullOrWhiteSpace([string]$script:SnipeitPSSession['throttleMode'])) {
-                $resolvedSession.ThrottleMode = [string]$script:SnipeitPSSession['throttleMode']
-            }
-            if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 1) {
-                $resolvedSession.ThrottlePeriod = [int]$script:SnipeitPSSession['throttlePeriod']
-            }
             $sharedQueue = $null
             $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
             [System.Threading.Monitor]::Enter($sessionLock)
             try {
+                if ($script:SnipeitPSSession.Contains('throttleLimit') -and $null -ne $script:SnipeitPSSession['throttleLimit']) {
+                    $resolvedSession.ThrottleLimit = [int]$script:SnipeitPSSession['throttleLimit']
+                }
+                if ($script:SnipeitPSSession.Contains('throttleThreshold') -and $null -ne $script:SnipeitPSSession['throttleThreshold'] -and [int]$script:SnipeitPSSession['throttleThreshold'] -ge 1) {
+                    $resolvedSession.ThrottleThreshold = [int]$script:SnipeitPSSession['throttleThreshold']
+                }
+                if ($script:SnipeitPSSession.Contains('throttleMode') -and -not [string]::IsNullOrWhiteSpace([string]$script:SnipeitPSSession['throttleMode'])) {
+                    $resolvedSession.ThrottleMode = [string]$script:SnipeitPSSession['throttleMode']
+                }
+                if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 1) {
+                    $resolvedSession.ThrottlePeriod = [int]$script:SnipeitPSSession['throttlePeriod']
+                }
                 if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
                     $sharedQueue = $script:SnipeitPSSession['throttledRequests']
                 } else {
                     $sharedQueue = [System.Collections.Generic.Queue[long]]::new()
                     if ($script:SnipeitPSSession.Contains('throttledRequests') -and $null -ne $script:SnipeitPSSession['throttledRequests']) {
-                        foreach ($ts in @($script:SnipeitPSSession['throttledRequests'])) {
-                            $sharedQueue.Enqueue([long]$ts)
+                        $existing = [long[]]@($script:SnipeitPSSession['throttledRequests'])
+                        if ($existing.Length -gt 1) {
+                            [System.Array]::Sort($existing)
+                        }
+                        $cutoff = (Get-Date).ToFileTime() - ([long]$resolvedSession.ThrottlePeriod * 10000L)
+                        foreach ($ts in $existing) {
+                            if ($ts -gt $cutoff) {
+                                $sharedQueue.Enqueue($ts)
+                            }
                         }
                     }
                     $script:SnipeitPSSession['throttledRequests'] = $sharedQueue

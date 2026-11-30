@@ -13,8 +13,14 @@ function Exit-SnipeitLegacyOverride {
     process {
         Write-Verbose 'Exit-SnipeitLegacyOverride'
         if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-            $script:SnipeitPSSession['legacyUrl'] = $null
-            $script:SnipeitPSSession['legacyApiKey'] = $null
+            $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
+            [System.Threading.Monitor]::Enter($sessionLock)
+            try {
+                $script:SnipeitPSSession['legacyUrl'] = $null
+                $script:SnipeitPSSession['legacyApiKey'] = $null
+            } finally {
+                [System.Threading.Monitor]::Exit($sessionLock)
+            }
         }
     }
 }

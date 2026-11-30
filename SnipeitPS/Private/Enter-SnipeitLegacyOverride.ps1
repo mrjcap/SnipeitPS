@@ -32,27 +32,8 @@ function Enter-SnipeitLegacyOverride {
         $secureApiKey = $null
 
         if ($hasUrl) {
-            $rawUrl = if ($null -eq $Url) {
-                ''
-            } elseif ($Url -is [System.Uri]) {
-                if ($Url.IsAbsoluteUri) { $Url.AbsoluteUri } else { $Url.OriginalString }
-            } else {
-                [string]$Url
-            }
-            $trimmedUrl = $rawUrl.Trim()
-            $parsedUri = $null
-            if ([string]::IsNullOrWhiteSpace($trimmedUrl) -or
-                -not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUri) -or
-                -not [string]::Equals($parsedUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
-                throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
-            }
-            if (-not [string]::IsNullOrEmpty($parsedUri.UserInfo)) {
-                throw [System.ArgumentException]::new('Snipe-IT URL must not include embedded credentials.', 'url')
-            }
-            if (-not [string]::IsNullOrEmpty($parsedUri.Query) -or -not [string]::IsNullOrEmpty($parsedUri.Fragment)) {
-                throw [System.ArgumentException]::new('Snipe-IT base URL must not include a query string or fragment.', 'url')
-            }
-            $normalizedUrl = $trimmedUrl.TrimEnd('/')
+            $validated = Resolve-SnipeitValidatedBaseUrl -Url $Url -ParameterName 'url'
+            $normalizedUrl = $validated.Url
         }
 
         if ($hasApiKey) {
@@ -67,11 +48,19 @@ function Enter-SnipeitLegacyOverride {
             $secureApiKey = ConvertTo-SecureString @convertParams
         }
 
-        if ($hasUrl) {
-            $script:SnipeitPSSession['legacyUrl'] = $normalizedUrl
-        }
-        if ($hasApiKey) {
-            $script:SnipeitPSSession['legacyApiKey'] = $secureApiKey
+        if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
+            $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
+            [System.Threading.Monitor]::Enter($sessionLock)
+            try {
+                if ($hasUrl) {
+                    $script:SnipeitPSSession['legacyUrl'] = $normalizedUrl
+                }
+                if ($hasApiKey) {
+                    $script:SnipeitPSSession['legacyApiKey'] = $secureApiKey
+                }
+            } finally {
+                [System.Threading.Monitor]::Exit($sessionLock)
+            }
         }
     }
 }

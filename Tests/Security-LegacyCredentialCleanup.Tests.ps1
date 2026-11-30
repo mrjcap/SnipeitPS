@@ -108,8 +108,12 @@ Describe 'Legacy credential cleanup and input validation' {
             { Set-SnipeitPSLegacyUrl -url 'http://insecure.invalid' -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
             { Set-SnipeitPSLegacyUrl -url '/relative/path' -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
             { Set-SnipeitPSLegacyUrl -url 'https://user:pass@creds.invalid' -Confirm:$false } | Should -Throw '*embedded credentials*'
+            { Set-SnipeitPSLegacyUrl -url 'https://@emptyuser.invalid' -Confirm:$false } | Should -Throw '*embedded credentials*'
             { Set-SnipeitPSLegacyUrl -url 'https://query.invalid?x=1' -Confirm:$false } | Should -Throw '*query string or fragment*'
             { Set-SnipeitPSLegacyUrl -url 'https://frag.invalid#section' -Confirm:$false } | Should -Throw '*query string or fragment*'
+            { Set-SnipeitPSLegacyUrl -url 'https://backslash.invalid/sub\' -Confirm:$false } | Should -Throw '*backslashes*'
+            { Set-SnipeitPSLegacyUrl -url 'https://traversal.invalid/a/../b' -Confirm:$false } | Should -Throw '*dot-segment traversal*'
+            { Set-SnipeitPSLegacyUrl -url 'https://encoded.invalid/%2e%2e/b' -Confirm:$false } | Should -Throw '*encoded path separators*'
         }
 
         It 'Rejects empty or whitespace-only API keys in Set-SnipeitPSLegacyApiKey' {
