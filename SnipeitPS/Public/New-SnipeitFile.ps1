@@ -127,7 +127,7 @@ function New-SnipeitFile {
                     throw [System.InvalidOperationException]::new("$userCheckDetail Uploading files to a soft-deleted user hides them from show and delete endpoints under FMCS on unpatched servers. Restore the user first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                 }
             }
-            $baseUri = ([string]$sessUrl).TrimEnd('/')
+            $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
             $resolvedPath = Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/{object_type}/{id}/files" -PathParameter @{
                 object_type = $canonicalEntityType
                 id          = $id

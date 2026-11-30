@@ -9,7 +9,7 @@ BeforeAll {
 Describe 'Legacy -url and -apiKey override tenant routing' {
     InModuleScope SnipeitPS {
         BeforeAll {
-            function New-TestSecureSecret {
+            function ConvertTo-TestSecureSecret {
                 param([string]$Value)
                 $sec = [System.Security.SecureString]::new()
                 foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
@@ -26,7 +26,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:savedThrottleLimit = $script:SnipeitPSSession['throttleLimit']
 
             $script:SnipeitPSSession['url'] = 'https://tenant-a.invalid'
-            $script:SnipeitPSSession['apiKey'] = New-TestSecureSecret 'key-tenant-a'
+            $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'key-tenant-a'
             $script:SnipeitPSSession['legacyUrl'] = $null
             $script:SnipeitPSSession['legacyApiKey'] = $null
             $script:SnipeitPSSession['throttleLimit'] = 0
@@ -103,8 +103,8 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
 
         It 'Never overrides an explicit SnipeitSession with global legacy override fields' {
             $script:SnipeitPSSession['legacyUrl'] = 'https://stale-legacy.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'stale-key'
-            $explicitSession = [SnipeitSession]::new('https://explicit-tenant.invalid', (New-TestSecureSecret 'explicit-key'))
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'stale-key'
+            $explicitSession = [SnipeitSession]::new('https://explicit-tenant.invalid', (ConvertTo-TestSecureSecret 'explicit-key'))
             $explicitSession.ThrottleLimit = 0
 
             $null = Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -Session $explicitSession
@@ -114,8 +114,8 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
         }
 
         It 'Rejects a request URI whose origin differs from the selected session origin before attaching bearer credentials' {
-            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'key-tenant-b'
+            $script:SnipeitPSSession['legacyUrl'] = '  https://tenant-b.invalid/  '
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
 
             { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-a.invalid/api/v1/imports'; Method = 'POST' } } |
                 Should -Throw '*does not match active session origin*'
@@ -123,8 +123,8 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
         }
 
         It 'Routes multipart uploads from New-SnipeitImport, New-SnipeitFile, and Invoke-SnipeitQuantityAdjustment to legacyUrl with legacyApiKey' {
-            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'key-tenant-b'
+            $script:SnipeitPSSession['legacyUrl'] = '  https://tenant-b.invalid/  '
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
 
             $uploadFile = Join-Path $TestDrive 'upload.csv'
             [System.IO.File]::WriteAllText($uploadFile, 'name,asset_tag')
