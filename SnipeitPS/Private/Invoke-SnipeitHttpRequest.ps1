@@ -24,19 +24,31 @@ function Invoke-SnipeitHttpRequest {
         if ($hasLegacyApiKey) {
             $sessApiKey = $activeSession['legacyApiKey']
         } elseif ($hasLegacyUrl) {
-            $baseUrlText = if ($activeSession.Contains('url')) { [string]$activeSession['url'] } else { '' }
+            $baseUrlText = if ($activeSession.Contains('url') -and $null -ne $activeSession['url']) { [string]$activeSession['url'] } else { '' }
             $legacyUri = $null
             $baseUri = $null
-            $sameOrigin = [System.Uri]::TryCreate(([string]$activeSession['legacyUrl']).Trim(), [System.UriKind]::Absolute, [ref]$legacyUri) -and
+            $matchesBaseUrl = [System.Uri]::TryCreate(([string]$activeSession['legacyUrl']).Trim(), [System.UriKind]::Absolute, [ref]$legacyUri) -and
                 [System.Uri]::TryCreate($baseUrlText.Trim(), [System.UriKind]::Absolute, [ref]$baseUri) -and
+                [string]::Equals($legacyUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase) -and
+                [string]::Equals($baseUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase) -and
+                [string]::IsNullOrEmpty($legacyUri.UserInfo) -and
+                [string]::IsNullOrEmpty($baseUri.UserInfo) -and
+                [string]::IsNullOrEmpty($legacyUri.Query) -and
+                [string]::IsNullOrEmpty($legacyUri.Fragment) -and
+                [string]::IsNullOrEmpty($baseUri.Query) -and
+                [string]::IsNullOrEmpty($baseUri.Fragment) -and
                 $legacyUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped).Equals(
                     $baseUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped),
                     [System.StringComparison]::OrdinalIgnoreCase
+                ) -and
+                $legacyUri.AbsolutePath.TrimEnd('/').Equals(
+                    $baseUri.AbsolutePath.TrimEnd('/'),
+                    [System.StringComparison]::Ordinal
                 )
-            if ($sameOrigin) {
+            if ($matchesBaseUrl) {
                 $sessApiKey = $activeSession['apiKey']
             } elseif ($activeSession.Contains('apiKey') -and $null -ne $activeSession['apiKey']) {
-                throw [System.InvalidOperationException]::new('Legacy -url override targeting a different host requires -apiKey to prevent sending the active session API key to another server.')
+                throw [System.InvalidOperationException]::new('Legacy -url override targeting a different host or base path requires -apiKey to prevent sending the active session API key to another application.')
             }
         } else {
             $sessApiKey = $activeSession['apiKey']
@@ -49,20 +61,36 @@ function Invoke-SnipeitHttpRequest {
     if ($null -ne $sessUrl -and -not [string]::IsNullOrWhiteSpace([string]$sessUrl) -and $null -ne $sessApiKey) {
         $parsedUrl = $null
         if (-not [System.Uri]::TryCreate(([string]$sessUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedUrl) -or
-            $parsedUrl.Scheme -ne 'https') {
+            -not [string]::Equals($parsedUrl.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'Session.Url')
+        }
+        if (-not [string]::IsNullOrEmpty($parsedUrl.UserInfo)) {
+            throw [System.ArgumentException]::new('Snipe-IT URL must not include embedded credentials.', 'Session.Url')
+        }
+        if (-not [string]::IsNullOrEmpty($parsedUrl.Query) -or -not [string]::IsNullOrEmpty($parsedUrl.Fragment)) {
+            throw [System.ArgumentException]::new('Snipe-IT base URL must not include a query string or fragment.', 'Session.Url')
         }
 
         $reqUri = [string]$Request['Uri']
         $parsedReqUri = $null
         if (-not [System.Uri]::TryCreate($reqUri.Trim(), [System.UriKind]::Absolute, [ref]$parsedReqUri) -or
-            $parsedReqUri.Scheme -ne 'https') {
+            -not [string]::Equals($parsedReqUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
             throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
+        }
+        if (-not [string]::IsNullOrEmpty($parsedReqUri.UserInfo)) {
+            throw [System.ArgumentException]::new('Request URI must not include embedded credentials.', 'Request.Uri')
         }
         $sessionOrigin = $parsedUrl.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
         $requestOrigin = $parsedReqUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
         if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
             throw [System.InvalidOperationException]::new("Request URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
+        }
+        $sessionBasePath = $parsedUrl.AbsolutePath.TrimEnd('/')
+        $requestPath = $parsedReqUri.AbsolutePath
+        if (-not [string]::IsNullOrEmpty($sessionBasePath) -and
+            -not $requestPath.Equals($sessionBasePath, [System.StringComparison]::Ordinal) -and
+            -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
+            throw [System.InvalidOperationException]::new("Request URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
         }
 
         if ($sessApiKey -is [System.Security.SecureString]) {

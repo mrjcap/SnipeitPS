@@ -19,6 +19,8 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
         }
 
         BeforeEach {
+            $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             $script:savedUrl = $script:SnipeitPSSession['url']
             $script:savedApiKey = $script:SnipeitPSSession['apiKey']
             $script:savedLegacyUrl = $script:SnipeitPSSession['legacyUrl']
@@ -44,6 +46,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
         }
 
         AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
             $script:SnipeitPSSession['url'] = $script:savedUrl
             $script:SnipeitPSSession['apiKey'] = $script:savedApiKey
             $script:SnipeitPSSession['legacyUrl'] = $script:savedLegacyUrl
@@ -94,11 +97,36 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
         }
 
-        It 'Allows same-origin legacy -url subpath override without -apiKey' {
-            $null = New-SnipeitAsset -url 'https://tenant-a.invalid/snipeit/' -status_id 1 -model_id 1 -name 'Subpath' -Confirm:$false -WarningAction SilentlyContinue
+        It 'Refuses same-origin different-base-path legacy -url override without -apiKey while allowing exact base URL matches' {
+            { New-SnipeitAsset -url 'https://tenant-a.invalid/snipeit/' -status_id 1 -model_id 1 -name 'Subpath' -Confirm:$false -WarningAction SilentlyContinue } |
+                Should -Throw '*requires -apiKey*'
+
+            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-a.invalid/snipeit/'
+            { Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET } |
+                Should -Throw '*requires -apiKey*'
+            $script:captured.Count | Should -Be 0
+
+            $script:SnipeitPSSession['legacyUrl'] = 'https://TENANT-A.INVALID/'
+            $null = Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET
             $script:captured.Count | Should -Be 1
-            $script:captured[0].Uri | Should -Be 'https://tenant-a.invalid/snipeit/api/v1/hardware'
+            $script:captured[0].Uri | Should -Be 'https://TENANT-A.INVALID/api/v1/hardware'
             $script:captured[0].Auth | Should -Be 'Bearer key-tenant-a'
+        }
+
+        It 'Rejects URLs with embedded credentials and request URIs outside the active session base path' {
+            $script:SnipeitPSSession['legacyUrl'] = 'https://user:pass@tenant-b.invalid'
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/api/v1/hardware'; Method = 'GET' } } |
+                Should -Throw '*embedded credentials*'
+
+            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid/snipeit'
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://user:pass@tenant-b.invalid/snipeit/api/v1/hardware'; Method = 'GET' } } |
+                Should -Throw '*embedded credentials*'
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/other-app/api/v1/hardware'; Method = 'GET' } } |
+                Should -Throw '*does not fall under active session base path*'
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/snipeit-admin/api/v1/hardware'; Method = 'GET' } } |
+                Should -Throw '*does not fall under active session base path*'
+            $script:captured.Count | Should -Be 0
         }
 
         It 'Never overrides an explicit SnipeitSession with global legacy override fields' {
