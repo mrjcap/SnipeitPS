@@ -80,17 +80,49 @@ Describe 'Slice A exported HTTP contracts' {
     }
 
     It '<Command> exposes API errors with ErrorAction Stop' -ForEach $cases {
-        Mock Invoke-RestMethod -ModuleName SnipeitPS { [pscustomobject]@{status='error';messages='Denied';payload=$null} }
+        InModuleScope SnipeitPS -Parameters @{ TargetMethod = $Method } {
+            $script:targetMethod = $TargetMethod
+            Mock Invoke-RestMethod {
+                $script:sliceRequests.Add([pscustomobject]@{ Uri = $Uri.OriginalString; Method = $Method })
+                if ($script:targetMethod -ne 'GET' -and $Method -eq 'GET') {
+                    if ($Uri.AbsolutePath -match '^/api/v1/maintenance-types/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                    return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 2 }; messages = 'Saved' }
+                }
+                [pscustomobject]@{ status = 'error'; messages = 'Denied'; payload = $null }
+            }
+        }
         $options = @{ErrorAction='Stop'}
         if ($Method -ne 'GET') { $options.Confirm = $false }
         { & $Command @Inputs @options } | Should -Throw '*Denied*'
+        $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
+        $requests.Count | Should -BeGreaterThan 0
+        $requests[-1].Method | Should -Be $Method
+        $requests[-1].Uri.Split('?')[0] | Should -Be "https://contract.invalid/api/v1/$Route"
     }
 
     It '<Command> exposes transport errors' -ForEach $cases {
-        Mock Invoke-RestMethod -ModuleName SnipeitPS { throw 'Offline transport failure' }
+        InModuleScope SnipeitPS -Parameters @{ TargetMethod = $Method } {
+            $script:targetMethod = $TargetMethod
+            Mock Invoke-RestMethod {
+                $script:sliceRequests.Add([pscustomobject]@{ Uri = $Uri.OriginalString; Method = $Method })
+                if ($script:targetMethod -ne 'GET' -and $Method -eq 'GET') {
+                    if ($Uri.AbsolutePath -match '^/api/v1/maintenance-types/(\d+)$') {
+                        return [pscustomobject]@{ id = [int]$Matches[1] }
+                    }
+                    return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 2 }; messages = 'Saved' }
+                }
+                throw 'Offline transport failure'
+            }
+        }
         $options = @{ErrorAction='Stop'}
         if ($Method -ne 'GET') { $options.Confirm = $false }
-        { & $Command @Inputs @options } | Should -Throw
+        { & $Command @Inputs @options } | Should -Throw '*Offline transport failure*'
+        $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
+        $requests.Count | Should -BeGreaterThan 0
+        $requests[-1].Method | Should -Be $Method
+        $requests[-1].Uri.Split('?')[0] | Should -Be "https://contract.invalid/api/v1/$Route"
     }
 
     It 'Get-SnipeitMaintenanceType preserves list filters and paginates rows' {
