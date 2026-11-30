@@ -5,7 +5,9 @@ BeforeDiscovery {
 Describe 'Request and assignment resource identities' {
     InModuleScope SnipeitPS {
         BeforeEach {
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $key = [System.Security.SecureString]::new()
+            foreach ($ch in 'test-only-key'.ToCharArray()) { $key.AppendChar($ch) }
+            $key.MakeReadOnly()
             $script:identitySession = [SnipeitSession]::new('https://identity.invalid', $key)
             $script:identitySession.ThrottleLimit = 0
             $script:identityCalls = [System.Collections.Generic.List[string]]::new()
@@ -93,9 +95,22 @@ Describe 'Request and assignment resource identities' {
 
         It 'Updates the accessory resource rather than its checkout when rows are piped' {
             $script:identityRow = [pscustomobject]@{ id = 801; accessory = [pscustomobject]@{ id = 101 } }
+            Mock Invoke-RestMethod {
+                param($Uri, $Method)
+                $script:identityCalls.Add([string]$Uri)
+                if ([string]$Method -eq 'GET' -and [string]$Uri -eq 'https://identity.invalid/api/v1/accessories/101') {
+                    return [pscustomobject]@{ id = 101; company = $null }
+                }
+                if ([string]$Method -eq 'Patch') {
+                    return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 101; name = 'Changed name' } }
+                }
+                return [pscustomobject]@{ total = 1; rows = @($script:identityRow) }
+            }
             Get-SnipeitUserAccessory -id 7 -NormalizeIdentity -Session $script:identitySession |
-                Set-SnipeitAccessory -name 'Changed name' -Session $script:identitySession -Confirm:$false
-            $script:identityCalls[1] | Should -Be 'https://identity.invalid/api/v1/accessories/101'
+                Set-SnipeitAccessory -name 'Changed name' -Session $script:identitySession -Confirm:$false -ErrorAction Stop | Out-Null
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                $Method -eq 'Patch' -and ([string]$Uri) -eq 'https://identity.invalid/api/v1/accessories/101'
+            }
         }
 
         It 'Normalizes IDs on every page of an assignment listing' {

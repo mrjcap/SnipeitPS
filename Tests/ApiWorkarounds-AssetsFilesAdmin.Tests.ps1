@@ -5,7 +5,9 @@ BeforeDiscovery {
 Describe 'Snipe-IT API Tier 2 asset, file, import, backup, and admin pre-flight guards' {
     InModuleScope SnipeitPS {
         BeforeEach {
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $key = [System.Security.SecureString]::new()
+            foreach ($ch in 'test-only-key'.ToCharArray()) { $key.AppendChar($ch) }
+            $key.MakeReadOnly()
             $script:t4Session = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:t4Session.ThrottleLimit = 0
             $script:prevSkip = $env:SNIPEITPS_SKIP_PREFLIGHT
@@ -135,6 +137,21 @@ Describe 'Snipe-IT API Tier 2 asset, file, import, backup, and admin pre-flight 
                 Should -Invoke Reset-SnipeitAssetOwner -Times 0 -Exactly
                 Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly
             }
+
+            It 'Fails closed in Sync-SnipeitAsset -Ensure Absent before check-in when component pre-flight omits components property' {
+                Mock Get-SnipeitAsset {
+                    [pscustomobject]@{ id = 57; asset_tag = 'SYNC-NO-COMP'; assigned_to = [pscustomobject]@{ id = 4; type = 'user' } }
+                }
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ id = 57; assigned_to = [pscustomobject]@{ id = 4; type = 'user' } }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/hardware/57*components=true*' }
+                Mock Reset-SnipeitAssetOwner { throw 'Reset-SnipeitAssetOwner must not run when components property is missing' }
+                Mock Remove-SnipeitAsset { throw 'Remove-SnipeitAsset must not run when components property is missing' }
+
+                { Sync-SnipeitAsset -asset_tag 'SYNC-NO-COMP' -Ensure Absent -Session $script:t4Session -Confirm:$false } | Should -Throw "*omitted 'components'*"
+                Should -Invoke Reset-SnipeitAssetOwner -Times 0 -Exactly
+                Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly
+            }
         }
 
         Context 'Uploaded file deletion guards' {
@@ -234,6 +251,51 @@ Describe 'Snipe-IT API Tier 2 asset, file, import, backup, and admin pre-flight 
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
             }
 
+            It 'Rejects invalid licenses_count or fallback total (<Case>) before DELETE in Remove-SnipeitDepreciation' -ForEach @(
+                @{ Case = 'empty string licenses_count'; Source = 'direct'; RawValue = '' }
+                @{ Case = 'boolean false licenses_count'; Source = 'direct'; RawValue = $false }
+                @{ Case = 'negative licenses_count'; Source = 'direct'; RawValue = -1 }
+                @{ Case = 'non-numeric licenses_count'; Source = 'direct'; RawValue = 'abc' }
+                @{ Case = 'empty string fallback total'; Source = 'fallback'; RawValue = '' }
+                @{ Case = 'boolean false fallback total'; Source = 'fallback'; RawValue = $false }
+                @{ Case = 'negative fallback total'; Source = 'fallback'; RawValue = -2 }
+                @{ Case = 'missing fallback total'; Source = 'missing'; RawValue = $null }
+            ) {
+                $null = $Case
+                $script:depSource = $Source
+                $script:depBadValue = $RawValue
+                Mock Invoke-RestMethod {
+                    if ($script:depSource -eq 'direct') {
+                        return [pscustomobject]@{ id = 9; models_count = 0; licenses_count = $script:depBadValue }
+                    }
+                    return [pscustomobject]@{ id = 9; models_count = 0 }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/depreciations/9*' }
+                Mock Invoke-RestMethod {
+                    if ($script:depSource -eq 'missing') {
+                        return [pscustomobject]@{ rows = @() }
+                    }
+                    return [pscustomobject]@{ total = $script:depBadValue; rows = @() }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/licenses*' -and $Uri -like '*depreciation_id=9*' }
+
+                { Remove-SnipeitDepreciation -id 9 -Session $script:t4Session -Confirm:$false } | Should -Throw '*valid non-negative integer*'
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'DELETE' }
+            }
+
+            It 'Permits Remove-SnipeitDepreciation DELETE when omitted licenses_count falls back to total equal to zero' {
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ id = 10; models_count = 0 }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/depreciations/10*' }
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ total = 0; rows = @() }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/licenses*' -and $Uri -like '*depreciation_id=10*' }
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ status = 'success'; messages = 'Deleted' }
+                } -ParameterFilter { $Method -eq 'DELETE' -and $Uri -like '*/depreciations/10*' }
+
+                $null = Remove-SnipeitDepreciation -id 10 -Session $script:t4Session -Confirm:$false
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'DELETE' -and $Uri -like '*/depreciations/10*' }
+            }
+
             It 'Blocks New-SnipeitFieldset when any custom field has auto_add_to_fieldsets enabled or lookup fails' {
                 Mock Invoke-RestMethod {
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 8; name = 'IMEI'; auto_add_to_fieldsets = $true }) }
@@ -258,10 +320,10 @@ Describe 'Snipe-IT API Tier 2 asset, file, import, backup, and admin pre-flight 
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
 
                 Mock Invoke-RestMethod {
-                    [pscustomobject]@{ status = 'error'; messages = 'Account lookup failed' }
+                    [pscustomobject]@{ status = 'error'; messages = 'Account 404 lookup failed' }
                 } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/account/assets*' }
 
-                { New-SnipeitAccountRequest -asset_id 102 -Session $script:t4Session -Confirm:$false } | Should -Throw '*Account lookup failed*'
+                { New-SnipeitAccountRequest -asset_id 102 -Session $script:t4Session -Confirm:$false } | Should -Throw '*Account 404 lookup failed*'
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
 
                 Mock Invoke-SnipeitMethod {

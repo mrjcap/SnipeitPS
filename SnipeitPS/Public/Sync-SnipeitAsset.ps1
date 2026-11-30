@@ -111,7 +111,14 @@ function Sync-SnipeitAsset {
                 if ($PSCmdlet.ShouldProcess("Asset '$asset_tag' (ID: $($existing.id))", "Remove Asset (Ensure: Absent)")) {
                     if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
                         if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                            $componentCheck = if ($existing.PSObject.Properties['components']) {
+                            $existingHasComponents = $false
+                            if ($existing -is [System.Collections.IDictionary]) {
+                                $hasExistingKey = if ($null -ne $existing.PSObject.Methods['ContainsKey']) { $existing.ContainsKey('components') } else { $existing.Contains('components') }
+                                $existingHasComponents = $hasExistingKey -and $null -ne $existing['components']
+                            } elseif ($null -ne $existing.PSObject.Properties['components'] -and $null -ne $existing.components) {
+                                $existingHasComponents = $true
+                            }
+                            $componentCheck = if ($existingHasComponents) {
                                 $existing
                             } else {
                                 Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $existing.id } -Method GET -GetParameters @{ components = 'true' } @sessionArgs -ErrorAction Stop
@@ -119,8 +126,23 @@ function Sync-SnipeitAsset {
                             if ($null -eq $componentCheck) {
                                 throw [System.InvalidOperationException]::new("Cannot verify installed components for asset $($existing.id) before check-in and deletion.")
                             }
-                            if ($componentCheck.PSObject.Properties['components'] -and @($componentCheck.components).Count -gt 0) {
-                                throw [System.InvalidOperationException]::new("Asset $($existing.id) has $(@($componentCheck.components).Count) installed component assignment(s); aborting check-in and deletion to avoid mutating ownership before a blocked delete.")
+                            $checkHasComponents = $false
+                            $componentsValue = $null
+                            if ($componentCheck -is [System.Collections.IDictionary]) {
+                                $hasCheckKey = if ($null -ne $componentCheck.PSObject.Methods['ContainsKey']) { $componentCheck.ContainsKey('components') } else { $componentCheck.Contains('components') }
+                                if ($hasCheckKey -and $null -ne $componentCheck['components']) {
+                                    $checkHasComponents = $true
+                                    $componentsValue = $componentCheck['components']
+                                }
+                            } elseif ($null -ne $componentCheck.PSObject.Properties['components'] -and $null -ne $componentCheck.components) {
+                                $checkHasComponents = $true
+                                $componentsValue = $componentCheck.components
+                            }
+                            if (-not $checkHasComponents) {
+                                throw [System.InvalidOperationException]::new("Cannot verify installed components for asset $($existing.id) before check-in and deletion because the pre-flight response omitted 'components'. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
+                            }
+                            if (@($componentsValue).Count -gt 0) {
+                                throw [System.InvalidOperationException]::new("Asset $($existing.id) has $(@($componentsValue).Count) installed component assignment(s); aborting check-in and deletion to avoid mutating ownership before a blocked delete.")
                             }
                         }
                         Reset-SnipeitAssetOwner -id $existing.id -Confirm:$false @sessionArgs | Out-Null

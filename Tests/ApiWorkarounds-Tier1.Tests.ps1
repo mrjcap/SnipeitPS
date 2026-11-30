@@ -5,15 +5,17 @@ BeforeDiscovery {
 Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
     InModuleScope SnipeitPS {
         BeforeEach {
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $key = [System.Security.SecureString]::new()
+            foreach ($ch in 'test-only-key'.ToCharArray()) { $key.AppendChar($ch) }
+            $key.MakeReadOnly()
             $script:t1Session = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:t1Session.ThrottleLimit = 0
             Mock Invoke-RestMethod { throw "Unexpected Invoke-RestMethod call: $Method $Uri" }
             Mock Invoke-WebRequest { throw "Unexpected Invoke-WebRequest call: $Method $Uri" }
         }
 
-        Context 'Resolve-SnipeitMaintenanceTypeId catalog and selectlist fallback' {
-            It 'Resolves maintenance type names via /maintenance-types catalog with HTML decode for v8.7.0 compatibility' {
+        Context 'Resolve-SnipeitMaintenanceTypeId catalog lookup' {
+            It 'Resolves maintenance type names via /maintenance-types catalog with HTML decode and bypasses HTTP for numeric IDs' {
                 Mock Invoke-RestMethod {
                     [pscustomobject]@{
                         total = 1
@@ -21,52 +23,36 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                     }
                 } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
 
+                $numericId = Resolve-SnipeitMaintenanceTypeId -Name '42' -Session $script:t1Session
+                $numericId | Should -Be 42
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+
                 $resolvedId = Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session
                 $resolvedId | Should -Be 17
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly
             }
 
-            It 'Falls back to /maintenance-types/selectlist on HTTP 403 JSON SnipeitApiError while rethrowing HTTP 401' {
+            It 'Fails closed on HTTP <StatusCode> from /maintenance-types without calling unsupported /selectlist route' -ForEach @(
+                @{ StatusCode = 403; Body = '{"status":"error","messages":"Forbidden"}' }
+                @{ StatusCode = 401; Body = '{"status":"error","messages":"Unauthorized"}' }
+            ) {
+                $script:targetStatus = $StatusCode
+                $script:targetBody = $Body
                 Mock Invoke-RestMethod {
-                    $resp = [pscustomobject]@{ StatusCode = 403 }
+                    $resp = [pscustomobject]@{ StatusCode = $script:targetStatus }
                     $resp | Add-Member -MemberType ScriptMethod -Name GetResponseStream -Value {
-                        [System.IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes('{"status":"error","messages":"Forbidden"}'))
+                        [System.IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($script:targetBody))
                     }
-                    $ex = [System.Exception]::new('Response status code does not indicate success: 403')
+                    $ex = [System.Exception]::new("Response status code does not indicate success: $script:targetStatus")
                     $ex | Add-Member -NotePropertyName Response -NotePropertyValue $resp
                     $record = [System.Management.Automation.ErrorRecord]::new(
-                        $ex, 'Http403', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
-                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{"status":"error","messages":"Forbidden"}')
+                        $ex, "Http$script:targetStatus", [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new($script:targetBody)
                     throw $record
                 } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
 
-                Mock Invoke-RestMethod {
-                    param($Uri)
-                    if ([string]$Uri -match 'page=1') {
-                        return [pscustomobject]@{
-                            results    = @([pscustomobject]@{ id = 11; text = 'Hardware &amp; Power' })
-                            pagination = [pscustomobject]@{ more = $true }
-                        }
-                    }
-                    return [pscustomobject]@{
-                        results    = @([pscustomobject]@{ id = 22; text = 'R&amp;D Audit' })
-                        pagination = [pscustomobject]@{ more = $false }
-                    }
-                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types/selectlist*' }
-
-                $resolvedId = Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session
-                $resolvedId | Should -Be 22
-
-                Mock Invoke-RestMethod {
-                    $resp = [pscustomobject]@{ StatusCode = 401 }
-                    $ex = [System.Exception]::new('Response status code does not indicate success: 401')
-                    $ex | Add-Member -NotePropertyName Response -NotePropertyValue $resp
-                    $record = [System.Management.Automation.ErrorRecord]::new(
-                        $ex, 'Http401', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
-                    $record.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{"status":"error","messages":"Unauthorized"}')
-                    throw $record
-                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/maintenance-types?*' }
-
-                { Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session } | Should -Throw '*401*'
+                { Resolve-SnipeitMaintenanceTypeId -Name 'R&D Audit' -Session $script:t1Session } | Should -Throw
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Uri -like '*/maintenance-types/selectlist*' }
             }
         }
 
@@ -241,6 +227,62 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $res3 = New-SnipeitModelFile -id 2 -file $file -Session $script:t1Session -Confirm:$false -WarningVariable warnings3 -WarningAction SilentlyContinue
                 $res3.total | Should -Be 0
                 @($warnings3).Count | Should -BeGreaterThan 0
+            }
+
+            It 'Preserves dictionary payload and top-level rows output contracts for <Command> across PowerShell 5.1 and 7+' -ForEach @(
+                @{ Command = 'New-SnipeitAssetFile'; ExpectedType = 'SnipeitPS.Asset' }
+                @{ Command = 'New-SnipeitModelFile'; ExpectedType = 'SnipeitPS.Model' }
+            ) {
+                $cmdName = $Command
+                $expectedTypeName = $ExpectedType
+                $file = Join-Path -Path $TestDrive -ChildPath 'contract-shape.pdf'
+                [System.IO.File]::WriteAllText($file, 'DATA')
+
+                $dictResponse = @{
+                    status   = 'success'
+                    messages = 'Uploaded'
+                    payload  = @{ total = 0; rows = @() }
+                }
+                Mock Invoke-SnipeitMethod { return $dictResponse }
+                $dictWarnings = $null
+                $dictOut = & $cmdName -id 1 -file $file -Session $script:t1Session -Confirm:$false -WarningVariable dictWarnings -WarningAction SilentlyContinue
+                ($dictOut -is [System.Collections.IDictionary]) | Should -BeTrue
+                $dictOut.Contains('status') | Should -BeFalse
+                $dictOut['total'] | Should -Be 0
+                @($dictWarnings).Count | Should -BeGreaterThan 0
+
+                $genericDict = [System.Collections.Generic.Dictionary[string, object]]::new()
+                $genericDict.Add('status', 'success')
+                $genericDict.Add('payload', [pscustomobject]@{ id = 77; filename = 'ok.pdf'; exists_on_disk = $true })
+                Mock Invoke-SnipeitMethod { return $genericDict }
+                $genOut = & $cmdName -id 1 -file $file -Session $script:t1Session -Confirm:$false
+                $genOut.id | Should -Be 77
+                $genOut.PSObject.TypeNames | Should -Contain $expectedTypeName
+
+                Mock Invoke-SnipeitMethod {
+                    return [pscustomobject]@{
+                        total = 2
+                        rows  = @(
+                            [pscustomobject]@{ id = 11; filename = 'a.pdf'; exists_on_disk = $true }
+                            [pscustomobject]@{ id = 12; filename = 'b.pdf'; exists_on_disk = $true }
+                        )
+                    }
+                }
+                $rowsOut = @(& $cmdName -id 1 -file $file -Session $script:t1Session -Confirm:$false)
+                $rowsOut.Count | Should -Be 2
+                $rowsOut[0].id | Should -Be 11
+                $rowsOut[1].id | Should -Be 12
+                $rowsOut[0].PSObject.TypeNames | Should -Contain $expectedTypeName
+
+                Mock Invoke-SnipeitMethod {
+                    return @{
+                        total = 1
+                        rows  = @([pscustomobject]@{ id = 19; filename = 'c.pdf'; exists_on_disk = $true })
+                    }
+                }
+                $dictRowsOut = @(& $cmdName -id 1 -file $file -Session $script:t1Session -Confirm:$false)
+                $dictRowsOut.Count | Should -Be 1
+                $dictRowsOut[0].id | Should -Be 19
             }
         }
 

@@ -5,7 +5,10 @@ BeforeDiscovery {
 Describe 'Inventory archive parity with Snipe-IT 95b7e49' {
     InModuleScope SnipeitPS {
         BeforeEach {
-            $script:archiveSession = [SnipeitSession]::new('https://archive.invalid', (ConvertTo-SecureString 'offline' -AsPlainText -Force))
+            $key = [System.Security.SecureString]::new()
+            foreach ($ch in 'offline'.ToCharArray()) { $key.AppendChar($ch) }
+            $key.MakeReadOnly()
+            $script:archiveSession = [SnipeitSession]::new('https://archive.invalid', $key)
             $script:archiveSession.ThrottleLimit = 0
             $script:archiveCalls = [Collections.Generic.List[object]]::new()
             $script:archiveResponse = [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 7; archived = $true } }
@@ -58,6 +61,7 @@ Describe 'Inventory archive parity with Snipe-IT 95b7e49' {
 
             It 'suppresses archive writes under WhatIf' {
                 & $Command @Extra -archived $true -Session $script:archiveSession -WhatIf
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
                 $script:archiveCalls.Count | Should -Be 0
             }
 

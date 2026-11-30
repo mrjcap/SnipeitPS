@@ -65,11 +65,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
             }
             $uploadResult = Invoke-SnipeitMethod @Parameters
             Test-SnipeitUploadResult -Result $uploadResult -EntityType 'models' -ExpectedCount 1
-            if ($null -ne $uploadResult -and $uploadResult.PSObject.Properties['status'] -and $uploadResult.PSObject.Properties['payload']) {
-                $uploadResult.payload
-            } else {
-                $uploadResult
-            }
+            Expand-SnipeitMethodResponse -Response $uploadResult -TypeName 'SnipeitPS.Model'
         }
     }
 

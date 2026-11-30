@@ -45,17 +45,50 @@ function Remove-SnipeitDepreciation {
                     if ($null -eq $current) {
                         throw [System.InvalidOperationException]::new("Cannot verify depreciation $dep_id before deletion because its pre-flight lookup returned no record.")
                     }
-                    $licenseCount = $null
-                    if ($current.PSObject.Properties['licenses_count'] -and $null -ne $current.licenses_count) {
-                        $licenseCount = [int]$current.licenses_count
-                    } else {
-                        $licensePage = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; limit = 1 } -PreserveResponse -Session $Session -ErrorAction Stop
-                        if ($null -eq $licensePage -or -not $licensePage.PSObject.Properties['total'] -or $null -eq $licensePage.total) {
-                            throw [System.InvalidOperationException]::new("Cannot verify license references for depreciation $dep_id because neither licenses_count nor license query total was returned. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
+                    $hasCount = $false
+                    $rawCount = $null
+                    if ($current -is [System.Collections.IDictionary]) {
+                        $hasKey = if ($null -ne $current.PSObject.Methods['ContainsKey']) { $current.ContainsKey('licenses_count') } else { $current.Contains('licenses_count') }
+                        if ($hasKey -and $null -ne $current['licenses_count']) {
+                            $hasCount = $true
+                            $rawCount = $current['licenses_count']
                         }
-                        $licenseCount = [int]$licensePage.total
+                    } elseif ($current.PSObject.Properties['licenses_count'] -and $null -ne $current.licenses_count) {
+                        $hasCount = $true
+                        $rawCount = $current.licenses_count
                     }
-                    if ($licenseCount -gt 0) {
+                    if (-not $hasCount) {
+                        $licensePage = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; limit = 1 } -PreserveResponse -Session $Session -ErrorAction Stop
+                        if ($null -ne $licensePage) {
+                            if ($licensePage -is [System.Collections.IDictionary]) {
+                                $hasTotal = if ($null -ne $licensePage.PSObject.Methods['ContainsKey']) { $licensePage.ContainsKey('total') } else { $licensePage.Contains('total') }
+                                if ($hasTotal -and $null -ne $licensePage['total']) {
+                                    $hasCount = $true
+                                    $rawCount = $licensePage['total']
+                                }
+                            } elseif ($licensePage.PSObject.Properties['total'] -and $null -ne $licensePage.total) {
+                                $hasCount = $true
+                                $rawCount = $licensePage.total
+                            }
+                        }
+                    }
+                    $licenseCount = -1
+                    $validCount = $false
+                    if ($hasCount -and $null -ne $rawCount -and $rawCount -isnot [bool]) {
+                        $countText = [System.Convert]::ToString($rawCount, [System.Globalization.CultureInfo]::InvariantCulture)
+                        if ($null -ne $countText) {
+                            $trimmedCount = $countText.Trim()
+                            if ($trimmedCount -match '\A\d+\z' -and
+                                [int]::TryParse($trimmedCount, [System.Globalization.NumberStyles]::None, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$licenseCount) -and
+                                $licenseCount -ge 0) {
+                                $validCount = $true
+                            }
+                        }
+                    }
+                    if (-not $validCount) {
+                        throw [System.InvalidOperationException]::new("Cannot verify license references for depreciation $dep_id because neither licenses_count nor license query total yielded a valid non-negative integer. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
+                    }
+                    if ($licenseCount -ne 0) {
                         throw [System.InvalidOperationException]::new("Depreciation $dep_id is referenced by $licenseCount license(s); upstream Snipe-IT omits licenses_count on DELETE and would hard-delete it. Remove license references first or set SNIPEITPS_SKIP_PREFLIGHT=1.")
                     }
                 }
