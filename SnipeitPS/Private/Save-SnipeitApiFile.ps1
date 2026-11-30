@@ -84,7 +84,79 @@ function Save-SnipeitApiFile {
 
     $response = $null
     try {
-        $response = Invoke-WebRequest @splat
+        try {
+            $response = Invoke-WebRequest @splat
+        } catch {
+            $httpError = $_
+            $statusCode = $null
+            $contentType = ''
+            if ($httpError.Exception -and $httpError.Exception.PSObject.Properties['Response'] -and $httpError.Exception.Response) {
+                $errResp = $httpError.Exception.Response
+                try { $statusCode = [int]$errResp.StatusCode } catch { Write-Debug "Could not extract HTTP status code: $_" }
+                try {
+                    if ($errResp.PSObject.Properties['Content'] -and $null -ne $errResp.Content -and $errResp.Content.PSObject.Properties['Headers'] -and $null -ne $errResp.Content.Headers -and $null -ne $errResp.Content.Headers.ContentType) {
+                        $contentType = [string]$errResp.Content.Headers.ContentType.MediaType
+                    } elseif ($errResp.PSObject.Properties['ContentType'] -and $null -ne $errResp.ContentType) {
+                        $contentType = [string]$errResp.ContentType
+                    }
+                } catch { Write-Debug "Could not extract HTTP Content-Type: $_" }
+            }
+            $responseBody = $null
+            if ($script:IsPowerShell7) {
+                if ($httpError.ErrorDetails -and $httpError.ErrorDetails.Message) {
+                    $responseBody = $httpError.ErrorDetails.Message
+                }
+            } else {
+                $stream = $null
+                $reader = $null
+                try {
+                    if ($httpError.Exception -and $httpError.Exception.PSObject.Properties['Response'] -and $null -ne $httpError.Exception.Response) {
+                        $stream = $httpError.Exception.Response.GetResponseStream()
+                        if ($null -ne $stream) {
+                            $reader = [System.IO.StreamReader]::new($stream)
+                            $responseBody = $reader.ReadToEnd()
+                        }
+                    }
+                } catch {
+                    Write-Debug "Could not read error response stream: $_"
+                } finally {
+                    if ($null -ne $reader) { $reader.Dispose() }
+                    if ($null -ne $stream) { $stream.Dispose() }
+                }
+            }
+
+            $isHtml = $contentType -match '(?i)(?:text/html|application/xhtml\+xml)'
+            if ($responseBody -match '(?si)<html.*?>.*?<title>(.*?)</title>') {
+                $htmlTitle = $matches[1].Trim()
+                $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
+                $isHtml = $true
+            } elseif ($responseBody -match '(?si)<html' -or $isHtml) {
+                $responseBody = "Server returned HTML error response instead of file content. Please check server availability."
+                $isHtml = $true
+            }
+
+            if ($statusCode -in @(401, 403) -or $statusCode -eq 429 -or $isHtml) {
+                $codeDisplay = if ($statusCode) { "HTTP $statusCode " } else { "" }
+                $detail = if ($responseBody) { $responseBody } else { $httpError.Exception.Message }
+                $category = [System.Management.Automation.ErrorCategory]::ConnectionError
+                $errorId = 'SnipeitTransportError'
+                if ($statusCode -eq 429) {
+                    $category = [System.Management.Automation.ErrorCategory]::ResourceUnavailable
+                    $errorId = 'SnipeitRateLimitError'
+                } elseif ($statusCode -in @(401, 403)) {
+                    $category = [System.Management.Automation.ErrorCategory]::AuthenticationError
+                    $errorId = 'SnipeitAuthError'
+                }
+                $errRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("${codeDisplay}error from Snipe-IT API: $detail"),
+                    $errorId,
+                    $category,
+                    @{ Uri = $Uri; StatusCode = $statusCode; OutFile = $resolvedOutFile }
+                )
+                $PSCmdlet.ThrowTerminatingError($errRecord)
+            }
+            throw
+        }
 
         if (-not (Test-Path -LiteralPath $tempFile -PathType Leaf)) {
             throw [System.IO.FileNotFoundException]::new("Downloaded temporary file was not created.", $tempFile)

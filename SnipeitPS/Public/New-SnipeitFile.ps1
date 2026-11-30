@@ -5,6 +5,8 @@ Uploads a file attachment to an entity in Snipe-IT.
 .DESCRIPTION
 Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload.
 Preserves raw binary bytes and Unicode filenames.
+Note: files uploaded with EntityType 'audits' cannot be deleted via the Snipe-IT REST API because
+Snipe-IT omits 'audits' from its DELETE route allowlist.
 
 .PARAMETER EntityType
 The type of object to upload files to. Supported types:
@@ -71,19 +73,26 @@ function New-SnipeitFile {
             if ($null -eq $sessUrl) {
                 throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
             }
+            $canonicalEntityType = $EntityType.ToLowerInvariant()
             $baseUri = ([string]$sessUrl).TrimEnd('/')
-            $uploadUri = "$baseUri$script:SnipeitApiPrefix/$EntityType/$id/files"
+            $resolvedPath = Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/{object_type}/{id}/files" -PathParameter @{
+                object_type = $canonicalEntityType
+                id          = $id
+            }
+            $uploadUri = "$baseUri$resolvedPath"
 
             $fields = @{}
             if ($PSBoundParameters.ContainsKey('notes') -and $null -ne $notes) {
                 $fields['notes'] = $notes
             }
 
-            Send-SnipeitMultipart -Uri $uploadUri `
-                                  -Files $resolvedFiles.ToArray() `
-                                  -Fields $fields `
-                                  -FileFieldName 'file[]' `
-                                  -Session $Session
+            $uploadResult = Send-SnipeitMultipart -Uri $uploadUri `
+                                                  -Files $resolvedFiles.ToArray() `
+                                                  -Fields $fields `
+                                                  -FileFieldName 'file[]' `
+                                                  -Session $Session
+            Test-SnipeitUploadResult -Result $uploadResult -EntityType $canonicalEntityType -ExpectedCount $resolvedFiles.Count
+            $uploadResult
         }
     }
 

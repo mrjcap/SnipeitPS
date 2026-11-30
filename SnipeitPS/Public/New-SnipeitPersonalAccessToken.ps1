@@ -29,6 +29,8 @@ function New-SnipeitPersonalAccessToken {
     [System.Diagnostics.CodeAnalysis.SuppressMessage('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'Newly generated API token secret returned from server is immediately encapsulated into a SecureString for safe in-memory handling')]
     param(
         [Parameter(Mandatory = $false, Position = 0)]
+        [ValidateNotNullOrEmpty()]
+        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$name = 'Auth Token',
 
         [Parameter(Mandatory = $false)]
@@ -58,6 +60,26 @@ function New-SnipeitPersonalAccessToken {
                 $rawSecret = if ($rawResult -is [System.Collections.IDictionary]) { $rawResult['token'] } else { $rawResult.token }
                 $tokenId = if ($rawResult -is [System.Collections.IDictionary]) { $rawResult['id'] } else { $rawResult.id }
                 $tokenName = if ($rawResult -is [System.Collections.IDictionary]) { $rawResult['name'] } else { $rawResult.name }
+
+                if (-not [string]::IsNullOrWhiteSpace([string]$rawSecret)) {
+                    $jwtParts = ([string]$rawSecret).Split('.')
+                    if ($jwtParts.Length -eq 3 -and -not [string]::IsNullOrWhiteSpace($jwtParts[1])) {
+                        try {
+                            $padded = $jwtParts[1].Replace('-', '+').Replace('_', '/')
+                            $mod = $padded.Length % 4
+                            if ($mod -eq 2) { $padded += '==' } elseif ($mod -eq 3) { $padded += '=' }
+                            if ($padded.Length % 4 -eq 0) {
+                                $payloadJson = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($padded))
+                                $jwtPayload = $payloadJson | ConvertFrom-Json -ErrorAction Stop
+                                if ($null -ne $jwtPayload -and $jwtPayload.PSObject.Properties['jti'] -and -not [string]::IsNullOrWhiteSpace([string]$jwtPayload.jti)) {
+                                    $tokenId = [string]$jwtPayload.jti
+                                }
+                            }
+                        } catch {
+                            Write-Debug "Token secret is not a decodable JWT; retaining server response id: $_"
+                        }
+                    }
+                }
 
                 $secureSecret = if ($rawSecret) {
                     ConvertTo-SecureString $rawSecret -AsPlainText -Force

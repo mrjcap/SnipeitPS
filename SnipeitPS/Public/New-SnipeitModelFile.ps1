@@ -57,12 +57,19 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
     process {
         if ($PSCmdlet.ShouldProcess("Model ID $id", $MyInvocation.MyCommand.Name)) {
             $Parameters = @{
-                Api    = "$script:SnipeitApiPrefix/models/$id/files"
-                Method = 'Post'
-                Session = $Session
-                Body   = $Values
+                Api              = (Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/models/{id}/files" -PathParameter @{ id = $id })
+                Method           = 'Post'
+                Session          = $Session
+                Body             = $Values
+                PreserveResponse = $true
             }
-            Invoke-SnipeitMethod @Parameters
+            $uploadResult = Invoke-SnipeitMethod @Parameters
+            Test-SnipeitUploadResult -Result $uploadResult -EntityType 'models' -ExpectedCount 1
+            if ($null -ne $uploadResult -and $uploadResult.PSObject.Properties['status'] -and $uploadResult.PSObject.Properties['payload']) {
+                $uploadResult.payload
+            } else {
+                $uploadResult
+            }
         }
     }
 

@@ -575,7 +575,7 @@
                 <PropertyName>created_at</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>username</PropertyName>
+                <ScriptBlock>if (-not [string]::IsNullOrWhiteSpace([string]$_.username)) { $_.username } else { $_.created_by }</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>note</PropertyName>
