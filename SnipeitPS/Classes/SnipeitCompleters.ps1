@@ -64,24 +64,49 @@ class SnipeitCompleterHelper {
         return $fingerprint
     }
 
+    static [hashtable] ExtractSessionIdentity([object]$sessionObj) {
+        $resolvedUrl = $null
+        $resolvedToken = $null
+        if ($sessionObj -is [System.Collections.IDictionary]) {
+            $hasContainsKey = $null -ne $sessionObj.PSObject.Methods['ContainsKey']
+            $sessionLock = if ($null -ne $sessionObj.PSObject.Properties['SyncRoot'] -and $null -ne $sessionObj.SyncRoot) { $sessionObj.SyncRoot } else { $sessionObj }
+            $baseUrl = $null
+            $baseKey = $null
+            $legUrl = $null
+            $legKey = $null
+            [System.Threading.Monitor]::Enter($sessionLock)
+            try {
+                if (($hasContainsKey -and $sessionObj.ContainsKey('url')) -or (-not $hasContainsKey -and $sessionObj.Contains('url'))) { $baseUrl = $sessionObj['url'] }
+                if (($hasContainsKey -and $sessionObj.ContainsKey('apiKey')) -or (-not $hasContainsKey -and $sessionObj.Contains('apiKey'))) { $baseKey = $sessionObj['apiKey'] }
+                if (($hasContainsKey -and $sessionObj.ContainsKey('legacyUrl')) -or (-not $hasContainsKey -and $sessionObj.Contains('legacyUrl'))) { $legUrl = $sessionObj['legacyUrl'] }
+                if (($hasContainsKey -and $sessionObj.ContainsKey('legacyApiKey')) -or (-not $hasContainsKey -and $sessionObj.Contains('legacyApiKey'))) { $legKey = $sessionObj['legacyApiKey'] }
+            } finally {
+                [System.Threading.Monitor]::Exit($sessionLock)
+            }
+            $hasLegUrl = $null -ne $legUrl -and -not [string]::IsNullOrWhiteSpace([string]$legUrl)
+            $hasLegKey = $null -ne $legKey -and (
+                ($legKey -is [System.Security.SecureString] -and $legKey.Length -gt 0) -or
+                ($legKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$legKey))
+            )
+            $resolvedUrl = if ($hasLegUrl) { $legUrl } else { $baseUrl }
+            $resolvedToken = if ($hasLegKey) { $legKey } else { $baseKey }
+        } elseif ($null -ne $sessionObj) {
+            $resolvedUrl = $sessionObj.Url
+            $resolvedToken = $sessionObj.ApiKey
+        }
+        return @{ Url = $resolvedUrl; Token = $resolvedToken }
+    }
+
     static [string] ResolveCacheScope([object]$boundSession, [System.Management.Automation.PSModuleInfo]$module) {
         $url = $null
         $tokenSource = $null
         if ($null -ne $boundSession) {
-            if ($boundSession -is [System.Collections.IDictionary]) {
-                $url = $boundSession['url']
-                $tokenSource = $boundSession['apiKey']
-            } else {
-                $url = $boundSession.Url
-                $tokenSource = $boundSession.ApiKey
-            }
+            $sessionInfo = [SnipeitCompleterHelper]::ExtractSessionIdentity($boundSession)
+            $url = $sessionInfo['Url']
+            $tokenSource = $sessionInfo['Token']
         } elseif ($null -ne $module) {
             $sessionInfo = & $module {
-                if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-                    @{ Url = $script:SnipeitPSSession['url']; Token = $script:SnipeitPSSession['apiKey'] }
-                } elseif ($null -ne $script:SnipeitPSSession) {
-                    @{ Url = $script:SnipeitPSSession.Url; Token = $script:SnipeitPSSession.ApiKey }
-                }
+                [SnipeitCompleterHelper]::ExtractSessionIdentity($script:SnipeitPSSession)
             }
             if ($null -ne $sessionInfo) {
                 $url = $sessionInfo['Url']

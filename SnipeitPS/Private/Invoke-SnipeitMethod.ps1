@@ -77,20 +77,9 @@ function Invoke-SnipeitMethod {
     )
 
     BEGIN {
-        $activeSession = if ($null -ne $Session) { $Session } else { $SnipeitPSSession }
-
-        $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) {
-            if ($activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])) {
-                $activeSession['legacyUrl']
-            } else {
-                $activeSession['url']
-            }
-        } elseif ($null -ne $activeSession) {
-            $activeSession.Url
-        } else {
-            $null
-        }
-        [string]$Url = ([string]$sessUrl).Trim().TrimEnd('/')
+        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+        $activeSession = $endpoint.Session
+        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
 
         if (($Method -in ("POST", "PUT", "PATCH")) -and (-not $Body)) {
             $message = "The following parameters are required when using the ${Method} parameter: Body."
@@ -115,9 +104,11 @@ function Invoke-SnipeitMethod {
                     $resolvedRoute = $resolvedRoute -replace "\{$escapedKey\}", $escapedValue
                 }
             }
-            $apiUri = "$Url$resolvedRoute"
+            $normalizedRoute = if ($resolvedRoute.StartsWith('/')) { $resolvedRoute } else { "/$resolvedRoute" }
+            $apiUri = "$Url$normalizedRoute"
         } else {
-            $apiUri = "$Url$Api"
+            $normalizedApi = if ($Api.StartsWith('/')) { $Api } else { "/$Api" }
+            $apiUri = "$Url$normalizedApi"
         }
     }
 
@@ -381,7 +372,9 @@ function Invoke-SnipeitMethod {
                         while ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
                             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Paginating: offset=$offset / total=$totalRecords"
 
-                            $baseUri = if ($Route) { "$Url$resolvedRoute" } else { "$Url$Api" }
+                            $nextPath = if ($Route) { $resolvedRoute } else { $Api }
+                            $normalizedNextPath = if ($nextPath.StartsWith('/')) { $nextPath } else { "/$nextPath" }
+                            $baseUri = "$Url$normalizedNextPath"
                             $nextParams = if ($GetParameters_Original) { $GetParameters_Original.Clone() } else { @{} }
                             $nextParams['offset'] = $offset
                             if (-not $nextParams.ContainsKey('limit')) { $nextParams['limit'] = $pageLimit }

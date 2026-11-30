@@ -37,7 +37,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Headers)
                 $script:captured.Add([pscustomobject]@{
-                    Uri    = [string]$Uri
+                    Uri    = if ($Uri -is [System.Uri]) { $Uri.OriginalString } else { [string]$Uri }
                     Method = [string]$Method
                     Auth   = [string]$Headers['Authorization']
                 })
@@ -119,9 +119,17 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             @{ Name = 'Session base URL with query string'; SessionUrl = 'https://tenant-b.invalid?x=1'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*query string or fragment*' }
             @{ Name = 'Session base URL with fragment'; SessionUrl = 'https://tenant-b.invalid#frag'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*query string or fragment*' }
             @{ Name = 'Session base URL with embedded credentials'; SessionUrl = 'https://user:pass@tenant-b.invalid'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
+            @{ Name = 'Session base URL with empty @ userinfo delimiter'; SessionUrl = 'https://@tenant-b.invalid'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
             @{ Name = 'Request URI with embedded credentials'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://user:pass@tenant-b.invalid/snipeit/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
+            @{ Name = 'Request URI with empty @ userinfo delimiter'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://@tenant-b.invalid/snipeit/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
             @{ Name = 'Request URI outside active session base path'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/other-app/api/v1/hardware'; ExpectedError = '*does not fall under active session base path*' }
             @{ Name = 'Request URI prefix collision outside base path'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit-admin/api/v1/hardware'; ExpectedError = '*does not fall under active session base path*' }
+            @{ Name = 'Request URI percent-encoded dot-dot traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit/%2e%2e/other-app/api/v1/hardware'; ExpectedError = '*dot-segment traversal*' }
+            @{ Name = 'Request URI dot-dot percent-encoded slash traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit/..%2fother-app/api/v1/hardware'; ExpectedError = '*dot-segment traversal*' }
+            @{ Name = 'Request URI fully encoded traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit/%2e%2e%2fother-app/api/v1/hardware'; ExpectedError = '*dot-segment traversal*' }
+            @{ Name = 'Request URI double-encoded traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit/%252e%252e/other-app/api/v1/hardware'; ExpectedError = '*dot-segment traversal*' }
+            @{ Name = 'Request URI backslash traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit\..\other-app/api/v1/hardware'; ExpectedError = '*backslashes*' }
+            @{ Name = 'Request URI raw dot-segment traversal'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit/a/../../other-app/api/v1/hardware'; ExpectedError = '*dot-segment traversal*' }
         ) {
             $script:SnipeitPSSession['legacyUrl'] = $SessionUrl
             $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
@@ -129,6 +137,38 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             { Invoke-SnipeitHttpRequest -Request @{ Uri = $RequestUri; Method = 'GET' } } |
                 Should -Throw $ExpectedError
             $script:captured.Count | Should -Be 0
+        }
+
+        It 'Normalizes missing leading slash on Invoke-SnipeitMethod, trims Request.Uri whitespace, allows encoded query values, and supports generic Dictionary sessions' {
+            $null = Invoke-SnipeitMethod -Api 'relative-no-slash' -Method GET
+            $script:captured.Count | Should -Be 1
+            $script:captured[0].Uri | Should -Be 'https://tenant-a.invalid/relative-no-slash'
+
+            $subpathSession = [SnipeitSession]::new('https://tenant-b.invalid/snipeit', (ConvertTo-TestSecureSecret 'key-tenant-b'))
+            $null = Invoke-SnipeitHttpRequest -Request @{ Uri = '  https://tenant-b.invalid/snipeit/api/v1/hardware?search=a%2fb..c  '; Method = 'GET' } -Session $subpathSession
+            $script:captured.Count | Should -Be 2
+            $script:captured[1].Uri | Should -Be 'https://tenant-b.invalid/snipeit/api/v1/hardware?search=a%2fb..c'
+
+            $genericDict = [System.Collections.Generic.Dictionary[string, object]]::new()
+            $genericDict['url'] = 'https://tenant-b.invalid'
+            $genericDict['apiKey'] = ConvertTo-TestSecureSecret 'dict-key'
+            $genericDict['throttleLimit'] = 0
+            $null = Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -Session $genericDict
+            $script:captured.Count | Should -Be 3
+            $script:captured[2].Uri | Should -Be 'https://tenant-b.invalid/api/v1/hardware'
+            $script:captured[2].Auth | Should -Be 'Bearer dict-key'
+        }
+
+        It 'Isolates completer cache scope when legacyUrl or legacyApiKey overrides are active' {
+            $module = $ExecutionContext.SessionState.Module
+            $primaryScope = [SnipeitCompleterHelper]::ResolveCacheScope($null, $module)
+            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
+            $overrideScope = [SnipeitCompleterHelper]::ResolveCacheScope($null, $module)
+
+            $primaryScope | Should -BeLike 'https://tenant-a.invalid|*'
+            $overrideScope | Should -Not -Be $primaryScope
+            $overrideScope | Should -BeLike 'https://tenant-b.invalid|*'
         }
 
         It 'Never overrides an explicit SnipeitSession with global legacy override fields' {

@@ -43,16 +43,8 @@ function New-SnipeitImport {
             $resolvedPath = (Resolve-Path -LiteralPath $path).Path
 
             if ($PSCmdlet.ShouldProcess("Upload import file '$resolvedPath'", "Upload import file")) {
-                $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-                $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) {
-                    if ($activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])) {
-                        $activeSession['legacyUrl']
-                    } else {
-                        $activeSession['url']
-                    }
-                } else {
-                    $activeSession.Url
-                }
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+                $sessUrl = $endpoint.Url
                 if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
                     throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
                 }

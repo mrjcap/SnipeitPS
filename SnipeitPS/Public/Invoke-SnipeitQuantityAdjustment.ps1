@@ -130,16 +130,8 @@ function Invoke-SnipeitQuantityAdjustment {
                 }
             }
             if ($PSBoundParameters.ContainsKey('File')) {
-                $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-                $sessionUrl = if ($activeSession -is [Collections.IDictionary]) {
-                    if ($activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])) {
-                        $activeSession['legacyUrl']
-                    } else {
-                        $activeSession['url']
-                    }
-                } else {
-                    $activeSession.Url
-                }
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+                $sessionUrl = $endpoint.Url
                 if ([string]::IsNullOrWhiteSpace([string]$sessionUrl)) {
                     throw [InvalidOperationException]::new('Use Connect-SnipeitPS or supply Session before adjusting quantity.')
                 }
