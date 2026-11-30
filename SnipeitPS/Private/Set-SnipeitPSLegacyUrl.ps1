@@ -4,14 +4,16 @@ Sets the temporary legacy URL override on the module session.
 
 .DESCRIPTION
 Validates that the supplied URL is a non-empty absolute HTTPS URL, trims whitespace and
-trailing slashes, and stores it in the module session dictionary.
+trailing slashes, and stores it in the module session dictionary after ShouldProcess confirmation.
 
 .PARAMETER url
 Absolute HTTPS URL string or Uri for the temporary legacy override.
 #>
 function Set-SnipeitPSLegacyUrl {
-    [CmdletBinding()]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Internal helper invoked inside caller ShouldProcess guard to store a temporary legacy URL override.')]
+    [CmdletBinding(
+        SupportsShouldProcess = $true,
+        ConfirmImpact = 'Low'
+    )]
     param(
         [Parameter(Mandatory = $true)]
         [AllowNull()]
@@ -32,6 +34,8 @@ function Set-SnipeitPSLegacyUrl {
             $parsedUri.Scheme -ne 'https') {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
         }
-        $script:SnipeitPSSession['legacyUrl'] = $trimmedUrl.TrimEnd('/')
+        if ($PSCmdlet.ShouldProcess($trimmedUrl.TrimEnd('/'), 'Set legacy API session URL')) {
+            Enter-SnipeitLegacyOverride -Url $trimmedUrl
+        }
     }
 }

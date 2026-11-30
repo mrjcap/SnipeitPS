@@ -311,11 +311,11 @@ function Set-SnipeitAsset() {
                 $legacyApplied = $false
                 try {
                     if ($hasLegacyApiKey) {
-                        Set-SnipeitPSLegacyApiKey -apiKey $apiKey
+                        Enter-SnipeitLegacyOverride -ApiKey $apiKey
                         $legacyApplied = $true
                     }
                     if ($hasLegacyUrl) {
-                        Set-SnipeitPSLegacyUrl -url $url
+                        Enter-SnipeitLegacyOverride -Url $url
                         $legacyApplied = $true
                     }
                     if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -330,7 +330,7 @@ function Set-SnipeitAsset() {
                     $result
                 } finally {
                     if ($legacyApplied) {
-                        Reset-SnipeitPSLegacyApi
+                        Exit-SnipeitLegacyOverride
                     }
                 }
             }
@@ -347,11 +347,11 @@ function Set-SnipeitAsset() {
                     $legacyApplied = $false
                     try {
                         if ($hasLegacyApiKey) {
-                            Set-SnipeitPSLegacyApiKey -apiKey $apiKey
+                            Enter-SnipeitLegacyOverride -ApiKey $apiKey
                             $legacyApplied = $true
                         }
                         if ($hasLegacyUrl) {
-                            Set-SnipeitPSLegacyUrl -url $url
+                            Enter-SnipeitLegacyOverride -Url $url
                             $legacyApplied = $true
                         }
                         if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -366,7 +366,7 @@ function Set-SnipeitAsset() {
                         $result
                     } finally {
                         if ($legacyApplied) {
-                            Reset-SnipeitPSLegacyApi
+                            Exit-SnipeitLegacyOverride
                         }
                     }
                 }

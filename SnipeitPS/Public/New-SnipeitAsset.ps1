@@ -278,18 +278,18 @@ function New-SnipeitAsset() {
             $legacyApplied = $false
             try {
                 if ($hasLegacyApiKey) {
-                    Set-SnipeitPSLegacyApiKey -apiKey $apiKey
+                    Enter-SnipeitLegacyOverride -ApiKey $apiKey
                     $legacyApplied = $true
                 }
                 if ($hasLegacyUrl) {
-                    Set-SnipeitPSLegacyUrl -url $url
+                    Enter-SnipeitLegacyOverride -Url $url
                     $legacyApplied = $true
                 }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             } finally {
                 if ($legacyApplied) {
-                    Reset-SnipeitPSLegacyApi
+                    Exit-SnipeitLegacyOverride
                 }
             }
         }

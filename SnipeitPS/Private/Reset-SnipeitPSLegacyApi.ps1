@@ -3,18 +3,19 @@
 Clears temporary legacy URL and API key overrides from the module session.
 
 .DESCRIPTION
-Unconditionally resets legacyUrl and legacyApiKey on the module session dictionary so
-finally-block cleanup always succeeds regardless of caller WhatIf or Confirm preferences.
+Guarded Reset entry point that clears legacyUrl and legacyApiKey on the module session
+dictionary after ShouldProcess confirmation.
 #>
 function Reset-SnipeitPSLegacyApi {
-    [CmdletBinding()]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Internal cleanup helper must unconditionally clear temporary legacy credentials even under WhatIf or Confirm.')]
+    [CmdletBinding(
+        SupportsShouldProcess = $true,
+        ConfirmImpact = 'Low'
+    )]
     param()
     process {
-        Write-Verbose 'Reset-SnipeitPSLegacyApi'
-        if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-            $script:SnipeitPSSession['legacyUrl'] = $null
-            $script:SnipeitPSSession['legacyApiKey'] = $null
+        if ($PSCmdlet.ShouldProcess('Legacy API Session', 'Reset')) {
+            Write-Verbose 'Reset-SnipeitPSLegacyApi'
+            Exit-SnipeitLegacyOverride
         }
     }
 }
