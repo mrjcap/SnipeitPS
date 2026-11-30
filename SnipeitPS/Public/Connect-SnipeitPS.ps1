@@ -132,6 +132,10 @@ function Connect-SnipeitPS {
 
         $previousUrl = $SnipeitPSSession['url']
         $previousApiKey = $SnipeitPSSession['apiKey']
+        $hadLegacyUrl = $SnipeitPSSession.Contains('legacyUrl')
+        $previousLegacyUrl = if ($hadLegacyUrl) { $SnipeitPSSession['legacyUrl'] } else { $null }
+        $hadLegacyApiKey = $SnipeitPSSession.Contains('legacyApiKey')
+        $previousLegacyApiKey = if ($hadLegacyApiKey) { $SnipeitPSSession['legacyApiKey'] } else { $null }
         $previousThrottleLimit = $SnipeitPSSession['throttleLimit']
         $previousThrottleThreshold = $SnipeitPSSession['throttleThreshold']
         $previousThrottleMode = $SnipeitPSSession['throttleMode']
@@ -152,6 +156,8 @@ function Connect-SnipeitPS {
         try {
             $SnipeitPSSession.url = $newUrl
             $SnipeitPSSession.apiKey = $newApiKey
+            $SnipeitPSSession['legacyUrl'] = $null
+            $SnipeitPSSession['legacyApiKey'] = $null
             $SnipeitPSSession.throttleLimit = $throttleLimit
             $SnipeitPSSession.throttleThreshold = if ($throttleThreshold -ge 1) { $throttleThreshold } else { 90 }
             $SnipeitPSSession.throttleMode = if ($throttleMode) { $throttleMode } else { "Burst" }
@@ -173,6 +179,16 @@ function Connect-SnipeitPS {
         } catch {
             $SnipeitPSSession['url'] = $previousUrl
             $SnipeitPSSession['apiKey'] = $previousApiKey
+            if ($hadLegacyUrl) {
+                $SnipeitPSSession['legacyUrl'] = $previousLegacyUrl
+            } elseif ($SnipeitPSSession.Contains('legacyUrl')) {
+                $SnipeitPSSession.Remove('legacyUrl')
+            }
+            if ($hadLegacyApiKey) {
+                $SnipeitPSSession['legacyApiKey'] = $previousLegacyApiKey
+            } elseif ($SnipeitPSSession.Contains('legacyApiKey')) {
+                $SnipeitPSSession.Remove('legacyApiKey')
+            }
             $SnipeitPSSession['throttleLimit'] = $previousThrottleLimit
             $SnipeitPSSession['throttleThreshold'] = $previousThrottleThreshold
             $SnipeitPSSession['throttleMode'] = $previousThrottleMode
