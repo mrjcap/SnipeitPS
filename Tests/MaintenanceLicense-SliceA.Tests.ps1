@@ -68,7 +68,10 @@ Describe 'Slice A exported HTTP contracts' {
         if ($Method -ne 'GET') { $options.Confirm = $false }
         & $Command @Inputs @options
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
-        $requests[0].Uri | Should -BeLike 'https://tenant.invalid/*'
+        $requests.Count | Should -BeGreaterThan 0
+        foreach ($request in $requests) {
+            $request.Uri | Should -BeLike 'https://tenant.invalid/*'
+        }
     }
 
     It '<Command> honors WhatIf without HTTP' -ForEach $mutationCases {
