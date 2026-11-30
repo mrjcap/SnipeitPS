@@ -66,18 +66,21 @@ function Save-SnipeitBackup {
         if ($activeSession -is [System.Collections.IDictionary]) {
             $sessionUrl = $activeSession['url']
             $sessionApiKey = $activeSession['apiKey']
-            if ($null -ne $activeSession['legacyUrl'] -and $null -ne $activeSession['legacyApiKey']) {
+            if ($activeSession.Contains('legacyUrl') -and $activeSession.Contains('legacyApiKey') -and
+                -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl']) -and $null -ne $activeSession['legacyApiKey']) {
                 $sessionUrl = $activeSession['legacyUrl']
                 $sessionApiKey = $activeSession['legacyApiKey']
             }
-        } else {
+        } elseif ($null -ne $activeSession) {
             $sessionUrl = $activeSession.Url
             $sessionApiKey = $activeSession.ApiKey
+        } else {
+            $sessionUrl = $null
+            $sessionApiKey = $null
         }
 
-        if ($null -ne $sessionUrl -and $null -ne $sessionApiKey) {
-            [string]$Url = ([string]$sessionUrl).TrimEnd('/')
-            $downloadSession = @{ url = $sessionUrl; apiKey = $sessionApiKey }
+        if (-not [string]::IsNullOrWhiteSpace([string]$sessionUrl) -and $null -ne $sessionApiKey) {
+            [string]$Url = ([string]$sessionUrl).Trim().TrimEnd('/')
         } else {
             throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
         }
@@ -109,7 +112,7 @@ function Save-SnipeitBackup {
                         throw [System.InvalidOperationException]::new('No backup archives exist on the server; aborting /download/latest to avoid a Snipe-IT HTTP 500 error.')
                     }
                 }
-                $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $downloadSession
+                $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $activeSession
 
                 [PSCustomObject]@{
                     PSTypeName  = 'SnipeitPS.BackupDownload'
