@@ -296,6 +296,10 @@ Describe 'Legacy credential cleanup and input validation' {
             $sameSession.ThrottlePeriod | Should -Be 30000
             [object]::ReferenceEquals($sameSession.ThrottledRequests, $queue) | Should -BeTrue
 
+            $script:SnipeitPSSession['throttlePeriod'] = 0
+            $zeroPeriodSession = Resolve-SnipeitLegacySession -ApiKey 'alt-key-zero'
+            $zeroPeriodSession.ThrottlePeriod | Should -Be 0
+
             $otherSession = Resolve-SnipeitLegacySession -Url 'https://tenant-b.invalid' -ApiKey 'other-key'
             $otherSession.ThrottleLimit | Should -Be 0
             [object]::ReferenceEquals($otherSession.ThrottledRequests, $queue) | Should -BeFalse

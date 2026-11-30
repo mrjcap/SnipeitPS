@@ -156,7 +156,7 @@ function Resolve-SnipeitLegacySession {
                 if ($script:SnipeitPSSession.Contains('throttleMode') -and -not [string]::IsNullOrWhiteSpace([string]$script:SnipeitPSSession['throttleMode'])) {
                     $resolvedSession.ThrottleMode = [string]$script:SnipeitPSSession['throttleMode']
                 }
-                if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 1) {
+                if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 0) {
                     $resolvedSession.ThrottlePeriod = [int]$script:SnipeitPSSession['throttlePeriod']
                 }
                 if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
