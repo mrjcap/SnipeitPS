@@ -103,6 +103,13 @@ Get-SnipeitLicense -search SomeLicense
 .EXAMPLE
 Get-SnipeitLicense -id 1
 
+.EXAMPLE
+Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }
+
+.NOTES
+On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable.
+To compute exact checkoutable seats, inspect seat rows directly with Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }.
+
 #>
 
 function Get-SnipeitLicense() {

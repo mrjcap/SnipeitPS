@@ -148,6 +148,9 @@ function Set-SnipeitCustomField() {
             }
 
             if ($PSCmdlet.ShouldProcess("Field ID $field_id", $MyInvocation.MyCommand.Name)) {
+                if ($auto_add_to_fieldsets -eq $true) {
+                    Write-Warning 'Enabling auto_add_to_fieldsets causes POST /api/v1/fieldsets (New-SnipeitFieldset) to fail with HTTP 500 on unpatched Snipe-IT servers.'
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

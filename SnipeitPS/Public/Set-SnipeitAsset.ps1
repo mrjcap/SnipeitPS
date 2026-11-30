@@ -278,6 +278,19 @@ function Set-SnipeitAsset() {
             }
         }
 
+        $effectiveStatusId = $Values['status_id']
+        $parsedStatusId = 0
+        if ($null -ne $effectiveStatusId -and $effectiveStatusId -isnot [bool]) {
+            $statusText = [System.Convert]::ToString($effectiveStatusId, [System.Globalization.CultureInfo]::InvariantCulture)
+            $parsedStatusDecimal = [decimal]0
+            $numStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
+            if ([decimal]::TryParse($statusText, $numStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedStatusDecimal) -and
+                [decimal]::Truncate($parsedStatusDecimal) -eq $parsedStatusDecimal -and
+                $parsedStatusDecimal -ge 1 -and $parsedStatusDecimal -le [int]::MaxValue) {
+                $parsedStatusId = [int]$parsedStatusDecimal
+            }
+        }
+
         if ($id.Count -gt 1) {
             if ($RequestType -eq 'Put') {
                 Write-Warning "Set-SnipeitAsset bulk endpoint only supports PATCH. Overriding -RequestType Put to PATCH for bulk update."
@@ -305,8 +318,13 @@ function Set-SnipeitAsset() {
                         Set-SnipeitPSLegacyUrl -url $url
                         $legacyApplied = $true
                     }
-                    if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset'] -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                        Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $Session
+                    if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset']) {
+                            Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $Session
+                        }
+                        if ($parsedStatusId -gt 0) {
+                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $Session
+                        }
                     }
                     $result = Invoke-SnipeitMethod @Parameters
                     $result
@@ -336,8 +354,13 @@ function Set-SnipeitAsset() {
                             Set-SnipeitPSLegacyUrl -url $url
                             $legacyApplied = $true
                         }
-                        if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset'] -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                            Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $Session
+                        if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                            if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset']) {
+                                Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $Session
+                            }
+                            if ($parsedStatusId -gt 0) {
+                                Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $Session
+                            }
                         }
                         $result = Invoke-SnipeitMethod @Parameters
                         $result

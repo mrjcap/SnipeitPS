@@ -152,6 +152,53 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Location ID $location_id", $MyInvocation.MyCommand.Name)) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('company_id') -and $null -eq $company_id) {
+                    $currentLocation = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/locations/{id}" -PathParameter @{ id = $location_id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -eq $currentLocation) {
+                        throw [System.InvalidOperationException]::new("Could not read location $location_id before clearing company_id. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                    $currentCompany = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains('company')) { $currentLocation['company'] }
+                    elseif ($null -ne $currentLocation.PSObject.Properties['company']) { $currentLocation.company }
+                    else { $null }
+                    $hasCompany = $false
+                    if ($null -ne $currentCompany) {
+                        if ($currentCompany -is [System.Collections.IDictionary]) {
+                            $hasCompany = $currentCompany.Contains('id') -and $null -ne $currentCompany['id']
+                        } elseif ($null -ne $currentCompany.PSObject.Properties['id']) {
+                            $hasCompany = $null -ne $currentCompany.id
+                        } else {
+                            $hasCompany = $true
+                        }
+                    }
+                    if ($hasCompany) {
+                        $linkedDetails = [System.Collections.Generic.List[string]]::new()
+                        $countProps = @('assets_count', 'assigned_assets_count', 'rtd_assets_count', 'users_count', 'accessories_count', 'assigned_accessories_count', 'consumables_count', 'components_count', 'children_count')
+                        $hasChildrenCount = $false
+                        foreach ($propName in $countProps) {
+                            $rawCount = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains($propName)) { $currentLocation[$propName] }
+                            elseif ($null -ne $currentLocation.PSObject.Properties[$propName]) { $currentLocation.$propName }
+                            else { $null }
+                            $parsedCount = 0
+                            if ($null -ne $rawCount -and [int]::TryParse([string]$rawCount, [ref]$parsedCount) -and $parsedCount -gt 0) {
+                                $linkedDetails.Add("$propName=$parsedCount")
+                                if ($propName -eq 'children_count') { $hasChildrenCount = $true }
+                            }
+                        }
+                        if (-not $hasChildrenCount) {
+                            $childrenProp = if ($currentLocation -is [System.Collections.IDictionary] -and $currentLocation.Contains('children')) { $currentLocation['children'] }
+                            elseif ($null -ne $currentLocation.PSObject.Properties['children']) { $currentLocation.children }
+                            else { $null }
+                            $childItems = @($childrenProp | Where-Object { $null -ne $_ })
+                            if ($childItems.Count -gt 0) {
+                                $linkedDetails.Add("children=$($childItems.Count)")
+                            }
+                        }
+                        if ($linkedDetails.Count -gt 0) {
+                            $detailText = $linkedDetails -join ', '
+                            throw [System.InvalidOperationException]::new("Location ID $location_id belongs to a company and has linked records ($detailText). Clearing company_id can violate tenant constraints on unpatched servers. Reassign linked records first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

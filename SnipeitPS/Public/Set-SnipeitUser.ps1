@@ -265,6 +265,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             $Values['password_confirmation'] = $passwordPlain
         }
 
+        $groupsValidated = $false
     }
 
     process{
@@ -281,6 +282,57 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and -not $groupsValidated -and $PSBoundParameters.ContainsKey('groups') -and $null -ne $groups -and $groups.Count -gt 0) {
+                    $existingGroups = @(Get-SnipeitGroup -all -Session $Session -ErrorAction Stop)
+                    $validGroupIds = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($grp in $existingGroups) {
+                        if ($null -eq $grp) { continue }
+                        $rawGid = if ($grp -is [System.Collections.IDictionary] -and $grp.Contains('id')) { $grp['id'] }
+                        elseif ($null -ne $grp.PSObject.Properties['id']) { $grp.id }
+                        else { $null }
+                        $parsedGid = 0
+                        if ($null -ne $rawGid -and [int]::TryParse([string]$rawGid, [ref]$parsedGid) -and $parsedGid -gt 0) {
+                            [void]$validGroupIds.Add($parsedGid)
+                        }
+                    }
+                    $missingGroupIds = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($requestedGid in $groups) {
+                        if (-not $validGroupIds.Contains($requestedGid)) {
+                            [void]$missingGroupIds.Add($requestedGid)
+                        }
+                    }
+                    if ($missingGroupIds.Count -gt 0) {
+                        $missingList = (@($missingGroupIds) | Sort-Object) -join ', '
+                        throw [System.InvalidOperationException]::new("Group ID(s) [$missingList] do not exist. Aborting user update to prevent partial commit before group sync fails. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                    $groupsValidated = $true
+                }
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('companies')) {
+                    $allowedCompanies = [System.Collections.Generic.HashSet[int]]::new()
+                    if ($null -ne $companies) {
+                        foreach ($cid in $companies) { [void]$allowedCompanies.Add($cid) }
+                    }
+                    $assignedAssets = @(Get-SnipeitAsset -user_id $user_id -all -Session $Session -ErrorAction Stop)
+                    $conflictingCompanies = [System.Collections.Generic.HashSet[int]]::new()
+                    foreach ($asset in $assignedAssets) {
+                        if ($null -eq $asset) { continue }
+                        $compObj = if ($asset -is [System.Collections.IDictionary] -and $asset.Contains('company')) { $asset['company'] }
+                        elseif ($null -ne $asset.PSObject.Properties['company']) { $asset.company }
+                        else { $null }
+                        if ($null -eq $compObj) { continue }
+                        $rawCid = if ($compObj -is [System.Collections.IDictionary] -and $compObj.Contains('id')) { $compObj['id'] }
+                        elseif ($null -ne $compObj.PSObject.Properties['id']) { $compObj.id }
+                        else { $null }
+                        $parsedCid = 0
+                        if ($null -ne $rawCid -and [int]::TryParse([string]$rawCid, [ref]$parsedCid) -and $parsedCid -gt 0 -and -not $allowedCompanies.Contains($parsedCid)) {
+                            [void]$conflictingCompanies.Add($parsedCid)
+                        }
+                    }
+                    if ($conflictingCompanies.Count -gt 0) {
+                        $companyList = (@($conflictingCompanies) | Sort-Object) -join ', '
+                        throw [System.InvalidOperationException]::new("User ID $user_id has assigned asset(s) in company ID(s) [$companyList] not included in -companies. Reassign assets first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

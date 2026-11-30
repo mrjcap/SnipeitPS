@@ -20,8 +20,8 @@ Restore-SnipeitManufacturer [-id] <Int32[]> [-Session <SnipeitSession>] [-Progre
 
 ## DESCRIPTION
 
-Restores a soft-deleted manufacturer via POST /api/v1/manufacturers/{id}/restore. Requires delete authorization on the
-server.
+Restores a soft-deleted manufacturer via POST /api/v1/manufacturers/{id}/restore.
+Requires delete authorization on the server.
 
 ## EXAMPLES
 
@@ -114,17 +114,15 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
+
+On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only manufacturers.delete permission (HTTP 403).
 
 ## RELATED LINKS

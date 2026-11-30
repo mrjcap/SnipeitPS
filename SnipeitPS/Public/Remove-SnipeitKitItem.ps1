@@ -23,6 +23,11 @@ System.Management.Automation.PSCustomObject
 
 .EXAMPLE
 Remove-SnipeitKitItem -kit_id 5 -ItemType Model -child_id 12
+
+.NOTES
+On unpatched Snipe-IT servers, soft-deleted kit items return HTTP 404 when detaching.
+Models, accessories, and consumables require restoring temporarily before detaching and deleting again;
+soft-deleted licenses have no REST restore route.
 #>
 function Remove-SnipeitKitItem {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
@@ -63,7 +68,51 @@ function Remove-SnipeitKitItem {
                 Session = $Session
             }
 
-            Invoke-SnipeitMethod @params
+            $removeErrors = @()
+            $caughtError = $null
+            $result = $null
+            try {
+                $result = Invoke-SnipeitMethod @params -ErrorVariable removeErrors
+            } catch {
+                $caughtError = $_
+            }
+            $inspectList = [System.Collections.Generic.List[object]]::new()
+            if ($null -ne $caughtError) { $inspectList.Add($caughtError) }
+            foreach ($errItem in $removeErrors) {
+                if ($null -ne $errItem) { $inspectList.Add($errItem) }
+            }
+            $warned404 = $false
+            foreach ($errObj in $inspectList) {
+                $errRecord = if ($errObj.Exception -is [System.Management.Automation.ActionPreferenceStopException]) {
+                    $errObj.Exception.ErrorRecord
+                } else {
+                    $errObj
+                }
+                $errMsg = [string]$errRecord.Exception.Message
+                $targetObj = $errRecord.TargetObject
+                $targetStatusCode = $null
+                if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
+                    $targetStatusCode = $targetObj['StatusCode']
+                } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                    $targetStatusCode = $targetObj.StatusCode
+                }
+                $is404 = ($targetStatusCode -eq 404) -or ($errMsg -match '(?i)\b404\b|does not exist|not found')
+                if ($is404 -and -not $warned404) {
+                    $restoreHint = if ($ItemType -eq 'License') {
+                        'Soft-deleted licenses have no REST restore route on unpatched servers; restore or detach via the web UI or database maintenance.'
+                    } else {
+                        "If $ItemType ID $child_id is soft-deleted, unpatched servers return HTTP 404 on detach; restore it temporarily, detach it from kit ID $kit_id, then delete it again."
+                    }
+                    Write-Warning "Failed to detach $ItemType ID $child_id from kit ID $kit_id (404/not found). $restoreHint"
+                    $warned404 = $true
+                }
+            }
+            if ($null -ne $caughtError) {
+                throw $caughtError
+            }
+            if ($null -ne $result) {
+                $result
+            }
         }
     }
 

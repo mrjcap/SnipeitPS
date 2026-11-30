@@ -15,6 +15,7 @@ Describe 'Set-SnipeitKitItem' {
         It 'Updates kit model quantity via PUT sending quantity only' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Body, $Session)
+                if ([string]$Method -eq 'GET') { return @([pscustomobject]@{ id = 9 }) }
                 $script:capturedCalls.Add(@{
                     Route   = $Route
                     Method  = $Method
@@ -38,6 +39,7 @@ Describe 'Set-SnipeitKitItem' {
         It 'Updates kit license quantity via PUT' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Body)
+                if ([string]$Method -eq 'GET') { return @([pscustomobject]@{ id = 15 }) }
                 $script:capturedCalls.Add(@{ Route = $Route; Method = $Method; Body = $Body })
                 return [pscustomobject]@{ status = 'success' }
             }
@@ -51,6 +53,7 @@ Describe 'Set-SnipeitKitItem' {
         It 'Updates kit accessory quantity via PUT' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Body)
+                if ([string]$Method -eq 'GET') { return @([pscustomobject]@{ id = 25 }) }
                 $script:capturedCalls.Add(@{ Route = $Route; Method = $Method; Body = $Body })
                 return [pscustomobject]@{ status = 'success' }
             }
@@ -64,6 +67,7 @@ Describe 'Set-SnipeitKitItem' {
         It 'Updates kit consumable quantity via PUT' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Body)
+                if ([string]$Method -eq 'GET') { return @([pscustomobject]@{ id = 35 }) }
                 $script:capturedCalls.Add(@{ Route = $Route; Method = $Method; Body = $Body })
                 return [pscustomobject]@{ status = 'success' }
             }
@@ -81,6 +85,7 @@ Describe 'Set-SnipeitKitItem' {
 
             Set-SnipeitKitItem -kit_id 4 -ItemType 'Model' -child_id 9 -quantity 3 -WhatIf
             $script:capturedCalls.Count | Should -Be 0
+            Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ModuleName SnipeitPS
         }
     }
 }

@@ -17,6 +17,9 @@ System.Management.Automation.PSCustomObject
 
 .EXAMPLE
 Restore-SnipeitManufacturer -id 5
+
+.NOTES
+On unpatched Snipe-IT servers, SnipePermissionsPolicy denies restore calls from non-admin users who hold only manufacturers.delete permission (HTTP 403).
 #>
 function Restore-SnipeitManufacturer {
     [CmdletBinding(

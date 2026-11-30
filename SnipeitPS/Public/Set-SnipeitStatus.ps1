@@ -112,6 +112,22 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                         continue
                     }
                 }
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('type') -and $type -in @('archived', 'undeployable')) {
+                    $labelAssets = @(Get-SnipeitStatusAsset -id $status_id -all -Session $Session -ErrorAction Stop)
+                    foreach ($labelAsset in $labelAssets) {
+                        if ($null -eq $labelAsset) { continue }
+                        $assignedTo = if ($labelAsset -is [System.Collections.IDictionary]) {
+                            if ($labelAsset.Contains('assigned_to')) { $labelAsset['assigned_to'] } else { $null }
+                        } elseif ($null -ne $labelAsset.PSObject.Properties['assigned_to']) {
+                            $labelAsset.assigned_to
+                        } else {
+                            $null
+                        }
+                        if ($null -ne $assignedTo) {
+                            throw [System.InvalidOperationException]::new("Status label ID $status_id is assigned to one or more checked-out assets and cannot be changed to '$type'. Check those assets in first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

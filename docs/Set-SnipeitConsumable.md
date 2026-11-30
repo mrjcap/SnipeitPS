@@ -26,11 +26,11 @@ Set-SnipeitConsumable [-id] <Int32[]> [[-name] <String>] [[-qty] <Int32>] [[-cat
 
 ## DESCRIPTION
 
-Updates a consumable. qty is an absolute stock count, not a signed delta. Legacy purchase parameters remain on the wire
-for older servers. On the current API, metadata-only updates do not edit purchase history. A positive qty difference can
-create an acquisition using unit_cost and order metadata; purchase_cost is not consumed by that adjustment. Negative and
-zero changes do not create acquisition lines. Use Invoke-SnipeitQuantityAdjustment for an explicit signed adjustment or
-receipt.
+Updates a consumable on Snipe-IT. qty is an absolute stock count.
+Legacy acquisition parameters remain on the wire for older servers. On the current API,
+metadata-only updates do not edit purchase history. A positive qty difference can create
+an acquisition using unit_cost and order metadata. Use Invoke-SnipeitQuantityAdjustment
+for an explicit signed adjustment or receipt.
 
 ## EXAMPLES
 
@@ -365,8 +365,7 @@ Accept wildcard characters: False
 
 ### -unit_cost
 
-Nonnegative per-unit cost for a positive qty difference on the current API. Accepts explicit null. This does not edit an
-existing acquisition line.
+Per-unit cost used when qty increases on the current API. Historical purchase_cost is not used for this adjustment.
 
 ```yaml
 Type: Decimal
@@ -398,8 +397,7 @@ Accept wildcard characters: False
 
 ### -note
 
-Reason for a qty change. The server generates one when omitted. When the change creates an order, the Order model limits
-its notes to 1000 characters.
+Reason for a qty change. The server generates one when omitted.
 
 ```yaml
 Type: String
@@ -415,8 +413,7 @@ Accept wildcard characters: False
 
 ### -default_supplier_id
 
-Default supplier for future purchases, separate from historical acquisition suppliers. Accepts explicit null; an unbound
-value is omitted.
+Default supplier for future purchases, separate from historical acquisition suppliers. Accepts null.
 
 ```yaml
 Type: Int32
@@ -513,17 +510,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable.
-For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

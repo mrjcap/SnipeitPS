@@ -139,6 +139,9 @@ function Set-SnipeitAssetMaintenance() {
         if ($PSBoundParameters.ContainsKey('assigned_to')) {
             throw 'assigned_to is unsupported and was ignored by the server. Use responsible_party_id only for the responsible User; use Set-SnipeitAssetMaintenance checked_out_to_id/type only to edit the separate checkout snapshot. These relationships are not equivalent.'
         }
+        if ($null -ne $start_date -and $null -ne $completed_at -and $completed_at.Date -lt $start_date.Date) {
+            throw [System.ArgumentOutOfRangeException]::new('completed_at', 'completed_at cannot be earlier than start_date.')
+        }
         $hasSnapshotId = $PSBoundParameters.ContainsKey('checked_out_to_id')
         $hasSnapshotType = $PSBoundParameters.ContainsKey('checked_out_to_type')
         if ($hasSnapshotId -ne $hasSnapshotType) {

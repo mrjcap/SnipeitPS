@@ -60,6 +60,9 @@ Optional custom SnipeitSession instance.
 
     .EXAMPLE
     Set-SnipeitModel -id 1 -name "DL380" -manufacturer_id 2 -fieldset_id 2 -category_id 1
+
+    .NOTES
+    On unpatched Snipe-IT servers, updating an asset model requires the models.create permission because the server request validator authorizes create on update.
 #>
 
 function Set-SnipeitModel() {

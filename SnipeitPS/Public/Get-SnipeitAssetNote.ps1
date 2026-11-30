@@ -23,6 +23,9 @@ Get-SnipeitAssetNote -asset_id 101
 
 .EXAMPLE
 Get-SnipeitAsset -id 101 | Get-SnipeitAssetNote
+
+.NOTES
+On unpatched Snipe-IT servers, the returned username property is always null because NotesController::index eager-loads the user relation via target_id instead of created_by.
 #>
 function Get-SnipeitAssetNote {
     [CmdletBinding()]

@@ -20,9 +20,10 @@ New-SnipeitFile [-EntityType] <String> [-id] <Int32> [-File] <Object[]> [-notes 
 
 ## DESCRIPTION
 
-Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload. Preserves raw binary
-bytes and Unicode filenames. Supported entity types include accessories, audits, assets, components, consumables,
-hardware, licenses, locations, maintenances, models, suppliers, users, companies, and departments.
+Attaches one or more files to an allowlisted Snipe-IT entity using multipart/form-data upload.
+Preserves raw binary bytes and Unicode filenames.
+Note: files uploaded with EntityType 'audits' cannot be deleted via the Snipe-IT REST API because
+Snipe-IT omits 'audits' from its DELETE route allowlist.
 
 ## EXAMPLES
 
@@ -36,8 +37,9 @@ New-SnipeitFile -EntityType 'hardware' -id 100 -File 'C:\Docs\manual.pdf' -notes
 
 ### -EntityType
 
-The type of object to upload files to. Supported types: accessories, audits, assets, components, consumables, hardware,
-licenses, locations, maintenances, models, suppliers, users, companies, departments.
+The type of object to upload files to. Supported types:
+accessories, audits, assets, components, consumables, hardware, licenses, locations,
+maintenances, models, suppliers, users, companies, departments.
 
 ```yaml
 Type: String
@@ -164,17 +166,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

@@ -21,11 +21,16 @@ Get-SnipeitLowStockItem [[-search] <String>] [[-sort] <String>] [[-order] <Strin
 
 ## DESCRIPTION
 
-Queries GET /api/v1/low-stock. Results respect server permissions and company scoping. The server uses its configured
-alert threshold and current checkouts to select low-stock rows. No threshold override is available. Row id is a
-composite key such as consumable-5; item.id is the inventory ID. Do not use the row id as an inventory mutation ID.
-Models and licenses cannot use quantity adjustment. Use PreserveResponse for the unmodified response envelope. It takes
-precedence over all.
+Queries GET /api/v1/low-stock. Results respect server permissions and company scoping.
+The server uses its configured alert threshold and current checkouts to select
+low-stock rows. No threshold override is available. Row id is a composite key
+such as consumable-5; item.id is the inventory ID. Do not use the row id as an
+inventory mutation ID. Models and licenses cannot use quantity adjustment.
+Use PreserveResponse for the unmodified response envelope. It takes precedence over all.
+Note: on upstream Snipe-IT 8986cbdbff, Helper::checkLowInventory omits qty (returning 0) and computes
+percent inconsistently across depleted item types; treat returned rows as already selected by the server
+rather than recomputing eligibility from qty, percent, or remaining alone (consumables with auto-consume
+disabled filter on consumed count rather than remaining).
 
 ## EXAMPLES
 
@@ -182,17 +187,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
-
 ## NOTES
 
 ## RELATED LINKS

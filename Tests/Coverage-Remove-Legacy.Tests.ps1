@@ -475,7 +475,10 @@ Describe "Remove-SnipeitSupplier" {
 Describe "Remove-SnipeitUser" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; consumables_count = 0 } }
+                return $null
+            }
         }
     }
 
@@ -491,7 +494,7 @@ Describe "Remove-SnipeitUser" {
     It "Handles array of ids" {
         InModuleScope 'SnipeitPS' {
             Remove-SnipeitUser -id 1,2,3 -Confirm:$false
-            Should -Invoke Invoke-SnipeitMethod -Times 3
+            Should -Invoke Invoke-SnipeitMethod -Times 3 -ParameterFilter { $Method -eq "Delete" }
         }
     }
 
@@ -499,7 +502,7 @@ Describe "Remove-SnipeitUser" {
         InModuleScope 'SnipeitPS' {
             [PSCustomObject]@{ id = 5 } | Remove-SnipeitUser -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
-                $Api -eq "/api/v1/users/5"
+                $Api -eq "/api/v1/users/5" -and $Method -eq "Delete"
             }
         }
     }
