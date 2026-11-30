@@ -5,6 +5,8 @@ BeforeDiscovery {
 Describe 'Additional action field contracts' {
     InModuleScope SnipeitPS {
         BeforeEach {
+            $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
             $script:actionSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:actionSession.ThrottleLimit = 0
@@ -20,11 +22,19 @@ Describe 'Additional action field contracts' {
                 $json = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json }
                 $script:actionCalls.Add(@{ Path = $parsed.AbsolutePath; Query = $query; RawQuery = $parsed.Query; Json = $json })
                 if ($Method -eq 'Get') {
-                    [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 1 }) }
+                    if ($parsed.AbsolutePath -match '^/api/v1/hardware/\d+$') {
+                        [pscustomobject]@{ id = 1; assigned_to = $null }
+                    } else {
+                        [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 1 }) }
+                    }
                 } else {
                     [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
                 }
             }
+        }
+
+        AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
         }
 
         Context '<Command> filters' -ForEach @(
@@ -99,10 +109,11 @@ Describe 'Additional action field contracts' {
         ) {
             $parameters = @{ $Target = 12 }
             Set-SnipeitAsset -id $Ids @parameters -Session $script:actionSession -Confirm:$false
-            $script:actionCalls.Count | Should -Be 1
-            $script:actionCalls[0].Json.$Target | Should -Be 12
+            $expectedCalls = if ($Target -eq 'assigned_asset') { 2 } else { 1 }
+            $script:actionCalls.Count | Should -Be $expectedCalls
+            $script:actionCalls[-1].Json.$Target | Should -Be 12
             $path = if ($Mode -eq 'single') { '/api/v1/hardware/4' } else { '/api/v1/hardware/bulk' }
-            $script:actionCalls[0].Path | Should -BeExactly $path
+            $script:actionCalls[-1].Path | Should -BeExactly $path
         }
 
         It 'Rejects conflicting asset update assignment targets before HTTP' {

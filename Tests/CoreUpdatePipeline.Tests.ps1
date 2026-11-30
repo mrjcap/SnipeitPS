@@ -10,7 +10,10 @@ Describe 'Core update pipeline routing' {
             $script:pipelineSession.ThrottleLimit = 0
             $script:pipelineCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
-                param($Uri, $Body)
+                param($Uri, $Body, $Method)
+                if ([string]$Method -eq 'Get') {
+                    return [pscustomobject]@{ id = 1; company = $null }
+                }
                 $script:pipelineCalls.Add(@{
                     Path = ([uri]$Uri).AbsolutePath
                     Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json

@@ -340,7 +340,12 @@ Describe "New-SnipeitManufacturer" {
 Describe "Set-SnipeitAssetOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 3; assigned_to = $null }
+                }
+                return $null
+            }
         }
     }
 
@@ -376,6 +381,7 @@ Describe "Set-SnipeitAssetOwner" {
         InModuleScope 'SnipeitPS' {
             Set-SnipeitAssetOwner -id 1 -assigned_id 3 -checkout_to_type asset -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
+                $null -ne $Body -and
                 $Body.assigned_asset -eq 3
             }
         }

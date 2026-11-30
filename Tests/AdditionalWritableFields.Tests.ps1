@@ -11,6 +11,9 @@ Describe 'Additional writable resource fields' {
             $script:fieldCalls = [System.Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod -ModuleName SnipeitPS {
                 param($Body, $Uri, $Method)
+                if ([string]$Method -eq 'Get') {
+                    return [pscustomobject]@{ id = 1; company = $null }
+                }
                 $script:fieldCalls.Add(@{
                     Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                     Uri = $Uri
