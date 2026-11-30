@@ -62,10 +62,10 @@ Describe 'Current model requestability and default purchase costs' {
                 $body = $call.Json | ConvertFrom-Json
                 $body.PSObject.Properties.Name | Should -Contain 'default_purchase_cost'
                 if ($null -eq $value) { $body.default_purchase_cost | Should -BeNullOrEmpty }
-                elseif ($value -eq 99999999999999999.99d) {
-                    $call.Json | Should -Match '"default_purchase_cost":99999999999999999\.99'
+                else {
+                    ($call.Json -match '"default_purchase_cost"\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)(?=[,}])') | Should -BeTrue
+                    [decimal]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture) | Should -Be $value
                 }
-                else { $body.default_purchase_cost | Should -Be $value }
                 $acquisitionField = if ($Method -eq 'POST') { 'purchase_cost' } else { 'unit_cost' }
                 $body.$acquisitionField | Should -Be $Extra[$acquisitionField]
                 $body.PSObject.Properties.Name | Should -Not -Contain 'Session'
