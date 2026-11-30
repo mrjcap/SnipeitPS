@@ -179,12 +179,12 @@ function Invoke-SnipeitImport {
                     throw [System.InvalidOperationException]::new("Import ID $import_id was not found among imports accessible to the current user; aborting before run-backup triggers a full server backup.")
                 }
             }
-            $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-            $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-            if ($null -eq $sessUrl) {
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+            $sessUrl = $endpoint.Url
+            if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
                 throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
             }
-            $baseUri = ([string]$sessUrl).TrimEnd('/')
+            $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
             $processUri = "$baseUri$script:SnipeitApiPrefix/imports/process/$import_id"
 
             $req = @{

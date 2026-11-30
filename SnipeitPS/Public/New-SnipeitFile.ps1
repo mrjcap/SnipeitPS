@@ -68,9 +68,9 @@ function New-SnipeitFile {
         }
 
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
-            $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-            $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-            if ($null -eq $sessUrl) {
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+            $sessUrl = $endpoint.Url
+            if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
                 throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
             }
             $canonicalEntityType = $EntityType.ToLowerInvariant()
@@ -119,7 +119,7 @@ function New-SnipeitFile {
                     throw [System.InvalidOperationException]::new("$userCheckDetail Uploading files to a soft-deleted user hides them from show and delete endpoints under FMCS on unpatched servers. Restore the user first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                 }
             }
-            $baseUri = ([string]$sessUrl).TrimEnd('/')
+            $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
             $resolvedPath = Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/{object_type}/{id}/files" -PathParameter @{
                 object_type = $canonicalEntityType
                 id          = $id

@@ -130,17 +130,17 @@ function Invoke-SnipeitQuantityAdjustment {
                 }
             }
             if ($PSBoundParameters.ContainsKey('File')) {
-                $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-                $sessionUrl = if ($activeSession -is [Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+                $sessionUrl = $endpoint.Url
                 if ([string]::IsNullOrWhiteSpace([string]$sessionUrl)) {
                     throw [InvalidOperationException]::new('Use Connect-SnipeitPS or supply Session before adjusting quantity.')
                 }
-                $uri = ([string]$sessionUrl).TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
+                $uri = ([string]$sessionUrl).Trim().TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
                 $fields = $body.Clone()
                 if ($null -ne $fields['unit_cost']) {
                     $fields['unit_cost'] = $unit_cost.ToString([Globalization.CultureInfo]::InvariantCulture)
                 }
-                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $activeSession -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
+                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $endpoint.Session -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
             } else {
                 Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/$route/{id}/adjust-quantity" -RouteTokens @{ id = $resourceId } -Method Post -Body $body -Session $Session
             }

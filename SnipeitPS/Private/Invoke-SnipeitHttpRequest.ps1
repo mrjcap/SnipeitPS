@@ -10,16 +10,75 @@ function Invoke-SnipeitHttpRequest {
         [switch]$LegacyErrors
     )
 
-    $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
+    $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+    $activeSession = $endpoint.Session
+    $sessUrl = $endpoint.Url
+    $sessApiKey = $endpoint.ApiKey
+    $reqUri = ([string]$Request['Uri']).Trim()
 
-    $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-    $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['apiKey'] } else { $activeSession.ApiKey }
+    if ($null -ne $sessUrl -and -not [string]::IsNullOrWhiteSpace([string]$sessUrl) -and $null -ne $sessApiKey) {
+        $validatedSession = Resolve-SnipeitValidatedBaseUrl -Url $sessUrl -ParameterName 'Session.Url'
 
-    if ($null -ne $sessUrl -and $null -ne $sessApiKey) {
-        $parsedUrl = $null
-        if (-not [System.Uri]::TryCreate([string]$sessUrl, [System.UriKind]::Absolute, [ref]$parsedUrl) -or
-            $parsedUrl.Scheme -ne 'https') {
-            throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'Session.Url')
+        $parsedReqUri = $null
+        if ([string]::IsNullOrWhiteSpace($reqUri) -or
+            -not [System.Uri]::TryCreate($reqUri, [System.UriKind]::Absolute, [ref]$parsedReqUri) -or
+            -not [string]::Equals($parsedReqUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
+        }
+        $reqSchemeSep = $reqUri.IndexOf('://', [System.StringComparison]::Ordinal)
+        if ($reqSchemeSep -lt 0) {
+            throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
+        }
+        $reqAfterScheme = $reqUri.Substring($reqSchemeSep + 3)
+        $reqDelim = $reqAfterScheme.IndexOfAny([char[]]@('/', '\', '?', '#'))
+        $reqAuthority = if ($reqDelim -ge 0) { $reqAfterScheme.Substring(0, $reqDelim) } else { $reqAfterScheme }
+        $reqRest = if ($reqDelim -ge 0) { $reqAfterScheme.Substring($reqDelim) } else { '' }
+        $reqQueryOrFrag = $reqRest.IndexOfAny([char[]]@('?', '#'))
+        $rawReqPath = if ($reqQueryOrFrag -ge 0) { $reqRest.Substring(0, $reqQueryOrFrag) } else { $reqRest }
+
+        if (-not [string]::IsNullOrEmpty($parsedReqUri.UserInfo) -or $reqAuthority.Contains('@')) {
+            throw [System.ArgumentException]::new('Request URI must not include embedded credentials.', 'Request.Uri')
+        }
+        $decodedReqPath = $rawReqPath
+        for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+            if ($decodedReqPath.Contains('\')) {
+                throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
+            }
+            if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+                foreach ($segment in ($decodedReqPath -split '/')) {
+                    if ($segment -eq '.' -or $segment -eq '..') {
+                        throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
+                    }
+                }
+            }
+            $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
+            if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
+                break
+            }
+            $decodedReqPath = $nextDecoded
+        }
+        if ($decodedReqPath.Contains('\')) {
+            throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
+        }
+        if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+            foreach ($segment in ($decodedReqPath -split '/')) {
+                if ($segment -eq '.' -or $segment -eq '..') {
+                    throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
+                }
+            }
+        }
+
+        $sessionOrigin = $validatedSession.Origin
+        $requestOrigin = $parsedReqUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+        if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw [System.InvalidOperationException]::new("Request URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
+        }
+        $sessionBasePath = $validatedSession.BasePath
+        $requestPath = $parsedReqUri.AbsolutePath
+        if (-not [string]::IsNullOrEmpty($sessionBasePath) -and
+            -not $requestPath.Equals($sessionBasePath, [System.StringComparison]::Ordinal) -and
+            -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
+            throw [System.InvalidOperationException]::new("Request URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
         }
 
         if ($sessApiKey -is [System.Security.SecureString]) {
@@ -35,7 +94,6 @@ function Invoke-SnipeitHttpRequest {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
     }
 
-    $reqUri = [string]$Request['Uri']
     $reqMethod = if ($Request.ContainsKey('Method') -and $Request['Method']) { [string]$Request['Method'] } else { 'GET' }
 
     $_headers = @{
@@ -77,7 +135,9 @@ function Invoke-SnipeitHttpRequest {
         }
     }
 
-    Wait-SnipeitSessionThrottle -Session $activeSession
+    if ($endpoint.ShareThrottle) {
+        Wait-SnipeitSessionThrottle -Session $activeSession
+    }
 
     if ($DebugPreference -ne 'SilentlyContinue') {
         $debugSplat = $splatParameters.Clone()
