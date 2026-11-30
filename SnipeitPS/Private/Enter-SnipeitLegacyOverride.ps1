@@ -43,8 +43,14 @@ function Enter-SnipeitLegacyOverride {
             $parsedUri = $null
             if ([string]::IsNullOrWhiteSpace($trimmedUrl) -or
                 -not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUri) -or
-                $parsedUri.Scheme -ne 'https') {
+                -not [string]::Equals($parsedUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
                 throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
+            }
+            if (-not [string]::IsNullOrEmpty($parsedUri.UserInfo)) {
+                throw [System.ArgumentException]::new('Snipe-IT URL must not include embedded credentials.', 'url')
+            }
+            if (-not [string]::IsNullOrEmpty($parsedUri.Query) -or -not [string]::IsNullOrEmpty($parsedUri.Fragment)) {
+                throw [System.ArgumentException]::new('Snipe-IT base URL must not include a query string or fragment.', 'url')
             }
             $normalizedUrl = $trimmedUrl.TrimEnd('/')
         }
