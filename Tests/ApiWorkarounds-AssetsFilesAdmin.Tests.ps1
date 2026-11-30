@@ -326,6 +326,13 @@ Describe 'Snipe-IT API Tier 2 asset, file, import, backup, and admin pre-flight 
                 { New-SnipeitAccountRequest -asset_id 102 -Session $script:t4Session -Confirm:$false } | Should -Throw '*Account 404 lookup failed*'
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
 
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ status = 'error'; messages = 'HTTP 404 lookup failed' }
+                } -ParameterFilter { $Method -eq 'GET' -and $Uri -like '*/account/assets*' }
+
+                { New-SnipeitAccountRequest -asset_id 104 -Session $script:t4Session -Confirm:$false } | Should -Throw '*HTTP 404 lookup failed*'
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
+
                 Mock Invoke-SnipeitMethod {
                     $err = [System.Management.Automation.ErrorRecord]::new(
                         [System.InvalidOperationException]::new('HTTP 404 error from Snipe-IT API: Not Found'),

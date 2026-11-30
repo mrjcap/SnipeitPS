@@ -104,7 +104,6 @@ function New-SnipeitAccountRequest {
                         }
                     } catch {
                         $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
-                        $errText = [string]$errRecord.Exception.Message
                         $targetStatusCode = $null
                         if ($errRecord.TargetObject -is [System.Collections.IDictionary]) {
                             $hasStatusKey = if ($null -ne $errRecord.TargetObject.PSObject.Methods['ContainsKey']) {
@@ -120,8 +119,11 @@ function New-SnipeitAccountRequest {
                         } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.PSObject.Properties['Response'] -and
                             $null -ne $errRecord.Exception.Response -and $null -ne $errRecord.Exception.Response.PSObject.Properties['StatusCode']) {
                             $targetStatusCode = $errRecord.Exception.Response.StatusCode
-                        } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
-                            $targetStatusCode = [int]$Matches[1]
+                        } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.InnerException -and
+                            $null -ne $errRecord.Exception.InnerException.PSObject.Properties['Response'] -and
+                            $null -ne $errRecord.Exception.InnerException.Response -and
+                            $null -ne $errRecord.Exception.InnerException.Response.PSObject.Properties['StatusCode']) {
+                            $targetStatusCode = $errRecord.Exception.InnerException.Response.StatusCode
                         }
                         $parsedStatusCode = 0
                         $hasNumericStatus = $false
