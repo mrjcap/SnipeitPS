@@ -122,6 +122,9 @@ function Set-SnipeitAssetOwner {
         if ($PSCmdlet.ParameterSetName -eq 'ById') {
             foreach ($asset_id in $id) {
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
+                    if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId $assigned_id -Session $Session
+                    }
                     $Parameters = @{
                         Api         = "$script:SnipeitApiPrefix/hardware/$asset_id/checkout"
                         Route       = "$script:SnipeitApiPrefix/hardware/{id}/checkout"
@@ -138,6 +141,12 @@ function Set-SnipeitAssetOwner {
         } elseif ($PSCmdlet.ParameterSetName -eq 'ByTag') {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
+                    if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        $sourceAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/bytag/{tag}" -RouteTokens @{ tag = $asset_tag } -Method GET -Session $Session
+                        if ($null -ne $sourceAsset -and $sourceAsset.PSObject.Properties['id'] -and $null -ne $sourceAsset.id) {
+                            Assert-SnipeitAssetNoCycle -SourceAssetIds @([int]$sourceAsset.id) -TargetAssetId $assigned_id -Session $Session
+                        }
+                    }
                     $Parameters = @{
                         Api         = "$script:SnipeitApiPrefix/hardware/bytag/$asset_tag/checkout"
                         Route       = "$script:SnipeitApiPrefix/hardware/bytag/{tag}/checkout"

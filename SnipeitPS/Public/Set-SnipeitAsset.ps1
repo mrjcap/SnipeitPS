@@ -305,6 +305,9 @@ function Set-SnipeitAsset() {
                         Set-SnipeitPSLegacyUrl -url $url
                         $legacyApplied = $true
                     }
+                    if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset'] -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $Session
+                    }
                     $result = Invoke-SnipeitMethod @Parameters
                     $result
                 } finally {
@@ -332,6 +335,9 @@ function Set-SnipeitAsset() {
                         if ($hasLegacyUrl) {
                             Set-SnipeitPSLegacyUrl -url $url
                             $legacyApplied = $true
+                        }
+                        if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset'] -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                            Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $Session
                         }
                         $result = Invoke-SnipeitMethod @Parameters
                         $result

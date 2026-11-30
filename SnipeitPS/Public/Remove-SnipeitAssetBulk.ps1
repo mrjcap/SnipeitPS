@@ -55,6 +55,37 @@ function Remove-SnipeitAssetBulk {
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $($accumulatedIds -join ', '))"
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Delete Hardware Assets")) {
             foreach ($assetId in $accumulatedIds) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    $existing = $null
+                    $preflightError = $null
+                    try {
+                        $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -GetParameters @{ components = 'true' } -Session $Session -ErrorAction Stop
+                    } catch {
+                        $preflightError = $_.Exception.Message
+                    }
+                    if ($null -ne $preflightError -or $null -eq $existing) {
+                        $msg = if ($preflightError) {
+                            "Cannot verify asset $assetId before deletion because its pre-flight lookup failed: $preflightError"
+                        } else {
+                            "Cannot verify asset $assetId before deletion because its pre-flight lookup returned no record."
+                        }
+                        Write-Error $msg
+                        [pscustomobject]@{ PSTypeName = 'SnipeitPS.AssetBulkDeleteResult'; id = $assetId; status = 'error'; messages = $msg; payload = $null }
+                        continue
+                    }
+                    if ($existing.PSObject.Properties['assigned_to'] -and $null -ne $existing.assigned_to) {
+                        $msg = "Asset $assetId is currently checked out; check in via Reset-SnipeitAssetOwner before deleting (or set SNIPEITPS_SKIP_PREFLIGHT=1)."
+                        Write-Error $msg
+                        [pscustomobject]@{ PSTypeName = 'SnipeitPS.AssetBulkDeleteResult'; id = $assetId; status = 'error'; messages = $msg; payload = $null }
+                        continue
+                    }
+                    if ($existing.PSObject.Properties['components'] -and @($existing.components).Count -gt 0) {
+                        $msg = "Asset $assetId has $(@($existing.components).Count) installed component assignment(s); check in components before deleting (or set SNIPEITPS_SKIP_PREFLIGHT=1)."
+                        Write-Error $msg
+                        [pscustomobject]@{ PSTypeName = 'SnipeitPS.AssetBulkDeleteResult'; id = $assetId; status = 'error'; messages = $msg; payload = $null }
+                        continue
+                    }
+                }
                 $params = @{
                     Api              = "$script:SnipeitApiPrefix/hardware/$assetId"
                     Method           = 'DELETE'
@@ -65,20 +96,22 @@ function Remove-SnipeitAssetBulk {
                 $result = Invoke-SnipeitMethod @params -ErrorVariable requestErrors
                 if ($null -ne $result) {
                     [pscustomobject]@{
-                        id = $assetId
-                        status = $result.status
-                        messages = $result.messages
-                        payload = $result.payload
+                        PSTypeName = 'SnipeitPS.AssetBulkDeleteResult'
+                        id         = $assetId
+                        status     = $result.status
+                        messages   = $result.messages
+                        payload    = $result.payload
                     }
                 } elseif ($requestErrors.Count -gt 0) {
                     $failure = $requestErrors[-1]
                     $response = $failure.TargetObject
                     $isApiError = $failure.FullyQualifiedErrorId -like 'SnipeitApiError*'
                     [pscustomobject]@{
-                        id = $assetId
-                        status = 'error'
-                        messages = if ($isApiError) { $response.messages } else { $failure.Exception.Message }
-                        payload = if ($isApiError) { $response.payload } else { $response }
+                        PSTypeName = 'SnipeitPS.AssetBulkDeleteResult'
+                        id         = $assetId
+                        status     = 'error'
+                        messages   = if ($isApiError) { $response.messages } else { $failure.Exception.Message }
+                        payload    = if ($isApiError) { $response.payload } else { $response }
                     }
                 }
             }

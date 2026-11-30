@@ -97,6 +97,18 @@ function Save-SnipeitBackup {
 
         if ($PSCmdlet.ShouldProcess($targetName, "Download backup")) {
             try {
+                if ($PSCmdlet.ParameterSetName -eq 'Latest' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $Session)
+                    $zipBackups = @($backups | Where-Object {
+                        $null -ne $_ -and (
+                            ($_.PSObject.Properties['filename'] -and [string]$_.filename -match '\.zip$') -or
+                            ($_.PSObject.Properties['name'] -and [string]$_.name -match '\.zip$')
+                        )
+                    })
+                    if ($zipBackups.Count -eq 0) {
+                        throw [System.InvalidOperationException]::new('No backup archives exist on the server; aborting /download/latest to avoid a Snipe-IT HTTP 500 error.')
+                    }
+                }
                 $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $downloadSession
 
                 [PSCustomObject]@{

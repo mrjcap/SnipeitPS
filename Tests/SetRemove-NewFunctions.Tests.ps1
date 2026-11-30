@@ -185,7 +185,12 @@ Describe "Remove-SnipeitStatus" {
 Describe "Remove-SnipeitGroup" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ total = 0; rows = @() }
+                }
+                return $null
+            }
         }
     }
 
@@ -241,7 +246,15 @@ Describe "Remove-SnipeitFieldset" {
 Describe "Remove-SnipeitAssetFile" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return @(
+                        [pscustomobject]@{ id = 7; filename = 'doc.pdf' },
+                        [pscustomobject]@{ id = 55; filename = 'doc2.pdf' }
+                    )
+                }
+                return $null
+            }
         }
     }
 

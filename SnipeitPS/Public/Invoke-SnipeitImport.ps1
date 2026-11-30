@@ -135,8 +135,24 @@ function Invoke-SnipeitImport {
             }
         }
 
+        $canonicalImportTypes = @{
+            asset        = 'asset'
+            assethistory = 'assetHistory'
+            assetmodel   = 'assetModel'
+            accessory    = 'accessory'
+            consumable   = 'consumable'
+            component    = 'component'
+            license      = 'license'
+            user         = 'user'
+            location     = 'location'
+            supplier     = 'supplier'
+            manufacturer = 'manufacturer'
+            category     = 'category'
+        }
+        $canonicalImportType = $canonicalImportTypes[$ImportType.ToLowerInvariant()]
+
         $body = @{
-            'import-type'     = $ImportType
+            'import-type'     = $canonicalImportType
             'column-mappings' = if ($PSBoundParameters.ContainsKey('ColumnMappings')) { $ColumnMappings } else { $null }
         }
 
@@ -155,7 +171,14 @@ function Invoke-SnipeitImport {
             if ($PSBoundParameters.ContainsKey('MatchFirstname')) { $body['match_firstname'] = [bool]$MatchFirstname }
         }
 
-        if ($PSCmdlet.ShouldProcess("Process import $import_id ($ImportType)", "Process import")) {
+        if ($PSCmdlet.ShouldProcess("Process import $import_id ($canonicalImportType)", "Process import")) {
+            if ($RunBackup -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                $existingImports = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/imports" -Method GET -Session $Session)
+                $matchedImport = $existingImports | Where-Object { $null -ne $_ -and $_.PSObject.Properties['id'] -and [int]$_.id -eq $import_id } | Select-Object -First 1
+                if ($null -eq $matchedImport) {
+                    throw [System.InvalidOperationException]::new("Import ID $import_id was not found among imports accessible to the current user; aborting before run-backup triggers a full server backup.")
+                }
+            }
             $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
             $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
             if ($null -eq $sessUrl) {

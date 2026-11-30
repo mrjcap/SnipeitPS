@@ -63,6 +63,7 @@ function New-SnipeitAccountRequest {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $heldAssetIds = $null
     }
 
     process {
@@ -76,6 +77,31 @@ function New-SnipeitAccountRequest {
         $tokens = @{}
         $tokens[$requestType] = $requestId
         if ($PSCmdlet.ShouldProcess("$($PSCmdlet.ParameterSetName) ID $requestId", $MyInvocation.MyCommand.Name)) {
+            if ($requestType -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                if ($null -eq $heldAssetIds) {
+                    $heldAssetIds = [System.Collections.Generic.HashSet[int]]::new()
+                    try {
+                        $heldAssets = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session -ErrorAction Stop)
+                        foreach ($held in $heldAssets) {
+                            if ($null -ne $held -and $held.PSObject.Properties['id'] -and $null -ne $held.id) {
+                                [void]$heldAssetIds.Add([int]$held.id)
+                            }
+                        }
+                    } catch {
+                        $isNotFound = $_.Exception.Message -match '\b404\b' -or
+                            ($_.TargetObject -is [System.Collections.IDictionary] -and $_.TargetObject['StatusCode'] -eq 404)
+                        if ($isNotFound) {
+                            Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
+                        } else {
+                            $heldAssetIds = $null
+                            throw
+                        }
+                    }
+                }
+                if ($heldAssetIds.Contains($requestId)) {
+                    throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested again.")
+                }
+            }
             $Parameters = @{
                 Route       = $route
                 RouteTokens = $tokens

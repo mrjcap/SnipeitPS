@@ -46,16 +46,35 @@ function Remove-SnipeitFile {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $seenPairs = [System.Collections.Generic.HashSet[string]]::new()
     }
 
     process {
+        $canonicalEntityType = $EntityType.ToLowerInvariant()
         foreach ($singleId in $id) {
+            $activeFiles = $null
+            $loadedActiveFiles = $false
             foreach ($singleFileId in $file_id) {
-                if ($PSCmdlet.ShouldProcess("Remove file $singleFileId from $EntityType $singleId", "Remove file")) {
+                $pairKey = "$canonicalEntityType|$singleId|$singleFileId"
+                if (-not $seenPairs.Add($pairKey)) { continue }
+                if ($PSCmdlet.ShouldProcess("Remove file $singleFileId from $canonicalEntityType $singleId", "Remove file")) {
+                    if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        if (-not $loadedActiveFiles) {
+                            $activeFiles = @(Invoke-SnipeitMethod -Route '/api/v1/{object_type}/{id}/files' -PathParameter @{ object_type = $canonicalEntityType; id = $singleId } -Method GET -Paginate -Session $Session)
+                            $loadedActiveFiles = $true
+                        }
+                        $matchedRow = $activeFiles | Where-Object { $null -ne $_ -and $_.PSObject.Properties['id'] -and [int]$_.id -eq $singleFileId } | Select-Object -First 1
+                        if ($null -eq $matchedRow) {
+                            throw [System.InvalidOperationException]::new("File ID $singleFileId is not an active attachment on $canonicalEntityType $singleId; aborting delete to prevent duplicate upload-deleted logs.")
+                        }
+                        if ($canonicalEntityType -in @('assets', 'hardware') -and $matchedRow.PSObject.Properties['filename'] -and [string]$matchedRow.filename -match '^audits-\d+-') {
+                            throw [System.InvalidOperationException]::new("File ID $singleFileId ('$($matchedRow.filename)') is an audit upload; deleting it via '$canonicalEntityType' leaves bytes orphaned under private_uploads/audits on Snipe-IT.")
+                        }
+                    }
                     $params = @{
                         Route         = '/api/v1/{object_type}/{id}/files/{file_id}/delete'
                         PathParameter = @{
-                            object_type = $EntityType
+                            object_type = $canonicalEntityType
                             id          = $singleId
                             file_id     = $singleFileId
                         }

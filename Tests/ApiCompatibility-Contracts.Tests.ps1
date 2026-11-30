@@ -5,6 +5,8 @@ BeforeDiscovery {
 Describe 'Verified API compatibility contracts' {
     InModuleScope SnipeitPS {
         BeforeEach {
+            $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             $script:SnipeitPSSession.url = 'https://contract.invalid'
             $script:SnipeitPSSession.apiKey = 'test-only-key'
             $script:SnipeitPSSession.throttleLimit = 0
@@ -14,6 +16,10 @@ Describe 'Verified API compatibility contracts' {
                 $script:requests.Add([pscustomobject]@{ Uri = [string]$Uri; Method = $Method; Body = $parsed })
                 [pscustomobject]@{ status = 'success'; messages = 'Saved'; payload = [pscustomobject]@{ id = 1 } }
             }
+        }
+
+        AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
         }
 
         It 'New-SnipeitUser sends replacement company_ids for multiple companies and legacy alias' {
@@ -50,10 +56,11 @@ Describe 'Verified API compatibility contracts' {
 
         It 'Remove-SnipeitAssetBulk deletes each unique ID and emits associated outcomes' {
             $result = @(Remove-SnipeitAssetBulk -id 5,9,5 -Confirm:$false)
-            $script:requests.Count | Should -Be 2
-            $script:requests[0].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/5'
-            $script:requests[1].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/9'
-            $script:requests[0].Method | Should -Be 'DELETE'
+            $deletes = @($script:requests | Where-Object { $_.Method -eq 'DELETE' })
+            $deletes.Count | Should -Be 2
+            $deletes[0].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/5'
+            $deletes[1].Uri | Should -Be 'https://contract.invalid/api/v1/hardware/9'
+            $deletes[0].Method | Should -Be 'DELETE'
             $result.id | Should -Be @(5,9)
             $result[0].status | Should -Be 'success'
             $result[0].messages | Should -Be 'Saved'
@@ -80,7 +87,8 @@ Describe 'Verified API compatibility contracts' {
             Update-SnipeitAssetBulk -id 1,2 -notes x -Session $session -Confirm:$false
             Remove-SnipeitAssetBulk -id 3 -Session $session -Confirm:$false
             $script:requests[0].Uri | Should -Be 'https://other.invalid/api/v1/hardware/bulk'
-            $script:requests[1].Uri | Should -Be 'https://other.invalid/api/v1/hardware/3'
+            $script:requests[1].Uri | Should -Be 'https://other.invalid/api/v1/hardware/3?components=true'
+            $script:requests[2].Uri | Should -Be 'https://other.invalid/api/v1/hardware/3'
         }
 
         It 'Bulk mutations honor WhatIf without HTTP calls' {
