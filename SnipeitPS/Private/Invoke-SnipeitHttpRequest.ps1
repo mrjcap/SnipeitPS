@@ -53,6 +53,18 @@ function Invoke-SnipeitHttpRequest {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'Session.Url')
         }
 
+        $reqUri = [string]$Request['Uri']
+        $parsedReqUri = $null
+        if (-not [System.Uri]::TryCreate($reqUri.Trim(), [System.UriKind]::Absolute, [ref]$parsedReqUri) -or
+            $parsedReqUri.Scheme -ne 'https') {
+            throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
+        }
+        $sessionOrigin = $parsedUrl.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+        $requestOrigin = $parsedReqUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+        if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw [System.InvalidOperationException]::new("Request URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
+        }
+
         if ($sessApiKey -is [System.Security.SecureString]) {
             if ($script:IsPowerShell7) {
                 $Token = ConvertFrom-SecureString -SecureString $sessApiKey -AsPlainText
@@ -66,7 +78,6 @@ function Invoke-SnipeitHttpRequest {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
     }
 
-    $reqUri = [string]$Request['Uri']
     $reqMethod = if ($Request.ContainsKey('Method') -and $Request['Method']) { [string]$Request['Method'] } else { 'GET' }
 
     $_headers = @{

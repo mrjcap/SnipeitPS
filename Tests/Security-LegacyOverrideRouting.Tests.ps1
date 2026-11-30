@@ -2,8 +2,22 @@ BeforeDiscovery {
     Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
 }
 
+BeforeAll {
+    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+}
+
 Describe 'Legacy -url and -apiKey override tenant routing' {
     InModuleScope SnipeitPS {
+        BeforeAll {
+            function New-TestSecureSecret {
+                param([string]$Value)
+                $sec = [System.Security.SecureString]::new()
+                foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
+                $sec.MakeReadOnly()
+                return $sec
+            }
+        }
+
         BeforeEach {
             $script:savedUrl = $script:SnipeitPSSession['url']
             $script:savedApiKey = $script:SnipeitPSSession['apiKey']
@@ -12,7 +26,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:savedThrottleLimit = $script:SnipeitPSSession['throttleLimit']
 
             $script:SnipeitPSSession['url'] = 'https://tenant-a.invalid'
-            $script:SnipeitPSSession['apiKey'] = ConvertTo-SecureString 'key-tenant-a' -AsPlainText -Force
+            $script:SnipeitPSSession['apiKey'] = New-TestSecureSecret 'key-tenant-a'
             $script:SnipeitPSSession['legacyUrl'] = $null
             $script:SnipeitPSSession['legacyApiKey'] = $null
             $script:SnipeitPSSession['throttleLimit'] = 0
@@ -89,14 +103,41 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
 
         It 'Never overrides an explicit SnipeitSession with global legacy override fields' {
             $script:SnipeitPSSession['legacyUrl'] = 'https://stale-legacy.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-SecureString 'stale-key' -AsPlainText -Force
-            $explicitSession = [SnipeitSession]::new('https://explicit-tenant.invalid', (ConvertTo-SecureString 'explicit-key' -AsPlainText -Force))
+            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'stale-key'
+            $explicitSession = [SnipeitSession]::new('https://explicit-tenant.invalid', (New-TestSecureSecret 'explicit-key'))
             $explicitSession.ThrottleLimit = 0
 
             $null = Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -Session $explicitSession
             $script:captured.Count | Should -Be 1
             $script:captured[0].Uri | Should -Be 'https://explicit-tenant.invalid/api/v1/hardware'
             $script:captured[0].Auth | Should -Be 'Bearer explicit-key'
+        }
+
+        It 'Rejects a request URI whose origin differs from the selected session origin before attaching bearer credentials' {
+            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
+            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'key-tenant-b'
+
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-a.invalid/api/v1/imports'; Method = 'POST' } } |
+                Should -Throw '*does not match active session origin*'
+            $script:captured.Count | Should -Be 0
+        }
+
+        It 'Routes multipart uploads from New-SnipeitImport, New-SnipeitFile, and Invoke-SnipeitQuantityAdjustment to legacyUrl with legacyApiKey' {
+            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
+            $script:SnipeitPSSession['legacyApiKey'] = New-TestSecureSecret 'key-tenant-b'
+
+            $uploadFile = Join-Path $TestDrive 'upload.csv'
+            [System.IO.File]::WriteAllText($uploadFile, 'name,asset_tag')
+
+            $null = New-SnipeitImport -File $uploadFile -Confirm:$false
+            $null = New-SnipeitFile -EntityType hardware -id 7 -File $uploadFile -Confirm:$false
+            $null = Invoke-SnipeitQuantityAdjustment -EntityType Accessory -resource_id 5 -amount 1 -note 'Restock' -File $uploadFile -Confirm:$false
+
+            $script:captured.Count | Should -Be 3
+            foreach ($call in $script:captured) {
+                $call.Uri | Should -BeLike 'https://tenant-b.invalid/*'
+                $call.Auth | Should -Be 'Bearer key-tenant-b'
+            }
         }
     }
 }
