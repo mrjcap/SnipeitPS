@@ -107,7 +107,7 @@ function Save-SnipeitBackup {
                         throw [System.InvalidOperationException]::new('No backup archives exist on the server; aborting /download/latest to avoid a Snipe-IT HTTP 500 error.')
                     }
                 }
-                $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $activeSession
+                $download = Save-SnipeitApiFile -Uri $apiUri -OutFile $outFile -Force -Session $activeSession -ApiKey $sessionApiKey
 
                 [PSCustomObject]@{
                     PSTypeName  = 'SnipeitPS.BackupDownload'

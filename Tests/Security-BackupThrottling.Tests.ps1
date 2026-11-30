@@ -124,6 +124,51 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
             $script:sleptMs[0] | Should -BeGreaterThan 0
         }
 
+        It 'Sends the API key paired with the begin-captured URL even if the session is reconfigured before download' {
+            $script:SnipeitPSSession['url'] = 'https://tenant-a.invalid'
+            $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'tenant-a-secret'
+            $script:SnipeitPSSession['legacyUrl'] = $null
+            $script:SnipeitPSSession['legacyApiKey'] = $null
+            $script:SnipeitPSSession['throttleLimit'] = 1
+            $script:SnipeitPSSession['throttlePeriod'] = 60000
+            $script:SnipeitPSSession['throttleMode'] = 'Burst'
+            $script:SnipeitPSSession['throttleThreshold'] = 90
+            $script:SnipeitPSSession['throttledRequests'] = [System.Collections.Generic.Queue[long]]::new()
+
+            $script:capturedUri = $null
+            $script:capturedAuth = $null
+            Mock Invoke-RestMethod {
+                $script:SnipeitPSSession['url'] = 'https://tenant-b.invalid'
+                $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'tenant-b-secret'
+                return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ filename = 'latest.zip' }) }
+            }
+            Mock Invoke-WebRequest {
+                param($Uri, $Headers, $OutFile)
+                $script:capturedUri = $Uri
+                $script:capturedAuth = $Headers['Authorization']
+                [System.IO.File]::WriteAllBytes($OutFile, [byte[]]@(1, 2, 3))
+            }
+
+            $outDir = Join-Path $TestDrive 'paired-key'
+            New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+            $null = Save-SnipeitBackup -Latest -path $outDir -Confirm:$false
+            $script:capturedUri | Should -Be 'https://tenant-a.invalid/api/v1/settings/backups/download/latest'
+            $script:capturedAuth | Should -Be 'Bearer tenant-a-secret'
+            $script:SnipeitPSSession['throttledRequests'].Count | Should -Be 2
+            $script:sleptMs.Count | Should -Be 1
+        }
+
+        It 'Rejects an explicit null ApiKey in Save-SnipeitApiFile instead of falling back to the session ApiKey' {
+            $outDir = Join-Path $TestDrive 'null-apikey'
+            New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+            $dest = Join-Path $outDir 'out.zip'
+
+            { Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/settings/backups/download/a.zip' -OutFile $dest -Session $script:throttledSession -ApiKey $null } |
+                Should -Throw '*Connect-SnipeitPS*'
+            Should -Invoke Invoke-WebRequest -Times 0 -Exactly
+        }
+
         It 'Rejects an uninitialized SnipeitSession with an empty Url before HTTP' {
             $emptySession = [SnipeitSession]::new()
             $emptySession.ApiKey = ConvertTo-TestSecureSecret 'key'

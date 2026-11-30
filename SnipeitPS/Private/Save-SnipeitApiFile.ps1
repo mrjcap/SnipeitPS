@@ -21,7 +21,10 @@ function Save-SnipeitApiFile {
         [switch]$Force,
 
         [Parameter(Mandatory = $false)]
-        [object]$Session
+        [object]$Session,
+
+        [Parameter(Mandatory = $false)]
+        [object]$ApiKey
     )
 
     $parsedUri = $null
@@ -32,8 +35,16 @@ function Save-SnipeitApiFile {
 
     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
 
-    $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['apiKey'] } else { $activeSession.ApiKey }
-    if ($null -eq $sessApiKey) {
+    $sessApiKey = if ($PSBoundParameters.ContainsKey('ApiKey')) {
+        $ApiKey
+    } elseif ($activeSession -is [System.Collections.IDictionary]) {
+        $activeSession['apiKey']
+    } else {
+        $activeSession.ApiKey
+    }
+    if ($null -eq $sessApiKey -or
+        ($sessApiKey -is [string] -and [string]::IsNullOrWhiteSpace($sessApiKey)) -or
+        ($sessApiKey -is [System.Security.SecureString] -and $sessApiKey.Length -eq 0)) {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
     }
 
