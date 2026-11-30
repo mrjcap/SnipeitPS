@@ -396,11 +396,26 @@ Describe "Save-SnipeitBackup" {
 
     It "Uses Save-SnipeitApiFile for binary backup downloads instead of Invoke-SnipeitMethod" {
         InModuleScope 'SnipeitPS' {
-            $funcDef = (Get-Command Save-SnipeitBackup).ScriptBlock.ToString()
-            $lines = $funcDef -split "`n" | Where-Object { $_ -notmatch '^\s*#' }
-            $body = $lines -join "`n"
-            $body | Should -Match 'Save-SnipeitApiFile'
-            $body | Should -Not -Match 'Invoke-SnipeitMethod[^\r\n]*download'
+            $prevSkip = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
+            try {
+                $key = ConvertTo-SecureString 'test-key' -AsPlainText -Force
+                $sess = [SnipeitSession]::new('https://contract.invalid', $key)
+                Mock Invoke-SnipeitMethod { throw "Unexpected Invoke-SnipeitMethod call: $Method $Api $Route" }
+                Mock Invoke-SnipeitMethod {
+                    [pscustomobject]@{ filename = 'latest.zip' }
+                } -ParameterFilter { $Method -eq 'GET' -and $Api -eq '/api/v1/settings/backups' }
+                Mock Save-SnipeitApiFile { [pscustomobject]@{ Length = 10; ContentType = 'application/zip' } }
+
+                Save-SnipeitBackup -filename 'named.zip' -path $TestDrive -Session $sess -Confirm:$false | Out-Null
+                Save-SnipeitBackup -Latest -path $TestDrive -Session $sess -Confirm:$false | Out-Null
+
+                Should -Invoke Save-SnipeitApiFile -Times 1 -Exactly -ParameterFilter { $Uri -like '*/settings/backups/download/named.zip' }
+                Should -Invoke Save-SnipeitApiFile -Times 1 -Exactly -ParameterFilter { $Uri -like '*/settings/backups/download/latest' }
+                Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Api -like '*download*' -or $Route -like '*download*' }
+            } finally {
+                $env:SNIPEITPS_SKIP_PREFLIGHT = $prevSkip
+            }
         }
     }
 }
