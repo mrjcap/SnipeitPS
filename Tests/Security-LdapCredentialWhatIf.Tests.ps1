@@ -2,10 +2,24 @@ BeforeDiscovery {
     Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
 }
 
+BeforeAll {
+    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+}
+
 Describe 'Test-SnipeitLdapCredential secret lifecycle and validation' {
     InModuleScope SnipeitPS {
+        BeforeAll {
+            function New-TestSecureSecret {
+                param([string]$Value)
+                $sec = [System.Security.SecureString]::new()
+                foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
+                $sec.MakeReadOnly()
+                return $sec
+            }
+        }
+
         BeforeEach {
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $key = New-TestSecureSecret 'test-only-key'
             $script:ldapSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:ldapSession.ThrottleLimit = 0
         }
@@ -29,7 +43,7 @@ Describe 'Test-SnipeitLdapCredential secret lifecycle and validation' {
             Mock Invoke-SnipeitMethod { throw 'Invoke-SnipeitMethod must not run on invalid credentials' }
 
             $emptySec = [System.Security.SecureString]::new()
-            $nonEmptySec = ConvertTo-SecureString 'ValidPass1!' -AsPlainText -Force
+            $nonEmptySec = New-TestSecureSecret 'ValidPass1!'
             $credEmptyPass = [System.Management.Automation.PSCredential]::new('jdoe', $emptySec)
             $credWhitespaceUser = [System.Management.Automation.PSCredential]::new('   ', $nonEmptySec)
 
@@ -42,18 +56,33 @@ Describe 'Test-SnipeitLdapCredential secret lifecycle and validation' {
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly
         }
 
-        It 'Clears ldaptest_password in request body hashtable even when Invoke-SnipeitMethod throws' {
+        It 'Submits expected credential fields and clears ldaptest_password on exception for both Explicit and Credential sets' -ForEach @(
+            @{ ParamSet = 'Explicit' }
+            @{ ParamSet = 'Credential' }
+        ) {
             $script:capturedBodyRef = $null
+            $script:seenUser = $null
+            $script:seenPassword = $null
             Mock Invoke-SnipeitMethod {
                 param($Body)
                 $script:capturedBodyRef = $Body
+                $script:seenUser = $Body['ldaptest_user']
+                $script:seenPassword = $Body['ldaptest_password']
                 throw [System.InvalidOperationException]::new('Simulated transport failure')
             }
 
-            $secPass = ConvertTo-SecureString 'SensitiveSecret!' -AsPlainText -Force
-            { Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass -Session $script:ldapSession -Confirm:$false } |
-                Should -Throw '*Simulated transport failure*'
+            $secPass = New-TestSecureSecret 'SensitiveSecret!'
+            if ($ParamSet -eq 'Credential') {
+                $cred = [System.Management.Automation.PSCredential]::new('jdoe', $secPass)
+                { Test-SnipeitLdapCredential -Credential $cred -Session $script:ldapSession -Confirm:$false } |
+                    Should -Throw '*Simulated transport failure*'
+            } else {
+                { Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass -Session $script:ldapSession -Confirm:$false } |
+                    Should -Throw '*Simulated transport failure*'
+            }
 
+            $script:seenUser | Should -Be 'jdoe'
+            $script:seenPassword | Should -Be 'SensitiveSecret!'
             $script:capturedBodyRef | Should -Not -BeNullOrEmpty
             $script:capturedBodyRef['ldaptest_password'] | Should -BeNullOrEmpty
         }
@@ -61,7 +90,7 @@ Describe 'Test-SnipeitLdapCredential secret lifecycle and validation' {
         It 'Performs zero HTTP calls under -WhatIf for both Credential and Explicit parameter sets' {
             Mock Invoke-SnipeitMethod { throw 'Should not invoke HTTP under WhatIf' }
 
-            $secPass = ConvertTo-SecureString 'TopSecret!' -AsPlainText -Force
+            $secPass = New-TestSecureSecret 'TopSecret!'
             $cred = [System.Management.Automation.PSCredential]::new('jdoe', $secPass)
 
             { Test-SnipeitLdapCredential -Credential $cred -Session $script:ldapSession -WhatIf } | Should -Not -Throw
