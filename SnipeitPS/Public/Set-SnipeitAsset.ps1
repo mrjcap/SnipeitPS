@@ -290,6 +290,27 @@ function Set-SnipeitAsset() {
             }
         }
 
+        $parsedAssignedAssetId = 0
+        if ($Values.ContainsKey('assigned_asset') -and $null -ne $Values['assigned_asset']) {
+            $rawAssignedAsset = $Values['assigned_asset']
+            $assignedAssetValid = $false
+            if ($rawAssignedAsset -isnot [bool]) {
+                $assignedText = [System.Convert]::ToString($rawAssignedAsset, [System.Globalization.CultureInfo]::InvariantCulture)
+                $parsedAssignedDecimal = [decimal]0
+                $assignedNumStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
+                if ([decimal]::TryParse($assignedText, $assignedNumStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedAssignedDecimal) -and
+                    [decimal]::Truncate($parsedAssignedDecimal) -eq $parsedAssignedDecimal -and
+                    $parsedAssignedDecimal -ge 1 -and $parsedAssignedDecimal -le [int]::MaxValue) {
+                    $parsedAssignedAssetId = [int]$parsedAssignedDecimal
+                    $assignedAssetValid = $true
+                }
+            }
+            if (-not $assignedAssetValid) {
+                throw [System.ArgumentException]::new("assigned_asset must be a positive whole integer ID; received '$rawAssignedAsset'.", 'assigned_asset')
+            }
+            $Values['assigned_asset'] = $parsedAssignedAssetId
+        }
+
         $effectiveStatusId = $Values['status_id']
         $parsedStatusId = 0
         if ($null -ne $effectiveStatusId -and $effectiveStatusId -isnot [bool]) {
@@ -321,8 +342,8 @@ function Set-SnipeitAsset() {
 
             if ($PSCmdlet.ShouldProcess("Asset IDs $($id -join ', ')", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset']) {
-                        Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $effectiveSession
+                    if ($parsedAssignedAssetId -gt 0) {
+                        Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId $parsedAssignedAssetId -Session $effectiveSession
                     }
                     if ($parsedStatusId -gt 0) {
                         Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $effectiveSession
@@ -341,8 +362,8 @@ function Set-SnipeitAsset() {
 
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
                     if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                        if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset']) {
-                            Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $effectiveSession
+                        if ($parsedAssignedAssetId -gt 0) {
+                            Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId $parsedAssignedAssetId -Session $effectiveSession
                         }
                         if ($parsedStatusId -gt 0) {
                             Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $effectiveSession

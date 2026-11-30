@@ -65,6 +65,7 @@ function Set-SnipeitAssetOwner {
         [string[]]$tag,
 
         [Parameter(Mandatory = $true, Position = 1)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$assigned_id,
 
         [Parameter(Position = 2)]
@@ -142,10 +143,23 @@ function Set-SnipeitAssetOwner {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
                     if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                        $sourceAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/bytag/{tag}" -RouteTokens @{ tag = $asset_tag } -Method GET -Session $Session
-                        if ($null -ne $sourceAsset -and $sourceAsset.PSObject.Properties['id'] -and $null -ne $sourceAsset.id) {
-                            Assert-SnipeitAssetNoCycle -SourceAssetIds @([int]$sourceAsset.id) -TargetAssetId $assigned_id -Session $Session
+                        $sourceAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/bytag/{tag}" -RouteTokens @{ tag = $asset_tag } -Method GET -Session $Session -ErrorAction Stop
+                        $sourceAssetIdRaw = if ($null -eq $sourceAsset) {
+                            $null
+                        } elseif ($sourceAsset -is [System.Collections.IDictionary]) {
+                            if ($sourceAsset.Contains('id')) { $sourceAsset['id'] } else { $null }
+                        } elseif ($null -ne $sourceAsset.PSObject.Properties['id']) {
+                            $sourceAsset.id
+                        } else {
+                            $null
                         }
+                        $parsedSourceId = 0
+                        if ($null -eq $sourceAssetIdRaw -or $sourceAssetIdRaw -is [bool] -or
+                            -not [int]::TryParse([System.Convert]::ToString($sourceAssetIdRaw, [System.Globalization.CultureInfo]::InvariantCulture), [System.Globalization.NumberStyles]::Integer, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedSourceId) -or
+                            $parsedSourceId -lt 1) {
+                            throw [System.InvalidOperationException]::new("Could not resolve asset tag '$asset_tag' to a valid asset ID before cycle verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                        }
+                        Assert-SnipeitAssetNoCycle -SourceAssetIds @($parsedSourceId) -TargetAssetId $assigned_id -Session $Session
                     }
                     $Parameters = @{
                         Api         = "$script:SnipeitApiPrefix/hardware/bytag/$asset_tag/checkout"

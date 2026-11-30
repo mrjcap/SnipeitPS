@@ -136,6 +136,27 @@ function Update-SnipeitAssetBulk {
             }
         }
 
+        $parsedAssignedAssetId = 0
+        if ($baseBody.ContainsKey('assigned_asset') -and $null -ne $baseBody['assigned_asset']) {
+            $rawAssignedAsset = $baseBody['assigned_asset']
+            $assignedAssetValid = $false
+            if ($rawAssignedAsset -isnot [bool]) {
+                $assignedText = [System.Convert]::ToString($rawAssignedAsset, [System.Globalization.CultureInfo]::InvariantCulture)
+                $parsedAssignedDecimal = [decimal]0
+                $assignedNumStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
+                if ([decimal]::TryParse($assignedText, $assignedNumStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedAssignedDecimal) -and
+                    [decimal]::Truncate($parsedAssignedDecimal) -eq $parsedAssignedDecimal -and
+                    $parsedAssignedDecimal -ge 1 -and $parsedAssignedDecimal -le [int]::MaxValue) {
+                    $parsedAssignedAssetId = [int]$parsedAssignedDecimal
+                    $assignedAssetValid = $true
+                }
+            }
+            if (-not $assignedAssetValid) {
+                throw [System.ArgumentException]::new("assigned_asset must be a positive whole integer ID; received '$rawAssignedAsset'.", 'assigned_asset')
+            }
+            $baseBody['assigned_asset'] = $parsedAssignedAssetId
+        }
+
         $effectiveStatusId = $baseBody['status_id']
         $parsedStatusId = 0
         if ($null -ne $effectiveStatusId -and $effectiveStatusId -isnot [bool]) {
@@ -151,8 +172,13 @@ function Update-SnipeitAssetBulk {
 
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $($accumulatedIds -join ', '))"
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Update Hardware Assets")) {
-            if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $parsedStatusId -gt 0) {
-                Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -Session $Session
+            if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                if ($parsedAssignedAssetId -gt 0) {
+                    Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $parsedAssignedAssetId -Session $Session
+                }
+                if ($parsedStatusId -gt 0) {
+                    Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -Session $Session
+                }
             }
             $chunkSize = 100
             for ($i = 0; $i -lt $accumulatedIds.Count; $i += $chunkSize) {
