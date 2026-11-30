@@ -29,6 +29,10 @@ function Assert-SnipeitAssetNoCycle {
         [object]$Session
     )
 
+    if ($TargetAssetId -lt 1) {
+        throw [System.ArgumentOutOfRangeException]::new('TargetAssetId', 'TargetAssetId must be a positive integer.')
+    }
+
     $sourceSet = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($srcId in $SourceAssetIds) {
         [void]$sourceSet.Add($srcId)
@@ -52,17 +56,42 @@ function Assert-SnipeitAssetNoCycle {
         if ($null -eq $targetAsset) {
             throw [System.InvalidOperationException]::new("Could not read asset $cursorId while checking the assignment chain.")
         }
-        if (-not $targetAsset.PSObject.Properties['assigned_to'] -or $null -eq $targetAsset.assigned_to) {
+        $assigned = if ($targetAsset -is [System.Collections.IDictionary]) {
+            if ($targetAsset.Contains('assigned_to')) { $targetAsset['assigned_to'] } else { $null }
+        } elseif ($null -ne $targetAsset.PSObject.Properties['assigned_to']) {
+            $targetAsset.assigned_to
+        } else {
+            $null
+        }
+        if ($null -eq $assigned) {
             $terminated = $true
             break
         }
-        $assigned = $targetAsset.assigned_to
-        $assignedType = if ($assigned.PSObject.Properties['type']) { [string]$assigned.type } else { '' }
-        if ($assignedType -ne 'asset' -or -not $assigned.PSObject.Properties['id'] -or $null -eq $assigned.id) {
+        $assignedIsDict = $assigned -is [System.Collections.IDictionary]
+        $assignedType = if ($assignedIsDict) {
+            if ($assigned.Contains('type')) { [string]$assigned['type'] } else { '' }
+        } elseif ($null -ne $assigned.PSObject.Properties['type']) {
+            [string]$assigned.type
+        } else {
+            ''
+        }
+        $assignedIdRaw = if ($assignedIsDict) {
+            if ($assigned.Contains('id')) { $assigned['id'] } else { $null }
+        } elseif ($null -ne $assigned.PSObject.Properties['id']) {
+            $assigned.id
+        } else {
+            $null
+        }
+        if ($assignedType -ne 'asset') {
             $terminated = $true
             break
         }
-        $parentId = [int]$assigned.id
+        $parentId = 0
+        if ($null -eq $assignedIdRaw -or $assignedIdRaw -is [bool] -or
+            -not [int]::TryParse([System.Convert]::ToString($assignedIdRaw, [System.Globalization.CultureInfo]::InvariantCulture), [System.Globalization.NumberStyles]::Integer, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parentId) -or
+            $parentId -lt 1) {
+            throw [System.InvalidOperationException]::new("Asset $cursorId reported an asset assignment without a valid parent asset ID; aborting cycle verification.")
+        }
         if ($sourceSet.Contains($parentId)) {
             throw [System.InvalidOperationException]::new("Checking out asset $parentId to asset $TargetAssetId would create a circular asset assignment loop.")
         }

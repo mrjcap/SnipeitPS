@@ -46,6 +46,7 @@ function Set-SnipeitAssetCheckoutBulk {
         [int[]]$id,
 
         [Parameter(Mandatory = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$assigned_id,
 
         [ValidateSet("location", "asset", "user")]
