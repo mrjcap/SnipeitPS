@@ -263,8 +263,8 @@ function New-SnipeitAsset() {
             PreserveResponse = [bool]$PreserveResponse
         }
 
-        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey
-        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url
+        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey')
+        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url')
         if ($hasLegacyApiKey) {
             Write-Warning "-apiKey parameter is deprecated, please use Connect-SnipeitPS instead."
         }

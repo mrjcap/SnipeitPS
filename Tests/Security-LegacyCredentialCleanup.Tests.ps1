@@ -116,6 +116,22 @@ Describe 'Legacy credential cleanup and input validation' {
             $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://original.invalid'
         }
 
+        It 'Rejects explicitly empty legacy url or apiKey inputs in New-SnipeitAsset and Set-SnipeitAsset instead of falling back to the primary session' {
+            Mock Invoke-SnipeitMethod { throw 'Invoke-SnipeitMethod must not execute when legacy inputs are empty' }
+
+            { New-SnipeitAsset -status_id 1 -model_id 1 -apiKey '' -Confirm:$false -WarningAction SilentlyContinue } |
+                Should -Throw '*empty or whitespace*'
+            { New-SnipeitAsset -status_id 1 -model_id 1 -url '' -Confirm:$false -WarningAction SilentlyContinue } |
+                Should -Throw '*absolute HTTPS URL*'
+            { Set-SnipeitAsset -id 7 -name 'EmptyLegacy' -apiKey '' -Confirm:$false -WarningAction SilentlyContinue } |
+                Should -Throw '*empty or whitespace*'
+            { Set-SnipeitAsset -id 7 -name 'EmptyLegacy' -url '' -Confirm:$false -WarningAction SilentlyContinue } |
+                Should -Throw '*absolute HTTPS URL*'
+            Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly
+            $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
+            $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
+        }
+
         It 'Cleans up legacyApiKey in finally when Set-SnipeitAsset or New-SnipeitAsset throws even if WhatIfPreference is mutated' {
             Mock Invoke-SnipeitMethod {
                 $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://tenant-b.invalid'

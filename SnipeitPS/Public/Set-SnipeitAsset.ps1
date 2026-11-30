@@ -239,8 +239,8 @@ function Set-SnipeitAsset() {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
 
-        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey
-        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url
+        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey')
+        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url')
         if ($hasLegacyApiKey) {
             Write-Warning "-apiKey parameter is deprecated, please use Connect-SnipeitPS instead."
         }
