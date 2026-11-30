@@ -86,6 +86,13 @@ function Wait-SnipeitSessionThrottle {
                 }
                 "Constant" {
                     $lastTime = if ($Session -is [System.Collections.IDictionary]) { [long]$Session['lastRequestFileTime'] } else { [long]$Session.LastRequestFileTime }
+                    if ($queue.Count -gt 0) {
+                        foreach ($ts in $queue) {
+                            if ($ts -gt $lastTime) {
+                                $lastTime = $ts
+                            }
+                        }
+                    }
                     if ($lastTime -gt 0 -and $tLimit -gt 0) {
                         $intervalTicks = [long][Math]::Round($periodTicks / [double]$tLimit)
                         $targetTime = $lastTime + $intervalTicks

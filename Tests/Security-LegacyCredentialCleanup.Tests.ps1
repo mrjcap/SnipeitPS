@@ -297,6 +297,31 @@ Describe 'Legacy credential cleanup and input validation' {
             [object]::ReferenceEquals($otherSession.ThrottledRequests, $queue) | Should -BeFalse
         }
 
+        It 'Preserves Constant-mode throttle spacing across sequential same-URL legacy overrides and primary-session calls' {
+            $queue = [System.Collections.Generic.Queue[long]]::new()
+            $script:SnipeitPSSession['throttleLimit'] = 2
+            $script:SnipeitPSSession['throttleMode'] = 'Constant'
+            $script:SnipeitPSSession['throttlePeriod'] = 60000
+            $script:SnipeitPSSession['throttledRequests'] = $queue
+            $script:SnipeitPSSession['lastRequestFileTime'] = 0L
+
+            $script:recordedSleeps = [System.Collections.Generic.List[int]]::new()
+            Mock Start-Sleep {
+                param($Milliseconds)
+                $script:recordedSleeps.Add([int]$Milliseconds)
+            }
+
+            $firstOverride = Resolve-SnipeitLegacySession -ApiKey 'alt-key-1'
+            Wait-SnipeitSessionThrottle -Session $firstOverride
+            $secondOverride = Resolve-SnipeitLegacySession -ApiKey 'alt-key-2'
+            Wait-SnipeitSessionThrottle -Session $secondOverride
+            Wait-SnipeitSessionThrottle -Session $script:SnipeitPSSession
+
+            $script:recordedSleeps.Count | Should -Be 2
+            $script:recordedSleeps[0] | Should -BeGreaterThan 25000
+            $script:recordedSleeps[1] | Should -BeGreaterThan 55000
+        }
+
         It 'Clears stale legacy overrides on successful Connect-SnipeitPS and restores on failed Connect-SnipeitPS' {
             Enter-SnipeitLegacyOverride -Url 'https://stale-legacy.invalid' -ApiKey 'stale-key'
 

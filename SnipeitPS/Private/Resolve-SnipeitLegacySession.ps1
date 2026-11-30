@@ -172,12 +172,28 @@ function Resolve-SnipeitLegacySession {
             if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 1) {
                 $resolvedSession.ThrottlePeriod = [int]$script:SnipeitPSSession['throttlePeriod']
             }
-            if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
-                $resolvedSession.ThrottledRequests = $script:SnipeitPSSession['throttledRequests']
+            $sharedQueue = $null
+            $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
+            [System.Threading.Monitor]::Enter($sessionLock)
+            try {
+                if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
+                    $sharedQueue = $script:SnipeitPSSession['throttledRequests']
+                } else {
+                    $sharedQueue = [System.Collections.Generic.Queue[long]]::new()
+                    if ($script:SnipeitPSSession.Contains('throttledRequests') -and $null -ne $script:SnipeitPSSession['throttledRequests']) {
+                        foreach ($ts in @($script:SnipeitPSSession['throttledRequests'])) {
+                            $sharedQueue.Enqueue([long]$ts)
+                        }
+                    }
+                    $script:SnipeitPSSession['throttledRequests'] = $sharedQueue
+                }
+                if ($script:SnipeitPSSession.Contains('lastRequestFileTime') -and $null -ne $script:SnipeitPSSession['lastRequestFileTime']) {
+                    $resolvedSession.LastRequestFileTime = [long]$script:SnipeitPSSession['lastRequestFileTime']
+                }
+            } finally {
+                [System.Threading.Monitor]::Exit($sessionLock)
             }
-            if ($script:SnipeitPSSession.Contains('lastRequestFileTime') -and $null -ne $script:SnipeitPSSession['lastRequestFileTime']) {
-                $resolvedSession.LastRequestFileTime = [long]$script:SnipeitPSSession['lastRequestFileTime']
-            }
+            $resolvedSession.ThrottledRequests = $sharedQueue
         }
 
         return $resolvedSession
