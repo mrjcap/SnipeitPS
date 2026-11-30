@@ -60,6 +60,12 @@ Get-SnipeitLicense -search SomeLicense
 Get-SnipeitLicense -id 1
 ```
 
+### EXAMPLE 3
+
+```powershell
+Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }
+```
+
 ## PARAMETERS
 
 ### -search
@@ -555,7 +561,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## NOTES
 
 On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable.
-To compute exact checkoutable seats, inspect seat rows directly:
-Get-SnipeitLicenseSeat -id <id> -all | Where-Object { $_.user_can_checkout -and -not $_.disabled }
+To compute exact checkoutable seats, inspect seat rows directly with Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }.
 
 ## RELATED LINKS

@@ -61,25 +61,35 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
             }
 
             It 'allows deployable status or unassigned assets and makes zero calls on WhatIf' {
+                $script:statusGetCalls = 0
+                $script:statusMutationCalls = 0
                 Mock Invoke-SnipeitMethod {
                     param($Route, $PathParameter, $Method)
-                    if ($Method -eq 'GET' -and $Route -like '*/statuslabels/{id}') {
-                        if ($PathParameter.id -eq 2) { return [pscustomobject]@{ id = 2; type = 'deployable' } }
-                        return [pscustomobject]@{ id = 4; type = 'archived' }
+                    if ($Method -eq 'GET') {
+                        $script:statusGetCalls++
+                        if ($Route -like '*/statuslabels/{id}') {
+                            if ($PathParameter.id -eq 2) { return [pscustomobject]@{ id = 2; type = 'deployable' } }
+                            return [pscustomobject]@{ id = 4; type = 'archived' }
+                        }
+                        if ($Route -like '*/hardware/{id}') {
+                            return [pscustomobject]@{ id = $PathParameter.id; assigned_to = $null }
+                        }
                     }
-                    if ($Method -eq 'GET' -and $Route -like '*/hardware/{id}') {
-                        return [pscustomobject]@{ id = $PathParameter.id; assigned_to = $null }
-                    }
+                    $script:statusMutationCalls++
                     return [pscustomobject]@{ status = 'success' }
                 }
 
                 $null = Set-SnipeitAsset -id 10 -status_id 2 -Session $script:remSession -Confirm:$false
                 $null = Update-SnipeitAssetBulk -id 10 -status_id 4 -Session $script:remSession -Confirm:$false
-                Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly -ParameterFilter { $Method -in @('Patch', 'PATCH') }
+                $script:statusGetCalls | Should -Be 3
+                $script:statusMutationCalls | Should -Be 2
 
+                $preWhatIfGets = $script:statusGetCalls
+                $preWhatIfMutations = $script:statusMutationCalls
                 $null = Set-SnipeitAsset -id 10 -status_id 4 -Session $script:remSession -WhatIf
                 $null = Update-SnipeitAssetBulk -id 10 -status_id 4 -Session $script:remSession -WhatIf
-                Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'GET' -and $Route -like '*/hardware/{id}' -and $PathParameter.id -eq 99 }
+                $script:statusGetCalls | Should -Be $preWhatIfGets
+                $script:statusMutationCalls | Should -Be $preWhatIfMutations
             }
         }
 
@@ -259,6 +269,13 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
 
                 Mock Invoke-SnipeitMethod {
                     param($Method)
+                    if ($Method -eq 'GET') { return [pscustomobject]@{ id = 8 } }
+                    throw 'DELETE must not run when consumables_count is missing'
+                }
+                { Remove-SnipeitUser -id 8 -Session $script:remSession -Confirm:$false } | Should -Throw '*readable consumables_count*'
+
+                Mock Invoke-SnipeitMethod {
+                    param($Method)
                     if ($Method -eq 'GET') { return $null }
                     return [pscustomobject]@{ status = 'success' }
                 }
@@ -389,6 +406,7 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
 
         Context '9. Get-SnipeitCheckoutRequest HTTP 500 fallback for requestable.remaining' {
             It 'falls back to requested_at on HTTP 500 and sorts asc and desc with null requestables last' {
+                $script:fallbackFetchLimit = $null
                 Mock Invoke-SnipeitMethod {
                     param($GetParameters)
                     if ($GetParameters.sort -eq 'requestable.remaining') {
@@ -400,6 +418,7 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
                         )
                         throw $err
                     }
+                    $script:fallbackFetchLimit = $GetParameters.limit
                     return @(
                         [pscustomobject]@{ request_id = 1; requestable = [pscustomobject]@{ remaining = 10 } },
                         [pscustomobject]@{ request_id = 2; requestable = $null },
@@ -414,6 +433,7 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
 
                 $desc = @(Get-SnipeitCheckoutRequest -sort 'requestable.remaining' -order desc -offset 1 -limit 2 -Session $script:remSession -WarningAction SilentlyContinue)
                 $desc.request_id | Should -Be @(3, 2)
+                $script:fallbackFetchLimit | Should -Be 500
             }
 
             It 'does not fall back on non-500 errors or PreserveResponse and streams successful -all calls' {
@@ -452,6 +472,19 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
                 $null = [pscustomobject]@{ id = 11; assigned_to_self = $false } | New-SnipeitAccountRequest -Session $script:remSession -Confirm:$false
                 Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'GET' }
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'Post' }
+            }
+
+            It 'rethrows HTTP 500 errors whose body contains not found instead of skipping account/assets preflight' {
+                Mock Invoke-SnipeitMethod {
+                    param($Route, $Method)
+                    if ($Method -eq 'GET' -and $Route -like '*/account/assets') {
+                        throw 'HTTP 500 Internal Server Error: Class AccountAssetTransformer not found'
+                    }
+                    throw 'POST must not execute after HTTP 500 pre-flight error'
+                }
+
+                { New-SnipeitAccountRequest -asset_id 12 -Session $script:remSession -Confirm:$false } | Should -Throw '*HTTP 500*'
+                Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'Post' }
             }
 
             It 'blocks inactive license requests and skips cleanly on HTTP 403 for non-admin users' {
@@ -541,7 +574,7 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
 
         Context '13. Operational help notes' {
             It 'documents license seat calculation, asset note username bug, kit 404 guidance, and server RBAC quirks' {
-                (Get-Help Get-SnipeitLicense -Full | Out-String) | Should -Match 'user_can_checkout'
+                (Get-Help Get-SnipeitLicense -Full | Out-String) | Should -Match '\$PSItem\.user_can_checkout'
                 (Get-Help Get-SnipeitAssetNote -Full | Out-String) | Should -Match 'NotesController::index'
                 (Get-Help Remove-SnipeitKitItem -Full | Out-String) | Should -Match 'soft-deleted'
                 (Get-Help Get-SnipeitCheckoutRequest -Full | Out-String) | Should -Match 'HTTP 500'

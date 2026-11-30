@@ -16058,7 +16058,7 @@ Gets fieldset by name</dev:code>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para>On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable. To compute exact checkoutable seats, inspect seat rows directly: Get-SnipeitLicenseSeat -id &lt;id&gt; -all | Where-Object { $ .user_can_checkout -and -not $ .disabled }</maml:para>
+        <maml:para>On unpatched Snipe-IT servers, free_seats_count may include retired (unreassignable_seat) seats after toggling reassignable. To compute exact checkoutable seats, inspect seat rows directly with Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -16072,6 +16072,13 @@ Gets fieldset by name</dev:code>
       <command:example>
         <maml:title>-------------------------- EXAMPLE 2 --------------------------</maml:title>
         <dev:code>Get-SnipeitLicense -id 1</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-------------------------- EXAMPLE 3 --------------------------</maml:title>
+        <dev:code>Get-SnipeitLicenseSeat -id 1 -all | Where-Object { $PSItem.user_can_checkout -and -not $PSItem.disabled }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

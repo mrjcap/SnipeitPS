@@ -105,6 +105,7 @@ function Get-SnipeitCheckoutRequest {
                     $fallbackQuery = $query.Clone()
                     $fallbackQuery['sort'] = 'requested_at'
                     $fallbackQuery['offset'] = 0
+                    $fallbackQuery['limit'] = 500
                     $rows = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $fallbackQuery -Session $Session -Paginate -ErrorAction Stop)
                     $sortedRows = @($rows | Sort-Object -Property {
                         $reqObj = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('requestable')) { $_['requestable'] }

@@ -100,9 +100,14 @@ function New-SnipeitFile {
                         $targetStatusCode = $targetObj['StatusCode']
                     } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
                         $targetStatusCode = $targetObj.StatusCode
+                    } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
+                        $targetStatusCode = [int]$Matches[1]
                     }
-                    $isNotFound = ($targetStatusCode -eq 404) -or
-                        ($errText -match '(?i)\b404\b|does not exist|not found|user_not_found')
+                    $isNotFound = if ($null -ne $targetStatusCode) {
+                        $targetStatusCode -eq 404
+                    } else {
+                        $errText -match '(?i)\b404\b|does not exist|not found|user_not_found'
+                    }
                     if ($isNotFound) {
                         $userTrashedOrMissing = $true
                         $userCheckDetail = "User ID $id does not exist or is soft-deleted ($errText)."

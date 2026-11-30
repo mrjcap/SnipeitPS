@@ -104,16 +104,19 @@ function New-SnipeitAccountRequest {
                         }
                     } catch {
                         $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                        $errText = [string]$errRecord.Exception.Message
                         $targetStatusCode = $null
                         if ($errRecord.TargetObject -is [System.Collections.IDictionary] -and $errRecord.TargetObject.Contains('StatusCode')) {
                             $targetStatusCode = $errRecord.TargetObject['StatusCode']
                         } elseif ($null -ne $errRecord.TargetObject -and $null -ne $errRecord.TargetObject.PSObject.Properties['StatusCode']) {
                             $targetStatusCode = $errRecord.TargetObject.StatusCode
+                        } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
+                            $targetStatusCode = [int]$Matches[1]
                         }
                         $isUnsupported = if ($null -ne $targetStatusCode) {
                             $targetStatusCode -in @(404, 405)
                         } else {
-                            $errRecord.Exception.Message -match '(?i)\b(404|405)\b|not found|method not allowed'
+                            $errText -match '(?i)\b(404|405)\b|not found|method not allowed'
                         }
                         if ($isUnsupported) {
                             Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
@@ -149,10 +152,15 @@ function New-SnipeitAccountRequest {
                         $targetStatusCode = $targetObj['StatusCode']
                     } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
                         $targetStatusCode = $targetObj.StatusCode
+                    } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
+                        $targetStatusCode = [int]$Matches[1]
                     }
-                    $isAuthError = ($targetStatusCode -in @(401, 403)) -or
+                    $isAuthError = if ($null -ne $targetStatusCode) {
+                        ($targetStatusCode -in @(401, 403)) -or ($fqid -like '*SnipeitAuthError*')
+                    } else {
                         ($fqid -like '*SnipeitAuthError*') -or
                         ($errText -match '(?i)^HTTP (401|403)\b|forbidden|unauthorized|insufficient permissions')
+                    }
                     if ($isAuthError) {
                         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Skipping inactive license pre-flight for license ID $requestId (insufficient view permission): $errText"
                     } else {

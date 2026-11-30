@@ -60,7 +60,10 @@ function Remove-SnipeitUser () {
                         $null
                     }
                     $consumablesCount = 0
-                    if ($null -ne $rawConsumables -and [int]::TryParse([string]$rawConsumables, [ref]$consumablesCount) -and $consumablesCount -gt 0) {
+                    if ($null -eq $rawConsumables -or -not [int]::TryParse([string]$rawConsumables, [ref]$consumablesCount) -or $consumablesCount -lt 0) {
+                        throw [System.InvalidOperationException]::new("User ID $user_id pre-flight lookup did not return a readable consumables_count; aborting delete. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                    if ($consumablesCount -gt 0) {
                         throw [System.InvalidOperationException]::new("User ID $user_id still has $consumablesCount assigned consumable(s) and should not be deleted. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }
                 }
