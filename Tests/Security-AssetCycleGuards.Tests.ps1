@@ -9,7 +9,7 @@ BeforeAll {
 Describe 'Asset assignment cycle guard completeness' {
     InModuleScope SnipeitPS {
         BeforeAll {
-            function New-TestSecureSecret {
+            function ConvertTo-TestSecureSecret {
                 param([string]$Value)
                 $sec = [System.Security.SecureString]::new()
                 foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
@@ -19,7 +19,7 @@ Describe 'Asset assignment cycle guard completeness' {
         }
 
         BeforeEach {
-            $key = New-TestSecureSecret 'test-only-key'
+            $key = ConvertTo-TestSecureSecret 'test-only-key'
             $script:cycSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:cycSession.ThrottleLimit = 0
             $script:prevSkip = $env:SNIPEITPS_SKIP_PREFLIGHT
@@ -74,9 +74,11 @@ Describe 'Asset assignment cycle guard completeness' {
                 Should -Throw '*to itself*'
         }
 
-        It 'Rejects fractional, non-positive, boolean, and non-numeric assigned_asset values in Set-SnipeitAsset and Update-SnipeitAssetBulk' -ForEach @(
+        It 'Rejects fractional, high-precision fractional, non-positive, boolean, and non-numeric assigned_asset values in Set-SnipeitAsset and Update-SnipeitAssetBulk' -ForEach @(
             @{ BadValue = 1.6 }
             @{ BadValue = '1.6' }
+            @{ BadValue = '1.00000000000000000000000000001' }
+            @{ BadValue = '2147483648' }
             @{ BadValue = 0 }
             @{ BadValue = -2 }
             @{ BadValue = $true }
@@ -87,6 +89,12 @@ Describe 'Asset assignment cycle guard completeness' {
             { Update-SnipeitAssetBulk -id @(1, 2) -customfields @{ assigned_asset = $BadValue } -Session $script:cycSession -Confirm:$false } |
                 Should -Throw '*positive whole integer*'
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+        }
+
+        It 'Accepts exact whole-number decimal strings in ConvertTo-SnipeitPositiveInt while rejecting high-precision fractions' {
+            ConvertTo-SnipeitPositiveInt -Value '2.000' -ParameterName 'assigned_asset' | Should -Be 2
+            ConvertTo-SnipeitPositiveInt -Value ([decimal]3.0) -ParameterName 'assigned_asset' | Should -Be 3
+            ConvertTo-SnipeitPositiveInt -Value '1.00000000000000000000000000001' -ParameterName 'assigned_asset' -ReturnZeroOnInvalid | Should -Be 0
         }
 
         It 'Rejects non-positive TargetAssetId in Assert-SnipeitAssetNoCycle with ArgumentOutOfRangeException rather than max-depth' {

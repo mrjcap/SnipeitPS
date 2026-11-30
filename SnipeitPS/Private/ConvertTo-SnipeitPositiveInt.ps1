@@ -33,12 +33,15 @@ function ConvertTo-SnipeitPositiveInt {
 
     if ($null -ne $Value -and $Value -isnot [bool]) {
         $text = [System.Convert]::ToString($Value, [System.Globalization.CultureInfo]::InvariantCulture)
-        $parsedDecimal = [decimal]0
-        $numStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
-        if ([decimal]::TryParse($text, $numStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedDecimal) -and
-            [decimal]::Truncate($parsedDecimal) -eq $parsedDecimal -and
-            $parsedDecimal -ge 1 -and $parsedDecimal -le [int]::MaxValue) {
-            return [int]$parsedDecimal
+        if ($null -ne $text) {
+            $trimmed = $text.Trim()
+            if ($trimmed -match '\A\+?(\d+)(?:\.0+)?\z') {
+                $parsedInt = 0
+                if ([int]::TryParse($Matches[1], [System.Globalization.NumberStyles]::None, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedInt) -and
+                    $parsedInt -ge 1) {
+                    return $parsedInt
+                }
+            }
         }
     }
 
