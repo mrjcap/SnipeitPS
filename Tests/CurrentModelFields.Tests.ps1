@@ -7,8 +7,13 @@ Describe 'Current model requestability and default purchase costs' {
             $key.MakeReadOnly()
             $script:modelFieldSession = [SnipeitSession]::new('https://model-fields.invalid', $key)
             $script:modelFieldCalls = [Collections.Generic.List[object]]::new()
+            $script:allModelFieldCalls = [Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Body)
+                $script:allModelFieldCalls.Add(@{ Uri = ([uri]$Uri).AbsoluteUri; Method = [string]$Method })
+                if ([string]$Method -eq 'Get') {
+                    return [pscustomobject]@{ id = 7; company = $null; qty = 10; remaining = 10; checkouts_count = 0; checked_out = 0 }
+                }
                 $script:modelFieldCalls.Add(@{
                     Uri = ([uri]$Uri).AbsoluteUri
                     Method = [string]$Method
@@ -18,7 +23,7 @@ Describe 'Current model requestability and default purchase costs' {
             }
         }
         It 'preserves true, false, null, and omission for <Command> requestable' -ForEach @(
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0};Leaf='components';Method='POST'},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1};Leaf='components';Method='POST'},
             @{Command='Set-SnipeitComponent';Extra=@{id=7};Leaf='components/7';Method='PATCH'},
             @{Command='New-SnipeitLicense';Extra=@{name='Fixture';seats=1;category_id=3};Leaf='licenses';Method='POST'},
             @{Command='Set-SnipeitLicense';Extra=@{id=7};Leaf='licenses/7';Method='PATCH'}
@@ -44,7 +49,7 @@ Describe 'Current model requestability and default purchase costs' {
         It 'preserves default-cost values independently of acquisition cost for <Command>' -ForEach @(
             @{Command='New-SnipeitAccessory';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='accessories';Method='POST'},
             @{Command='Set-SnipeitAccessory';Extra=@{id=7;unit_cost=9.50d};Leaf='accessories/7';Method='PATCH'},
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='components';Method='POST'},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1;purchase_cost='9.50'};Leaf='components';Method='POST'},
             @{Command='Set-SnipeitComponent';Extra=@{id=7;unit_cost=9.50d};Leaf='components/7';Method='PATCH'},
             @{Command='New-SnipeitConsumable';Extra=@{name='Fixture';category_id=3;qty=0;purchase_cost='9.50'};Leaf='consumables';Method='POST'},
             @{Command='Set-SnipeitConsumable';Extra=@{id=7;unit_cost=9.50d};Leaf='consumables/7';Method='PATCH'}
@@ -72,17 +77,19 @@ Describe 'Current model requestability and default purchase costs' {
         It 'rejects default costs outside the server range before HTTP for <Command>' -ForEach @(
             @{Command='New-SnipeitAccessory';Extra=@{name='Fixture';category_id=3;qty=0}},
             @{Command='Set-SnipeitAccessory';Extra=@{id=7}},
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0}},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1}},
             @{Command='Set-SnipeitComponent';Extra=@{id=7}},
             @{Command='New-SnipeitConsumable';Extra=@{name='Fixture';category_id=3;qty=0}},
             @{Command='Set-SnipeitConsumable';Extra=@{id=7}}
         ) {
             { & $Command @Extra -default_purchase_cost -0.01d -Session $script:modelFieldSession -Confirm:$false } | Should -Throw
             { & $Command @Extra -default_purchase_cost 100000000000000000d -Session $script:modelFieldSession -Confirm:$false } | Should -Throw
+            $script:allModelFieldCalls.Count | Should -Be 0
             $script:modelFieldCalls.Count | Should -Be 0
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
         It 'suppresses model-field writes with WhatIf for <Command>' -ForEach @(
-            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=0;requestable=$false;default_purchase_cost=0d}},
+            @{Command='New-SnipeitComponent';Extra=@{name='Fixture';category_id=3;qty=1;requestable=$false;default_purchase_cost=0d}},
             @{Command='Set-SnipeitComponent';Extra=@{id=7;requestable=$false;default_purchase_cost=0d}},
             @{Command='New-SnipeitLicense';Extra=@{name='Fixture';seats=1;category_id=3;requestable=$false}},
             @{Command='Set-SnipeitLicense';Extra=@{id=7;requestable=$false}},
@@ -92,7 +99,9 @@ Describe 'Current model requestability and default purchase costs' {
             @{Command='Set-SnipeitConsumable';Extra=@{id=7;default_purchase_cost=0d}}
         ) {
             & $Command @Extra -Session $script:modelFieldSession -WhatIf
+            $script:allModelFieldCalls.Count | Should -Be 0
             $script:modelFieldCalls.Count | Should -Be 0
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
     }
 }

@@ -98,6 +98,7 @@ function New-SnipeitConsumable() {
         [string]$name,
 
         [parameter(mandatory = $true)]
+        [ValidateRange(0, 99999)]
         [int]$qty,
 
         [parameter(mandatory = $true)]

@@ -117,7 +117,7 @@ function Set-SnipeitConsumable() {
         [string]$name,
 
         [parameter(mandatory = $false)]
-        [ValidateRange(0, [int]::MaxValue)]
+        [ValidateRange(0, 99999)]
         [int]$qty,
 
         [parameter(mandatory = $false)]
@@ -213,6 +213,30 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Consumable ID $consumable_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
+                $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
+                if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Consumable $consumable_id" -Session $Session
+                    if ($needCompany) {
+                        if (-not $current.PSObject.Properties['company']) {
+                            Write-Error "Consumable $consumable_id response is missing 'company'; update cancelled to avoid clearing company_id."
+                            continue
+                        }
+                        $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
+                    }
+                    if ($needQtyCheck) {
+                        $inUse = $null
+                        if ($current.PSObject.Properties['checked_out'] -and $null -ne $current.checked_out) {
+                            $inUse = [int]$current.checked_out
+                        } elseif ($current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
+                            $inUse = [Math]::Max(0, [int]$current.qty - [int]$current.remaining)
+                        }
+                        if ($null -ne $inUse -and $qty -lt $inUse) {
+                            throw [System.ArgumentOutOfRangeException]::new('qty', "Consumable $consumable_id has $inUse checked-out unit(s); qty cannot be reduced below $inUse.")
+                        }
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
