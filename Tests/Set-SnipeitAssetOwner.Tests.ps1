@@ -69,6 +69,9 @@ Describe 'Set-SnipeitAssetOwner' {
         It 'Serializes optional dates, status_id, and name' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                if ($Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 3; type = 'deployable' }
+                }
                 $script:capturedCalls.Add(@{ Body = $Body })
                 return [pscustomobject]@{ status = 'success' }
             }

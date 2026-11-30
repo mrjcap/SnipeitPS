@@ -59,6 +59,7 @@ function Set-SnipeitAssetCheckoutBulk {
         [datetime]$checkout_at,
 
         [ArgumentCompleter([SnipeitStatusCompleter])]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$status_id,
 
         [Parameter(Mandatory = $false)]
@@ -106,6 +107,9 @@ function Set-SnipeitAssetCheckoutBulk {
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $displayIds)"
 
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Checkout to $checkout_to_type ID $assigned_id")) {
+            if ($PSBoundParameters.ContainsKey('status_id') -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                Assert-SnipeitAssetUnassignedForStatus -StatusId $status_id -AssigningInRequest -Session $Session
+            }
             if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $assigned_id -Session $Session
             }
