@@ -30,7 +30,7 @@ Describe "ConvertTo-GetParameter" {
 Describe "Test-SnipeitPSConnection" {
     It "Returns true when API responds" {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return [PSCustomObject]@{id=1} }
+            Mock Invoke-SnipeitMethod { return [PSCustomObject]@{ total = 1; rows = @([PSCustomObject]@{ id = 1 }) } }
             $result = Test-SnipeitPSConnection
             $result | Should -Be $true
         }

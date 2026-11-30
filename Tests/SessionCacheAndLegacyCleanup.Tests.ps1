@@ -17,7 +17,7 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 $script:SnipeitPSSession.url = $null
                 $script:SnipeitPSSession.apiKey = $null
                 $script:SnipeitPSSession.throttleLimit = 0
-                Mock Invoke-RestMethod { return [pscustomobject]@{ total = 0; rows = @() } }
+                Mock Invoke-RestMethod { return '<html><body>SSO Login</body></html>' }
 
                 { Connect-SnipeitPS -url 'https://bad-tenant.example.test' -apiKey 'bad-key' -throttleLimit 5 } |
                     Should -Throw '*Cannot verify connection*'
