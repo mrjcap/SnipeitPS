@@ -26,7 +26,12 @@ function Enter-SnipeitLegacyOverride {
     )
 
     process {
-        if ($PSBoundParameters.ContainsKey('Url')) {
+        $hasUrl = $PSBoundParameters.ContainsKey('Url')
+        $hasApiKey = $PSBoundParameters.ContainsKey('ApiKey')
+        $normalizedUrl = $null
+        $secureApiKey = $null
+
+        if ($hasUrl) {
             $rawUrl = if ($null -eq $Url) {
                 ''
             } elseif ($Url -is [System.Uri]) {
@@ -41,10 +46,10 @@ function Enter-SnipeitLegacyOverride {
                 $parsedUri.Scheme -ne 'https') {
                 throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
             }
-            $script:SnipeitPSSession['legacyUrl'] = $trimmedUrl.TrimEnd('/')
+            $normalizedUrl = $trimmedUrl.TrimEnd('/')
         }
 
-        if ($PSBoundParameters.ContainsKey('ApiKey')) {
+        if ($hasApiKey) {
             if ([string]::IsNullOrWhiteSpace($ApiKey)) {
                 throw [System.ArgumentException]::new('Legacy API key must not be empty or whitespace.', 'apiKey')
             }
@@ -53,7 +58,14 @@ function Enter-SnipeitLegacyOverride {
                 AsPlainText = $true
                 String      = $ApiKey
             }
-            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-SecureString @convertParams
+            $secureApiKey = ConvertTo-SecureString @convertParams
+        }
+
+        if ($hasUrl) {
+            $script:SnipeitPSSession['legacyUrl'] = $normalizedUrl
+        }
+        if ($hasApiKey) {
+            $script:SnipeitPSSession['legacyApiKey'] = $secureApiKey
         }
     }
 }

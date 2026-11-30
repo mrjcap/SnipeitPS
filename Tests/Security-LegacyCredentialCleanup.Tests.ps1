@@ -9,7 +9,7 @@ BeforeAll {
 Describe 'Legacy credential cleanup and input validation' {
     InModuleScope SnipeitPS {
         BeforeAll {
-            function New-TestSecureSecret {
+            function ConvertTo-TestSecureSecret {
                 param([string]$Value)
                 $sec = [System.Security.SecureString]::new()
                 foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
@@ -35,7 +35,7 @@ Describe 'Legacy credential cleanup and input validation' {
             }
 
             $script:SnipeitPSSession['url'] = 'https://primary.invalid'
-            $script:SnipeitPSSession['apiKey'] = New-TestSecureSecret 'primary-key'
+            $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'primary-key'
             $script:SnipeitPSSession['legacyUrl'] = $null
             $script:SnipeitPSSession['legacyApiKey'] = $null
             $script:SnipeitPSSession['throttleLimit'] = 0
@@ -109,9 +109,17 @@ Describe 'Legacy credential cleanup and input validation' {
             { Set-SnipeitPSLegacyApiKey -apiKey '   ' -Confirm:$false } | Should -Throw '*empty or whitespace*'
         }
 
+        It 'Validates both inputs atomically in Enter-SnipeitLegacyOverride before updating session state' {
+            Enter-SnipeitLegacyOverride -Url 'https://original.invalid' -ApiKey 'original-key'
+            { Enter-SnipeitLegacyOverride -Url 'https://partial-write.invalid' -ApiKey '   ' } |
+                Should -Throw '*empty or whitespace*'
+            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://original.invalid'
+        }
+
         It 'Cleans up legacyApiKey in finally when Set-SnipeitAsset or New-SnipeitAsset throws even if WhatIfPreference is mutated' {
             Mock Invoke-SnipeitMethod {
                 $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://tenant-b.invalid'
+                $script:WhatIfPreference = $true
                 throw [System.InvalidOperationException]::new('Simulated failure')
             }
 
@@ -120,8 +128,13 @@ Describe 'Legacy credential cleanup and input validation' {
             $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
             $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
 
-            { Set-SnipeitAsset -id 7 -name 'FailTest' -url 'https://tenant-b.invalid' -apiKey 'temp-secret' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*Simulated failure*'
+            $prevWhatIf = $script:WhatIfPreference
+            try {
+                { Set-SnipeitAsset -id 7 -name 'FailTest' -url 'https://tenant-b.invalid' -apiKey 'temp-secret' -Confirm:$false -WarningAction SilentlyContinue } |
+                    Should -Throw '*Simulated failure*'
+            } finally {
+                $script:WhatIfPreference = $prevWhatIf
+            }
             $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
             $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
         }

@@ -34,7 +34,7 @@ function Set-SnipeitPSLegacyUrl {
             $parsedUri.Scheme -ne 'https') {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
         }
-        if ($PSCmdlet.ShouldProcess($trimmedUrl.TrimEnd('/'), 'Set legacy API session URL')) {
+        if ($PSCmdlet.ShouldProcess('Legacy API Session', 'Set legacy API session URL')) {
             Enter-SnipeitLegacyOverride -Url $trimmedUrl
         }
     }
