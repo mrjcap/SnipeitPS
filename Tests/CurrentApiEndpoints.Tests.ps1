@@ -245,7 +245,8 @@ Describe 'Current API endpoint commands' {
             $row = Get-SnipeitRequestableItem -Type $Type -Session $script:endpointSession
             $script:endpointEnvelope = [pscustomobject]@{ status = 'success'; payload = $null; messages = 'Saved' }
             $row | New-SnipeitAccountRequest -Session $script:endpointSession -Confirm:$false
-            $script:endpointCalls[1].Uri | Should -BeExactly "https://endpoints.invalid/api/v1/account/request/$Leaf/31"
+            $postCall = @($script:endpointCalls | Where-Object { $_.Method -eq 'Post' })[-1]
+            $postCall.Uri | Should -BeExactly "https://endpoints.invalid/api/v1/account/request/$Leaf/31"
         }
 
         It 'Revokes only the current bearer token explicitly and accepts empty success' {

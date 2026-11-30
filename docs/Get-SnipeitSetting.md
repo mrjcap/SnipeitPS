@@ -19,7 +19,8 @@ Get-SnipeitSetting [[-Session] <SnipeitSession>] [-ProgressAction <ActionPrefere
 
 ## DESCRIPTION
 
-Gets the general settings from the Snipe-IT asset management system.
+Queries GET /api/v1/settings. Note: current Snipe-IT excludes GET /api/v1/settings from
+routes/api.php and returns HTTP 405 Method Not Allowed.
 
 ## EXAMPLES
 
@@ -64,17 +65,13 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
--InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
-more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
-
 ## NOTES
 
 ## RELATED LINKS

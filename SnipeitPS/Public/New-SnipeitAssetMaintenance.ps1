@@ -159,6 +159,9 @@ function New-SnipeitAssetMaintenance {
         if ($PSBoundParameters.ContainsKey('assigned_to')) {
             throw 'assigned_to is unsupported and was ignored by the server. Use responsible_party_id only for the responsible User; use Set-SnipeitAssetMaintenance checked_out_to_id/type only to edit the separate checkout snapshot. These relationships are not equivalent.'
         }
+        if ($null -ne $completed_at -and $completed_at.Date -lt $start_date.Date) {
+            throw [System.ArgumentOutOfRangeException]::new('completed_at', 'completed_at cannot be earlier than start_date.')
+        }
         if ($PSCmdlet.ParameterSetName -eq 'ByAssetIds') {
             if ($PSBoundParameters.ContainsKey('image')) {
                 throw 'Bulk maintenance images are unsupported: use single-asset creation to preserve image and asset ID transport.'
@@ -178,6 +181,9 @@ function New-SnipeitAssetMaintenance {
         }
 
         if ($PSCmdlet.ShouldProcess($targetDesc, $MyInvocation.MyCommand.Name)) {
+            if ($null -ne $completed_at -or $null -ne $completed_by -or $null -ne $asset_maintenance_time) {
+                Write-Warning 'Passing completed_at, completed_by, or asset_maintenance_time on creation mass-assigns completion fields without dispatching MaintenanceComplete on unpatched servers. Use Complete-SnipeitAssetMaintenance instead.'
+            }
             $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
             if ($PSCmdlet.ParameterSetName -eq 'ByAssetIds') {

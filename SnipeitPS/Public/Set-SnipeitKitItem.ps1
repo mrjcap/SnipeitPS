@@ -56,6 +56,24 @@ function Set-SnipeitKitItem {
 
     process {
         if ($PSCmdlet.ShouldProcess("Update $ItemType ID $child_id (Qty: $quantity) on kit ID $kit_id", "Update kit item")) {
+            if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                $attachedItems = @(Get-SnipeitKitItem -kit_id $kit_id -ItemType $ItemType -Session $Session -ErrorAction Stop)
+                $isAttached = $false
+                foreach ($attached in $attachedItems) {
+                    if ($null -eq $attached) { continue }
+                    $rawItemId = if ($attached -is [System.Collections.IDictionary] -and $attached.Contains('id')) { $attached['id'] }
+                    elseif ($null -ne $attached.PSObject.Properties['id']) { $attached.id }
+                    else { $null }
+                    $parsedItemId = 0
+                    if ($null -ne $rawItemId -and [int]::TryParse([string]$rawItemId, [ref]$parsedItemId) -and $parsedItemId -eq $child_id) {
+                        $isAttached = $true
+                        break
+                    }
+                }
+                if (-not $isAttached) {
+                    throw [System.InvalidOperationException]::new("$ItemType ID $child_id is not currently attached to kit ID $kit_id. Use Add-SnipeitKitItem to attach new items, or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                }
+            }
             $segmentMap = @{
                 'License'    = 'licenses'
                 'Model'      = 'models'

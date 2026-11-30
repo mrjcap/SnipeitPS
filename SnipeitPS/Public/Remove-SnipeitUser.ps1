@@ -27,6 +27,7 @@ function Remove-SnipeitUser () {
 
     Param(
         [parameter(mandatory = $true,ValueFromPipelineByPropertyName)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int[]]$id,
 
         [Parameter(Mandatory = $false)]
@@ -46,6 +47,23 @@ function Remove-SnipeitUser () {
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    $currentUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $user_id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -eq $currentUser) {
+                        throw [System.InvalidOperationException]::new("Could not read user $user_id during delete pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                    $rawConsumables = if ($currentUser -is [System.Collections.IDictionary]) {
+                        if ($currentUser.Contains('consumables_count')) { $currentUser['consumables_count'] } else { $null }
+                    } elseif ($null -ne $currentUser.PSObject.Properties['consumables_count']) {
+                        $currentUser.consumables_count
+                    } else {
+                        $null
+                    }
+                    $consumablesCount = 0
+                    if ($null -ne $rawConsumables -and [int]::TryParse([string]$rawConsumables, [ref]$consumablesCount) -and $consumablesCount -gt 0) {
+                        throw [System.InvalidOperationException]::new("User ID $user_id still has $consumablesCount assigned consumable(s) and should not be deleted. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

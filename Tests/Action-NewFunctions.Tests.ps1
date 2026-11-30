@@ -61,7 +61,10 @@ Describe "Restore-SnipeitUser" {
 Describe "Set-SnipeitComponentOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 3; archived = $false } }
+                return $null
+            }
         }
     }
 
@@ -134,7 +137,10 @@ Describe "Reset-SnipeitComponentOwner" {
 Describe "Set-SnipeitConsumableOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 5; archived = $false } }
+                return $null
+            }
         }
     }
 

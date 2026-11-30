@@ -78,7 +78,10 @@ Describe "Set-SnipeitAccessory" {
 Describe "Set-SnipeitAsset" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; type = 'deployable'; assigned_to = $null } }
+                return $null
+            }
         }
     }
 
@@ -827,7 +830,10 @@ Describe "Set-SnipeitUser" {
 Describe "Set-SnipeitAccessoryOwner" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1; archived = $false } }
+                return $null
+            }
         }
     }
 

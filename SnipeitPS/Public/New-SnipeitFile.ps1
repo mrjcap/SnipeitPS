@@ -74,6 +74,46 @@ function New-SnipeitFile {
                 throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
             }
             $canonicalEntityType = $EntityType.ToLowerInvariant()
+            if ($canonicalEntityType -eq 'users' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                $userTrashedOrMissing = $false
+                $userCheckDetail = $null
+                try {
+                    $targetUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -eq $targetUser) {
+                        $userTrashedOrMissing = $true
+                        $userCheckDetail = "User ID $id could not be found."
+                    } else {
+                        $deletedAt = if ($targetUser -is [System.Collections.IDictionary] -and $targetUser.Contains('deleted_at')) { $targetUser['deleted_at'] }
+                        elseif ($null -ne $targetUser.PSObject.Properties['deleted_at']) { $targetUser.deleted_at }
+                        else { $null }
+                        if ($null -ne $deletedAt -and -not ($deletedAt -is [string] -and [string]::IsNullOrWhiteSpace($deletedAt))) {
+                            $userTrashedOrMissing = $true
+                            $userCheckDetail = "User ID $id is soft-deleted."
+                        }
+                    }
+                } catch {
+                    $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                    $errText = [string]$errRecord.Exception.Message
+                    $targetObj = $errRecord.TargetObject
+                    $targetStatusCode = $null
+                    if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
+                        $targetStatusCode = $targetObj['StatusCode']
+                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                        $targetStatusCode = $targetObj.StatusCode
+                    }
+                    $isNotFound = ($targetStatusCode -eq 404) -or
+                        ($errText -match '(?i)\b404\b|does not exist|not found|user_not_found')
+                    if ($isNotFound) {
+                        $userTrashedOrMissing = $true
+                        $userCheckDetail = "User ID $id does not exist or is soft-deleted ($errText)."
+                    } else {
+                        throw
+                    }
+                }
+                if ($userTrashedOrMissing) {
+                    throw [System.InvalidOperationException]::new("$userCheckDetail Uploading files to a soft-deleted user hides them from show and delete endpoints under FMCS on unpatched servers. Restore the user first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                }
+            }
             $baseUri = ([string]$sessUrl).TrimEnd('/')
             $resolvedPath = Resolve-SnipeitRoute -Route "$script:SnipeitApiPrefix/{object_type}/{id}/files" -PathParameter @{
                 object_type = $canonicalEntityType

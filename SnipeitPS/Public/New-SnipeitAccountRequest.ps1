@@ -69,6 +69,21 @@ function New-SnipeitAccountRequest {
     process {
         $requestType = $PSCmdlet.ParameterSetName.ToLowerInvariant()
         $requestId = $PSBoundParameters["${requestType}_id"]
+        $verifiedNotSelfAssigned = $false
+        if ($requestType -eq 'asset' -and $null -ne $PSItem) {
+            $assignedToSelf = $null
+            if ($PSItem -is [System.Collections.IDictionary] -and $PSItem.Contains('assigned_to_self')) {
+                $assignedToSelf = $PSItem['assigned_to_self']
+            } elseif ($null -ne $PSItem.PSObject.Properties['assigned_to_self']) {
+                $assignedToSelf = $PSItem.assigned_to_self
+            }
+            if ($assignedToSelf -is [bool]) {
+                if ($assignedToSelf) {
+                    throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested again.")
+                }
+                $verifiedNotSelfAssigned = $true
+            }
+        }
         $route = if ($requestType -eq 'asset') {
             "$script:SnipeitApiPrefix/account/request/{asset}"
         } else {
@@ -77,7 +92,7 @@ function New-SnipeitAccountRequest {
         $tokens = @{}
         $tokens[$requestType] = $requestId
         if ($PSCmdlet.ShouldProcess("$($PSCmdlet.ParameterSetName) ID $requestId", $MyInvocation.MyCommand.Name)) {
-            if ($requestType -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+            if ($requestType -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and -not $verifiedNotSelfAssigned) {
                 if ($null -eq $heldAssetIds) {
                     $heldAssetIds = [System.Collections.Generic.HashSet[int]]::new()
                     try {
@@ -88,9 +103,19 @@ function New-SnipeitAccountRequest {
                             }
                         }
                     } catch {
-                        $isNotFound = $_.Exception.Message -match '\b404\b' -or
-                            ($_.TargetObject -is [System.Collections.IDictionary] -and $_.TargetObject['StatusCode'] -eq 404)
-                        if ($isNotFound) {
+                        $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                        $targetStatusCode = $null
+                        if ($errRecord.TargetObject -is [System.Collections.IDictionary] -and $errRecord.TargetObject.Contains('StatusCode')) {
+                            $targetStatusCode = $errRecord.TargetObject['StatusCode']
+                        } elseif ($null -ne $errRecord.TargetObject -and $null -ne $errRecord.TargetObject.PSObject.Properties['StatusCode']) {
+                            $targetStatusCode = $errRecord.TargetObject.StatusCode
+                        }
+                        $isUnsupported = if ($null -ne $targetStatusCode) {
+                            $targetStatusCode -in @(404, 405)
+                        } else {
+                            $errRecord.Exception.Message -match '(?i)\b(404|405)\b|not found|method not allowed'
+                        }
+                        if ($isUnsupported) {
                             Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
                         } else {
                             $heldAssetIds = $null
@@ -100,6 +125,42 @@ function New-SnipeitAccountRequest {
                 }
                 if ($heldAssetIds.Contains($requestId)) {
                     throw [System.InvalidOperationException]::new("Asset ID $requestId is already assigned to the current user and cannot be requested again.")
+                }
+            }
+            if ($requestType -eq 'license' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                $licenseDisabled = $false
+                try {
+                    $licenseInfo = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $requestId } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -ne $licenseInfo) {
+                        $isDisabled = if ($licenseInfo -is [System.Collections.IDictionary] -and $licenseInfo.Contains('disabled')) { $licenseInfo['disabled'] }
+                        elseif ($null -ne $licenseInfo.PSObject.Properties['disabled']) { $licenseInfo.disabled }
+                        else { $null }
+                        if ($isDisabled -eq $true) {
+                            $licenseDisabled = $true
+                        }
+                    }
+                } catch {
+                    $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
+                    $errText = [string]$errRecord.Exception.Message
+                    $fqid = [string]$errRecord.FullyQualifiedErrorId
+                    $targetObj = $errRecord.TargetObject
+                    $targetStatusCode = $null
+                    if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
+                        $targetStatusCode = $targetObj['StatusCode']
+                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                        $targetStatusCode = $targetObj.StatusCode
+                    }
+                    $isAuthError = ($targetStatusCode -in @(401, 403)) -or
+                        ($fqid -like '*SnipeitAuthError*') -or
+                        ($errText -match '(?i)^HTTP (401|403)\b|forbidden|unauthorized|insufficient permissions')
+                    if ($isAuthError) {
+                        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Skipping inactive license pre-flight for license ID $requestId (insufficient view permission): $errText"
+                    } else {
+                        throw
+                    }
+                }
+                if ($licenseDisabled) {
+                    throw [System.InvalidOperationException]::new("License ID $requestId is inactive (disabled) and cannot be requested. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                 }
             }
             $Parameters = @{

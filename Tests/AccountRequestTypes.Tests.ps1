@@ -11,6 +11,9 @@ Describe 'Additional self-service checkout request types' {
             $script:requestCalls = [Collections.Generic.List[object]]::new()
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Body)
+                if ([string]$Method -eq 'GET') {
+                    return [pscustomobject]@{ id = 42; disabled = $false }
+                }
                 $json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                 $script:requestCalls.Add(@{ Uri = [string]$Uri; Method = $Method; Body = $json })
                 [pscustomobject]@{ status = 'success'; payload = $null; messages = 'Saved' }
@@ -44,6 +47,7 @@ Describe 'Additional self-service checkout request types' {
                 $parameters[$Field] = 42
                 & $Command @parameters -WhatIf
                 $script:requestCalls.Count | Should -Be 0
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
                 [pscustomobject]@{ $Field = 42 } | & $Command -Session $script:requestSession -Confirm:$false
                 $script:requestCalls.Count | Should -Be 1
             }

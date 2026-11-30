@@ -15,6 +15,9 @@ Describe 'Remove-SnipeitPersonalAccessToken' {
         It 'Revokes token via DELETE /api/v1/account/personal-access-tokens/{tokenId}' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Session)
+                if ([string]$Method -eq 'Get') {
+                    return @([pscustomobject]@{ id = 'tok_opaque_id_999' })
+                }
                 $tokens = if ($RouteTokens) { $RouteTokens } else { $PathParameter }
                 $script:capturedCalls.Add(@{ Route = $Route; RouteTokens = $tokens; Method = $Method; Session = $Session })
                 return $null
@@ -32,6 +35,9 @@ Describe 'Remove-SnipeitPersonalAccessToken' {
         It 'Supports pipeline input for tokenId' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $RouteTokens, $PathParameter, $Method, $Body, $Session)
+                if ([string]$Method -eq 'Get') {
+                    return @([pscustomobject]@{ id = 'token-1' }, [pscustomobject]@{ id = 'token-2' })
+                }
                 $tokens = if ($RouteTokens) { $RouteTokens } else { $PathParameter }
                 $script:capturedCalls.Add(@{ tokenId = $tokens.tokenId })
                 return $null

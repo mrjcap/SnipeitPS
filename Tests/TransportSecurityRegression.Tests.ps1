@@ -72,7 +72,10 @@ Describe 'Transport security regression contracts' {
 
         It 'Raises a rejected token revocation rather than silently completing' {
             $script:securityHttpError = New-SecurityTestHttpError -Code 401 -Json '{"error":"Unauthorized"}'
-            Mock Invoke-RestMethod { throw $script:securityHttpError }
+            Mock Invoke-RestMethod {
+                if ([string]$Method -eq 'Get') { return @([pscustomobject]@{ id = 'test-id' }) }
+                throw $script:securityHttpError
+            }
             { Remove-SnipeitPersonalAccessToken -tokenId 'test-id' -Session $script:securitySession `
                 -Confirm:$false -ErrorAction Stop } | Should -Throw -ErrorId 'SnipeitAuthError*'
         }
@@ -89,10 +92,13 @@ Describe 'Transport security regression contracts' {
         }
 
         It 'Retains successful no-content token revocation' {
-            Mock Invoke-RestMethod { return $null }
+            Mock Invoke-RestMethod {
+                if ([string]$Method -eq 'Get') { return @([pscustomobject]@{ id = 'test-id' }) }
+                return $null
+            }
             $result = Remove-SnipeitPersonalAccessToken -tokenId 'test-id' -Session $script:securitySession -Confirm:$false
             $result | Should -BeNullOrEmpty
-            Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Method -eq 'Delete' }
         }
 
         Context '<Operation> upload error metadata' -ForEach @(

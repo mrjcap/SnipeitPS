@@ -34,10 +34,12 @@ Describe 'Verified API compatibility contracts' {
             Set-SnipeitUser -id 1 -companies 2,7 -Confirm:$false
             Set-SnipeitUser -id 1 -company_id 4 -Confirm:$false
             Set-SnipeitUser -id 1 -notes x -Confirm:$false
-            $script:requests[0].Body.company_ids | Should -Be @(2,7)
-            $script:requests[1].Body.company_ids | Should -Be @(4)
-            $script:requests[2].Body.PSObject.Properties.Name | Should -Not -Contain 'company_ids'
-            $script:requests[0].Body.PSObject.Properties.Name | Should -Not -Contain 'companies'
+            $patches = @($script:requests | Where-Object { $_.Method -eq 'Patch' })
+            $patches.Count | Should -Be 3
+            $patches[0].Body.company_ids | Should -Be @(2,7)
+            $patches[1].Body.company_ids | Should -Be @(4)
+            $patches[2].Body.PSObject.Properties.Name | Should -Not -Contain 'company_ids'
+            $patches[0].Body.PSObject.Properties.Name | Should -Not -Contain 'companies'
         }
 
         It 'New-SnipeitUser preserves omitted memberships' {

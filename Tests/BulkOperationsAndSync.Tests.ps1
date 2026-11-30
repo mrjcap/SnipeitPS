@@ -14,6 +14,9 @@ Describe "Bulk Operations & Declarative State Sync" {
 
                 $capturedBody = $null
                 Mock Invoke-RestMethod {
+                    if ($Method -eq 'GET') {
+                        return [PSCustomObject]@{ id = 2; type = 'deployable'; assigned_to = $null }
+                    }
                     $script:capturedBody = $Body
                     return [PSCustomObject]@{
                         status = "success"

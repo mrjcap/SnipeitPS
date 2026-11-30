@@ -63,6 +63,22 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
             }
 
             if ($PSCmdlet.ShouldProcess("Consumable ID $consumable_id", $MyInvocation.MyCommand.Name)) {
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/consumables/{id}" -PathParameter @{ id = $consumable_id } -Method GET -Session $Session -ErrorAction Stop
+                    if ($null -eq $current) {
+                        throw [System.InvalidOperationException]::new("Could not read consumable $consumable_id during checkout pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                    $isArchived = if ($current -is [System.Collections.IDictionary]) {
+                        if ($current.Contains('archived')) { $current['archived'] } else { $null }
+                    } elseif ($null -ne $current.PSObject.Properties['archived']) {
+                        $current.archived
+                    } else {
+                        $null
+                    }
+                    if ($isArchived -is [bool] -and $isArchived) {
+                        throw [System.InvalidOperationException]::new("Consumable ID $consumable_id is archived and cannot be checked out. Unarchive it first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                    }
+                }
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }

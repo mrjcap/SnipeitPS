@@ -39,6 +39,27 @@ function Remove-SnipeitPersonalAccessToken {
 
     process {
         if ($PSCmdlet.ShouldProcess("Personal Access Token ID $tokenId", $MyInvocation.MyCommand.Name)) {
+            if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                $activeTokens = @(Get-SnipeitPersonalAccessToken -Session $Session -ErrorAction Stop)
+                $foundPat = $false
+                foreach ($token in $activeTokens) {
+                    if ($null -eq $token) { continue }
+                    $candidateId = if ($token -is [System.Collections.IDictionary] -and $token.Contains('id')) {
+                        [string]$token['id']
+                    } elseif ($null -ne $token.PSObject.Properties['id']) {
+                        [string]$token.id
+                    } else {
+                        $null
+                    }
+                    if ($candidateId -ceq $tokenId) {
+                        $foundPat = $true
+                        break
+                    }
+                }
+                if (-not $foundPat) {
+                    throw [System.InvalidOperationException]::new("Token ID '$tokenId' was not found among active personal access tokens. To revoke an OAuth or session token, use Revoke-SnipeitCurrentToken, or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
+                }
+            }
             $Parameters = @{
                 Route       = "$script:SnipeitApiPrefix/account/personal-access-tokens/{tokenId}"
                 RouteTokens = @{ tokenId = $tokenId }

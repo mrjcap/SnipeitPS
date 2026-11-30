@@ -282,7 +282,12 @@ Describe "Remove-SnipeitAssetFile" {
 Describe "Remove-SnipeitModelFile" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') {
+                    return @([pscustomobject]@{ id = 12 }, [pscustomobject]@{ id = 88 })
+                }
+                return $null
+            }
         }
     }
 
