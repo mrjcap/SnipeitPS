@@ -52,7 +52,7 @@ Describe 'Status label and maintenance server contracts' {
             $session = [SnipeitSession]::new('https://tenant.invalid', (ConvertTo-SecureString 'test-key' -AsPlainText -Force))
             Set-SnipeitStatus -id 1 -name Renamed -Session $session -Confirm:$false
             Set-SnipeitAssetMaintenance -id 2 -asset_maintenance_type 'Custom inspection' -Session $session -Confirm:$false
-            $script:requests.Count | Should -Be 4
+            $script:requests.Count | Should -Be 5
             foreach ($request in $script:requests) { $request.Uri | Should -BeLike 'https://tenant.invalid/*' }
         }
 
@@ -99,10 +99,12 @@ Describe 'Status label and maintenance server contracts' {
             New-SnipeitAssetMaintenance -asset_id 1 -supplier_id 1 -title Inspect -start_date '2026-01-01' -asset_maintenance_type '42' -Confirm:$false
             Set-SnipeitAssetMaintenance -id 1 -asset_maintenance_type '43' -Confirm:$false
             Set-SnipeitAssetMaintenance -id 1 -title Renamed -Confirm:$false
-            $script:requests.Count | Should -Be 3
-            $script:requests[0].Body.maintenance_type_id | Should -Be 42
-            $script:requests[1].Body.maintenance_type_id | Should -Be 43
-            $script:requests[2].Body.PSObject.Properties.Name | Should -Not -Contain 'maintenance_type_id'
+            $script:requests.Count | Should -Be 5
+            $mutations = @($script:requests | Where-Object { $_.Method -ne 'GET' })
+            $mutations.Count | Should -Be 3
+            $mutations[0].Body.maintenance_type_id | Should -Be 42
+            $mutations[1].Body.maintenance_type_id | Should -Be 43
+            $mutations[2].Body.PSObject.Properties.Name | Should -Not -Contain 'maintenance_type_id'
         }
 
         It 'Maintenance type names fail clearly when missing or ambiguous' {

@@ -92,7 +92,10 @@ Describe "Set-SnipeitFieldset" {
 Describe "Set-SnipeitAssetMaintenance" {
     BeforeAll {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-SnipeitMethod { return $null }
+            Mock Invoke-SnipeitMethod {
+                if ($Method -eq 'GET') { return [pscustomobject]@{ id = 1 } }
+                return $null
+            }
         }
     }
 
@@ -111,6 +114,7 @@ Describe "Set-SnipeitAssetMaintenance" {
             Set-SnipeitAssetMaintenance -id 2 -title "Disk Replacement" -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                 $Api -eq "/api/v1/maintenances/2" -and
+                $null -ne $Body -and
                 $Body.name -eq "Disk Replacement" -and
                 -not $Body.ContainsKey('title')
             }
@@ -122,6 +126,7 @@ Describe "Set-SnipeitAssetMaintenance" {
             Set-SnipeitAssetMaintenance -id 3 -start_date ([datetime]"2024-06-15") -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                 $Api -eq "/api/v1/maintenances/3" -and
+                $null -ne $Body -and
                 $Body.start_date -eq "2024-06-15"
             }
         }
@@ -132,6 +137,7 @@ Describe "Set-SnipeitAssetMaintenance" {
             Set-SnipeitAssetMaintenance -id 4 -completion_date ([datetime]"2024-07-20") -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                 $Api -eq "/api/v1/maintenances/4" -and
+                $null -ne $Body -and
                 $Body.expected_completion_date -eq "2024-07-20"
             }
         }

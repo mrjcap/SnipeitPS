@@ -18,6 +18,8 @@ BeforeDiscovery {
 
 Describe 'Slice A exported HTTP contracts' {
     BeforeEach {
+        $script:prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+        $env:SNIPEITPS_SKIP_PREFLIGHT = $null
         InModuleScope SnipeitPS {
             $script:SnipeitPSSession.url = 'https://contract.invalid'
             $script:SnipeitPSSession.apiKey = 'offline-test'
@@ -34,6 +36,10 @@ Describe 'Slice A exported HTTP contracts' {
         }
     }
 
+    AfterEach {
+        $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevSkipPreflight
+    }
+
     It '<Command> is exported and sends <Method> <Route> with exact fields' -ForEach $cases {
         (Get-Command $Command -Module SnipeitPS).Name | Should -Be $Command
         $options = @{}
@@ -41,7 +47,7 @@ Describe 'Slice A exported HTTP contracts' {
         $result = & $Command @Inputs @options
         $result.id | Should -Be 2
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
-        $expectedCount = if ($Command -eq 'Set-SnipeitMaintenanceType') { 2 } else { 1 }
+        $expectedCount = if ($Command -in @('Set-SnipeitMaintenanceType', 'Complete-SnipeitAssetMaintenance', 'New-SnipeitAssetMaintenanceNote')) { 2 } else { 1 }
         $requests.Count | Should -Be $expectedCount
         $request = $requests[$expectedCount - 1]
         $request.Uri.Split('?')[0] | Should -Be "https://contract.invalid/api/v1/$Route"
@@ -62,7 +68,10 @@ Describe 'Slice A exported HTTP contracts' {
         if ($Method -ne 'GET') { $options.Confirm = $false }
         & $Command @Inputs @options
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
-        $requests[0].Uri | Should -BeLike 'https://tenant.invalid/*'
+        $requests.Count | Should -BeGreaterThan 0
+        foreach ($request in $requests) {
+            $request.Uri | Should -BeLike 'https://tenant.invalid/*'
+        }
     }
 
     It '<Command> honors WhatIf without HTTP' -ForEach $mutationCases {
@@ -99,10 +108,10 @@ Describe 'Slice A exported HTTP contracts' {
         Set-SnipeitMaintenanceType -id 2,3 -name 'Updated' -Confirm:$false
         @([pscustomobject]@{id=4},[pscustomobject]@{id=5}) | Complete-SnipeitAssetMaintenance -Confirm:$false
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
-        $requests.Count | Should -Be 6
+        $requests.Count | Should -Be 8
         $requests[3].Uri | Should -BeLike '*/maintenance-types/3'
         $requests[3].Method | Should -Be 'PATCH'
-        $requests[5].Uri | Should -BeLike '*/maintenances/5/complete'
+        $requests[7].Uri | Should -BeLike '*/maintenances/5/complete'
     }
 
     It 'License checkout rejects conflicting targets before HTTP' {
@@ -125,7 +134,7 @@ Describe 'Slice A exported HTTP contracts' {
     It 'Completion omits optional note and journal requires nonblank note' {
         Complete-SnipeitAssetMaintenance -id 2 -Confirm:$false
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
-        $requests[0].Body.PSObject.Properties.Name | Should -Not -Contain 'note'
+        $requests[-1].Body.PSObject.Properties.Name | Should -Not -Contain 'note'
         { New-SnipeitAssetMaintenanceNote -id 2 -note ' ' -Confirm:$false } | Should -Throw
     }
 }
@@ -133,9 +142,15 @@ Describe 'Slice A exported HTTP contracts' {
 Describe 'Maintenance relationship semantics' {
     InModuleScope SnipeitPS {
         BeforeEach {
+            $script:prevRelSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $null
             Mock Invoke-SnipeitMethod { [pscustomobject]@{id=2} }
             Mock Resolve-SnipeitMaintenanceTypeId { 9 }
             $create = @{asset_id=1;supplier_id=2;title='Inspect';start_date='2026-01-01';asset_maintenance_type='9'}
+        }
+
+        AfterEach {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $script:prevRelSkipPreflight
         }
 
         It 'Rejects any bound legacy assigned_to on New and Set before HTTP' {
@@ -168,7 +183,7 @@ Describe 'Maintenance relationship semantics' {
         It 'Set clears both snapshot fields with explicit JSON null values' {
             Set-SnipeitAssetMaintenance -id 2 -checked_out_to_id $null -checked_out_to_type $null -responsible_party_id $null -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
-                $Body.ContainsKey('checked_out_to_id') -and $Body.ContainsKey('checked_out_to_type') -and
+                $null -ne $Body -and $Body.ContainsKey('checked_out_to_id') -and $Body.ContainsKey('checked_out_to_type') -and
                 $null -eq $Body.checked_out_to_id -and $null -eq $Body.checked_out_to_type -and $null -eq $Body.responsible_party_id
             }
         }
@@ -183,11 +198,12 @@ Describe 'Maintenance relationship semantics' {
         It 'Omission preserves relationships and WhatIf does not call HTTP' {
             Set-SnipeitAssetMaintenance -id 2 -title 'Updated' -Confirm:$false
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
-                -not $Body.ContainsKey('checked_out_to_id') -and -not $Body.ContainsKey('checked_out_to_type') -and -not $Body.ContainsKey('responsible_party_id')
+                $null -ne $Body -and -not $Body.ContainsKey('checked_out_to_id') -and -not $Body.ContainsKey('checked_out_to_type') -and -not $Body.ContainsKey('responsible_party_id')
             }
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly
             Set-SnipeitAssetMaintenance -id 2 -checked_out_to_id 3 -checked_out_to_type User -WhatIf
             New-SnipeitAssetMaintenance @create -responsible_party_id 3 -WhatIf
-            Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly
+            Should -Invoke Invoke-SnipeitMethod -Times 2 -Exactly
         }
     }
 }
