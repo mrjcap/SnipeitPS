@@ -9,7 +9,7 @@ BeforeAll {
 Describe 'Forbidden status guards on simultaneous asset checkout and assignment' {
     InModuleScope SnipeitPS {
         BeforeAll {
-            function New-TestSecureSecret {
+            function ConvertTo-TestSecureSecret {
                 param([string]$Value)
                 $sec = [System.Security.SecureString]::new()
                 foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
@@ -19,7 +19,7 @@ Describe 'Forbidden status guards on simultaneous asset checkout and assignment'
         }
 
         BeforeEach {
-            $key = New-TestSecureSecret 'test-only-key'
+            $key = ConvertTo-TestSecureSecret 'test-only-key'
             $script:stSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:stSession.ThrottleLimit = 0
             $script:prevSkip = $env:SNIPEITPS_SKIP_PREFLIGHT
@@ -117,11 +117,15 @@ Describe 'Forbidden status guards on simultaneous asset checkout and assignment'
                 Should -Throw '*positive whole integer*'
         }
 
-        It 'Rejects explicit null named -status_id and non-positive status_id on checkout helpers' {
+        It 'Rejects explicit null status_id via named parameter or customfields and non-positive status_id on checkout helpers' {
             { Set-SnipeitAsset -id 1 -status_id $null -Session $script:stSession -Confirm:$false } | Should -Throw '*positive whole integer*'
             { Update-SnipeitAssetBulk -id @(1, 2) -status_id $null -Session $script:stSession -Confirm:$false } | Should -Throw '*positive whole integer*'
+            { Set-SnipeitAsset -id 1 -customfields @{ status_id = $null } -Session $script:stSession -Confirm:$false } | Should -Throw '*positive whole integer*'
+            { Update-SnipeitAssetBulk -id @(1, 2) -customfields @{ status_id = $null } -Session $script:stSession -Confirm:$false } | Should -Throw '*positive whole integer*'
+            { Set-SnipeitAsset -id 1 -status_id 2 -customfields @{ status_id = $null } -Session $script:stSession -Confirm:$false } | Should -Throw '*positive whole integer*'
             { Set-SnipeitAssetCheckoutBulk -id @(1, 2) -assigned_id 7 -status_id 0 -Session $script:stSession -Confirm:$false } | Should -Throw
             { Assert-SnipeitAssetUnassignedForStatus -StatusId 0 -AssetIds @(1) -Session $script:stSession } | Should -Throw '*positive integer*'
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
     }
 }

@@ -300,7 +300,7 @@ function Set-SnipeitAsset() {
         }
 
         $parsedStatusId = 0
-        if ($Values.ContainsKey('status_id') -and $null -ne $Values['status_id']) {
+        if ($Values.ContainsKey('status_id')) {
             $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $Values['status_id'] -ParameterName 'status_id'
             $Values['status_id'] = $parsedStatusId
         }

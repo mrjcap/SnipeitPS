@@ -147,7 +147,7 @@ function Update-SnipeitAssetBulk {
         }
 
         $parsedStatusId = 0
-        if ($baseBody.ContainsKey('status_id') -and $null -ne $baseBody['status_id']) {
+        if ($baseBody.ContainsKey('status_id')) {
             $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $baseBody['status_id'] -ParameterName 'status_id'
             $baseBody['status_id'] = $parsedStatusId
         }
