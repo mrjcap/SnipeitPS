@@ -57,33 +57,53 @@ function Test-SnipeitLdapCredential {
 
     process {
         if ($PSCmdlet.ParameterSetName -eq 'Credential') {
+            if ($null -eq $Credential -or [string]::IsNullOrWhiteSpace($Credential.UserName)) {
+                throw [System.ArgumentException]::new('Credential must contain a non-empty username.', 'Credential')
+            }
+            if ($null -eq $Credential.Password -or $Credential.Password.Length -eq 0) {
+                throw [System.ArgumentException]::new('Credential must contain a non-empty password.', 'Credential')
+            }
             $user = $Credential.UserName
-            $pass = $Credential.GetNetworkCredential().Password
         } else {
+            if ([string]::IsNullOrWhiteSpace($Username)) {
+                throw [System.ArgumentException]::new('Username must not be empty or whitespace.', 'Username')
+            }
+            if ($null -eq $Password -or $Password.Length -eq 0) {
+                throw [System.ArgumentException]::new('Password must not be empty.', 'Password')
+            }
             $user = $Username
-            $pass = (New-Object System.Management.Automation.PSCredential("user", $Password)).GetNetworkCredential().Password
         }
 
         if ($PSCmdlet.ShouldProcess("LDAP user '$user'", "Test-SnipeitLdapCredential")) {
-            $body = @{
-                ldaptest_user     = $user
-                ldaptest_password = $pass
-            }
-
-            $Parameters = @{
-                Route   = "$script:SnipeitApiPrefix/settings/ldaptestlogin"
-                Method  = 'Post'
-                Session = $Session
-                Body    = $body
-            }
-
+            $pass = $null
+            $body = $null
             try {
+                if ($PSCmdlet.ParameterSetName -eq 'Credential') {
+                    $pass = $Credential.GetNetworkCredential().Password
+                } else {
+                    $pass = (New-Object System.Management.Automation.PSCredential("user", $Password)).GetNetworkCredential().Password
+                }
+
+                $body = @{
+                    ldaptest_user     = $user
+                    ldaptest_password = $pass
+                }
+
+                $Parameters = @{
+                    Route   = "$script:SnipeitApiPrefix/settings/ldaptestlogin"
+                    Method  = 'Post'
+                    Session = $Session
+                    Body    = $body
+                }
+
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
             finally {
                 $pass = $null
-                $body['ldaptest_password'] = $null
+                if ($null -ne $body) {
+                    $body['ldaptest_password'] = $null
+                }
             }
         }
     }
