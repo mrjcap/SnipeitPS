@@ -32,20 +32,7 @@ function Save-SnipeitApiFile {
 
     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
 
-    $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) {
-        if ($activeSession.Contains('legacyApiKey') -and $null -ne $activeSession['legacyApiKey'] -and (
-                ($activeSession['legacyApiKey'] -is [System.Security.SecureString] -and $activeSession['legacyApiKey'].Length -gt 0) -or
-                ($activeSession['legacyApiKey'] -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyApiKey']))
-            )) {
-            $activeSession['legacyApiKey']
-        } else {
-            $activeSession['apiKey']
-        }
-    } elseif ($null -ne $activeSession) {
-        $activeSession.ApiKey
-    } else {
-        $null
-    }
+    $sessApiKey = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['apiKey'] } else { $activeSession.ApiKey }
     if ($null -eq $sessApiKey) {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
     }

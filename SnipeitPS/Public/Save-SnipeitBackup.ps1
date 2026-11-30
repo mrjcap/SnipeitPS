@@ -64,13 +64,8 @@ function Save-SnipeitBackup {
         $activeSession = if ($null -ne $Session) { $Session } else { $SnipeitPSSession }
 
         if ($activeSession -is [System.Collections.IDictionary]) {
-            $sessionUrl = $activeSession['url']
-            $sessionApiKey = $activeSession['apiKey']
-            if ($activeSession.Contains('legacyUrl') -and $activeSession.Contains('legacyApiKey') -and
-                -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl']) -and $null -ne $activeSession['legacyApiKey']) {
-                $sessionUrl = $activeSession['legacyUrl']
-                $sessionApiKey = $activeSession['legacyApiKey']
-            }
+            $sessionUrl = if ($activeSession.Contains('url')) { $activeSession['url'] } else { $null }
+            $sessionApiKey = if ($activeSession.Contains('apiKey')) { $activeSession['apiKey'] } else { $null }
         } elseif ($null -ne $activeSession) {
             $sessionUrl = $activeSession.Url
             $sessionApiKey = $activeSession.ApiKey

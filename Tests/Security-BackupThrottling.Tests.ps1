@@ -2,45 +2,65 @@ BeforeDiscovery {
     Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
 }
 
+BeforeAll {
+    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+}
+
 Describe 'Save-SnipeitBackup session throttling enforcement' {
     InModuleScope SnipeitPS {
-        BeforeEach {
-            $script:savedUrl = $script:SnipeitPSSession['url']
-            $script:savedApiKey = $script:SnipeitPSSession['apiKey']
-            $script:savedLegacyUrl = $script:SnipeitPSSession['legacyUrl']
-            $script:savedLegacyApiKey = $script:SnipeitPSSession['legacyApiKey']
-            $script:savedThrottleLimit = $script:SnipeitPSSession['throttleLimit']
-            $script:savedThrottlePeriod = $script:SnipeitPSSession['throttlePeriod']
-            $script:savedThrottleMode = $script:SnipeitPSSession['throttleMode']
-            $script:savedThrottleThreshold = $script:SnipeitPSSession['throttleThreshold']
-            $script:savedThrottledRequests = $script:SnipeitPSSession['throttledRequests']
+        BeforeAll {
+            function ConvertTo-TestSecureSecret {
+                param([string]$Value)
+                $sec = [System.Security.SecureString]::new()
+                foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
+                $sec.MakeReadOnly()
+                return $sec
+            }
+            $script:sessionKeysToTrack = @(
+                'url', 'apiKey', 'legacyUrl', 'legacyApiKey',
+                'throttleLimit', 'throttlePeriod', 'throttleMode',
+                'throttleThreshold', 'throttledRequests', 'lastRequestFileTime'
+            )
+        }
 
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+        BeforeEach {
+            $script:savedPresence = @{}
+            $script:savedValues = @{}
+            foreach ($k in $script:sessionKeysToTrack) {
+                $present = $script:SnipeitPSSession.Contains($k)
+                $script:savedPresence[$k] = $present
+                if ($present) {
+                    $script:savedValues[$k] = $script:SnipeitPSSession[$k]
+                }
+            }
+
+            $key = ConvertTo-TestSecureSecret 'test-only-key'
             $script:throttledSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:throttledSession.ThrottleLimit = 1
             $script:throttledSession.ThrottlePeriod = 60000
             $script:throttledSession.ThrottleMode = 'Burst'
             $script:throttledSession.ThrottledRequests = [System.Collections.Generic.Queue[long]]::new()
-        }
 
-        AfterEach {
-            $script:SnipeitPSSession['url'] = $script:savedUrl
-            $script:SnipeitPSSession['apiKey'] = $script:savedApiKey
-            $script:SnipeitPSSession['legacyUrl'] = $script:savedLegacyUrl
-            $script:SnipeitPSSession['legacyApiKey'] = $script:savedLegacyApiKey
-            $script:SnipeitPSSession['throttleLimit'] = $script:savedThrottleLimit
-            $script:SnipeitPSSession['throttlePeriod'] = $script:savedThrottlePeriod
-            $script:SnipeitPSSession['throttleMode'] = $script:savedThrottleMode
-            $script:SnipeitPSSession['throttleThreshold'] = $script:savedThrottleThreshold
-            $script:SnipeitPSSession['throttledRequests'] = $script:savedThrottledRequests
-        }
-
-        It 'Passes the full custom SnipeitSession instance to Save-SnipeitApiFile and enforces Burst throttling' {
             $script:sleptMs = [System.Collections.Generic.List[int]]::new()
             Mock Start-Sleep {
                 param($Milliseconds)
                 $script:sleptMs.Add([int]$Milliseconds)
             }
+            Mock Invoke-RestMethod { throw "Unexpected Invoke-RestMethod call: $Method $Uri" }
+            Mock Invoke-WebRequest { throw "Unexpected Invoke-WebRequest call: $Method $Uri" }
+        }
+
+        AfterEach {
+            foreach ($k in $script:sessionKeysToTrack) {
+                if ($script:savedPresence[$k]) {
+                    $script:SnipeitPSSession[$k] = $script:savedValues[$k]
+                } elseif ($script:SnipeitPSSession.Contains($k)) {
+                    $script:SnipeitPSSession.Remove($k)
+                }
+            }
+        }
+
+        It 'Passes the full custom SnipeitSession instance to Save-SnipeitApiFile and enforces Burst throttling' {
             Mock Invoke-WebRequest {
                 param($OutFile)
                 [System.IO.File]::WriteAllBytes($OutFile, [byte[]]@(1, 2, 3, 4))
@@ -61,11 +81,6 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
         }
 
         It 'Shares throttle quota between -Latest pre-flight GET and backup download on the same session' {
-            $script:sleptMs = [System.Collections.Generic.List[int]]::new()
-            Mock Start-Sleep {
-                param($Milliseconds)
-                $script:sleptMs.Add([int]$Milliseconds)
-            }
             Mock Invoke-RestMethod {
                 return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ filename = 'latest.zip' }) }
             }
@@ -85,7 +100,7 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
 
         It 'Enforces global module session throttling when -Session is omitted' {
             $script:SnipeitPSSession['url'] = 'https://global-throttle.invalid'
-            $script:SnipeitPSSession['apiKey'] = ConvertTo-SecureString 'global-key' -AsPlainText -Force
+            $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'global-key'
             $script:SnipeitPSSession['legacyUrl'] = $null
             $script:SnipeitPSSession['legacyApiKey'] = $null
             $script:SnipeitPSSession['throttleLimit'] = 1
@@ -94,11 +109,6 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
             $script:SnipeitPSSession['throttleThreshold'] = 90
             $script:SnipeitPSSession['throttledRequests'] = [System.Collections.Generic.Queue[long]]::new()
 
-            $script:sleptMs = [System.Collections.Generic.List[int]]::new()
-            Mock Start-Sleep {
-                param($Milliseconds)
-                $script:sleptMs.Add([int]$Milliseconds)
-            }
             Mock Invoke-WebRequest {
                 param($OutFile)
                 [System.IO.File]::WriteAllBytes($OutFile, [byte[]]@(9, 10, 11))
@@ -116,12 +126,14 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
 
         It 'Rejects an uninitialized SnipeitSession with an empty Url before HTTP' {
             $emptySession = [SnipeitSession]::new()
-            $emptySession.ApiKey = ConvertTo-SecureString 'key' -AsPlainText -Force
+            $emptySession.ApiKey = ConvertTo-TestSecureSecret 'key'
             $outDir = Join-Path $TestDrive 'empty-sess'
             New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
             { Save-SnipeitBackup -filename 'x.zip' -path $outDir -Session $emptySession -Confirm:$false } |
                 Should -Throw '*Connect-SnipeitPS*'
+            Should -Invoke Invoke-WebRequest -Times 0 -Exactly
+            Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
     }
 }
