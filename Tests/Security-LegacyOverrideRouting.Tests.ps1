@@ -113,19 +113,21 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:captured[0].Auth | Should -Be 'Bearer key-tenant-a'
         }
 
-        It 'Rejects URLs with embedded credentials and request URIs outside the active session base path' {
-            $script:SnipeitPSSession['legacyUrl'] = 'https://user:pass@tenant-b.invalid'
+        It 'Rejects invalid URL condition: <Name>' -ForEach @(
+            @{ Name = 'HTTP session base URL'; SessionUrl = 'http://tenant-b.invalid'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*absolute HTTPS URL*' }
+            @{ Name = 'HTTP request URI'; SessionUrl = 'https://tenant-b.invalid'; RequestUri = 'http://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*absolute HTTPS URL*' }
+            @{ Name = 'Session base URL with query string'; SessionUrl = 'https://tenant-b.invalid?x=1'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*query string or fragment*' }
+            @{ Name = 'Session base URL with fragment'; SessionUrl = 'https://tenant-b.invalid#frag'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*query string or fragment*' }
+            @{ Name = 'Session base URL with embedded credentials'; SessionUrl = 'https://user:pass@tenant-b.invalid'; RequestUri = 'https://tenant-b.invalid/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
+            @{ Name = 'Request URI with embedded credentials'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://user:pass@tenant-b.invalid/snipeit/api/v1/hardware'; ExpectedError = '*embedded credentials*' }
+            @{ Name = 'Request URI outside active session base path'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/other-app/api/v1/hardware'; ExpectedError = '*does not fall under active session base path*' }
+            @{ Name = 'Request URI prefix collision outside base path'; SessionUrl = 'https://tenant-b.invalid/snipeit'; RequestUri = 'https://tenant-b.invalid/snipeit-admin/api/v1/hardware'; ExpectedError = '*does not fall under active session base path*' }
+        ) {
+            $script:SnipeitPSSession['legacyUrl'] = $SessionUrl
             $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
-            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/api/v1/hardware'; Method = 'GET' } } |
-                Should -Throw '*embedded credentials*'
 
-            $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid/snipeit'
-            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://user:pass@tenant-b.invalid/snipeit/api/v1/hardware'; Method = 'GET' } } |
-                Should -Throw '*embedded credentials*'
-            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/other-app/api/v1/hardware'; Method = 'GET' } } |
-                Should -Throw '*does not fall under active session base path*'
-            { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-b.invalid/snipeit-admin/api/v1/hardware'; Method = 'GET' } } |
-                Should -Throw '*does not fall under active session base path*'
+            { Invoke-SnipeitHttpRequest -Request @{ Uri = $RequestUri; Method = 'GET' } } |
+                Should -Throw $ExpectedError
             $script:captured.Count | Should -Be 0
         }
 
