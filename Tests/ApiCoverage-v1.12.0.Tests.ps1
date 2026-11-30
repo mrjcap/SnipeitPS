@@ -394,11 +394,13 @@ Describe "Save-SnipeitBackup" {
         $param.Attributes.Where({$_ -is [System.Management.Automation.ParameterAttribute]}).Mandatory | Should -Be $true
     }
 
-    It "Does not call Invoke-SnipeitMethod (uses Invoke-RestMethod directly)" {
+    It "Uses Save-SnipeitApiFile for binary backup downloads instead of Invoke-SnipeitMethod" {
         InModuleScope 'SnipeitPS' {
             $funcDef = (Get-Command Save-SnipeitBackup).ScriptBlock.ToString()
             $lines = $funcDef -split "`n" | Where-Object { $_ -notmatch '^\s*#' }
-            ($lines -join "`n") | Should -Not -Match 'Invoke-SnipeitMethod'
+            $body = $lines -join "`n"
+            $body | Should -Match 'Save-SnipeitApiFile'
+            $body | Should -Not -Match 'Invoke-SnipeitMethod[^\r\n]*download'
         }
     }
 }
