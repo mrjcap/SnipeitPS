@@ -180,11 +180,19 @@ function Invoke-SnipeitImport {
                 }
             }
             $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-            $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-            if ($null -eq $sessUrl) {
+            $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) {
+                if ($activeSession.Contains('legacyUrl') -and -not [string]::IsNullOrWhiteSpace([string]$activeSession['legacyUrl'])) {
+                    $activeSession['legacyUrl']
+                } else {
+                    $activeSession['url']
+                }
+            } else {
+                $activeSession.Url
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
                 throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
             }
-            $baseUri = ([string]$sessUrl).TrimEnd('/')
+            $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
             $processUri = "$baseUri$script:SnipeitApiPrefix/imports/process/$import_id"
 
             $req = @{

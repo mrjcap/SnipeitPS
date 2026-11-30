@@ -152,20 +152,22 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:captured.Count | Should -Be 0
         }
 
-        It 'Routes multipart uploads from New-SnipeitImport, New-SnipeitFile, and Invoke-SnipeitQuantityAdjustment to legacyUrl with legacyApiKey' {
-            $script:SnipeitPSSession['legacyUrl'] = '  https://tenant-b.invalid/  '
+        It 'Routes multipart uploads and import lifecycle operations to legacyUrl with legacyApiKey' {
+            $script:SnipeitPSSession['legacyUrl'] = '  https://tenant-b.invalid/snipeit/  '
             $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
 
             $uploadFile = Join-Path $TestDrive 'upload.csv'
             [System.IO.File]::WriteAllText($uploadFile, 'name,asset_tag')
 
             $null = New-SnipeitImport -File $uploadFile -Confirm:$false
+            $null = Invoke-SnipeitImport -id 99 -ImportType asset -Confirm:$false
+            $null = Remove-SnipeitImport -id 99 -Confirm:$false
             $null = New-SnipeitFile -EntityType hardware -id 7 -File $uploadFile -Confirm:$false
             $null = Invoke-SnipeitQuantityAdjustment -EntityType Accessory -resource_id 5 -amount 1 -note 'Restock' -File $uploadFile -Confirm:$false
 
-            $script:captured.Count | Should -Be 3
+            $script:captured.Count | Should -Be 5
             foreach ($call in $script:captured) {
-                $call.Uri | Should -BeLike 'https://tenant-b.invalid/*'
+                $call.Uri | Should -BeLike 'https://tenant-b.invalid/snipeit/*'
                 $call.Auth | Should -Be 'Bearer key-tenant-b'
             }
         }
