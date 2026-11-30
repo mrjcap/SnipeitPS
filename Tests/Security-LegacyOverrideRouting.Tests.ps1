@@ -211,5 +211,18 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
                 $call.Auth | Should -Be 'Bearer key-tenant-b'
             }
         }
+
+        It 'Preserves an explicit Session with a distinct API key on Invoke-SnipeitQuantityAdjustment multipart uploads sharing the default URL' {
+            $uploadFile = Join-Path $TestDrive 'receipt.csv'
+            [System.IO.File]::WriteAllText($uploadFile, 'receipt')
+            $explicitSameUrl = [SnipeitSession]::new('https://tenant-a.invalid', (ConvertTo-TestSecureSecret 'explicit-same-url-key'))
+            $explicitSameUrl.ThrottleLimit = 0
+
+            $null = Invoke-SnipeitQuantityAdjustment -EntityType Accessory -resource_id 5 -amount 1 -note 'Receipt' -File $uploadFile -Session $explicitSameUrl -Confirm:$false
+
+            $script:captured.Count | Should -Be 1
+            $script:captured[0].Uri | Should -Be 'https://tenant-a.invalid/api/v1/accessories/5/adjust-quantity'
+            $script:captured[0].Auth | Should -Be 'Bearer explicit-same-url-key'
+        }
     }
 }

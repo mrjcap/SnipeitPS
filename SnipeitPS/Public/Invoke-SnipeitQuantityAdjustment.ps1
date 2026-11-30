@@ -140,7 +140,7 @@ function Invoke-SnipeitQuantityAdjustment {
                 if ($null -ne $fields['unit_cost']) {
                     $fields['unit_cost'] = $unit_cost.ToString([Globalization.CultureInfo]::InvariantCulture)
                 }
-                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $activeSession -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
+                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $endpoint.Session -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
             } else {
                 Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/$route/{id}/adjust-quantity" -RouteTokens @{ id = $resourceId } -Method Post -Body $body -Session $Session
             }
