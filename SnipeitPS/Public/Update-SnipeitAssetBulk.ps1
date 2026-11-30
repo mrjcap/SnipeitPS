@@ -60,7 +60,7 @@ function Update-SnipeitAssetBulk {
 
         [Parameter(Mandatory = $false)]
         [ArgumentCompleter([SnipeitStatusCompleter])]
-        [int]$status_id,
+        [object]$status_id,
 
         [Parameter(Mandatory = $false)]
         [ArgumentCompleter([SnipeitModelCompleter])]
@@ -100,6 +100,10 @@ function Update-SnipeitAssetBulk {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        if ($PSBoundParameters.ContainsKey('status_id')) {
+            $status_id = ConvertTo-SnipeitPositiveInt -Value $status_id -ParameterName 'status_id'
+            $PSBoundParameters['status_id'] = $status_id
+        }
         $accumulatedIds = [System.Collections.Generic.List[int]]::new()
         $seenIds = [System.Collections.Generic.HashSet[int]]::new()
     }
@@ -144,8 +148,15 @@ function Update-SnipeitAssetBulk {
 
         $parsedStatusId = 0
         if ($baseBody.ContainsKey('status_id') -and $null -ne $baseBody['status_id']) {
-            $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $baseBody['status_id'] -ParameterName 'status_id' -ReturnZeroOnInvalid
+            $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $baseBody['status_id'] -ParameterName 'status_id'
+            $baseBody['status_id'] = $parsedStatusId
         }
+
+        $hasAssignmentInRequest = (
+            ($baseBody.ContainsKey('assigned_user') -and $null -ne $baseBody['assigned_user']) -or
+            ($baseBody.ContainsKey('assigned_asset') -and $null -ne $baseBody['assigned_asset']) -or
+            ($baseBody.ContainsKey('assigned_location') -and $null -ne $baseBody['assigned_location'])
+        )
 
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $($accumulatedIds -join ', '))"
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Update Hardware Assets")) {
@@ -154,7 +165,7 @@ function Update-SnipeitAssetBulk {
                     Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $parsedAssignedAssetId -Session $Session
                 }
                 if ($parsedStatusId -gt 0) {
-                    Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -Session $Session
+                    Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -AssigningInRequest:$hasAssignmentInRequest -Session $Session
                 }
             }
             $chunkSize = 100

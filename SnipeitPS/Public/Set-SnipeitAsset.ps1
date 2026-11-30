@@ -144,8 +144,7 @@ function Set-SnipeitAsset() {
 
         [string]$name,
 
-        [ValidateRange(1, [int]::MaxValue)]
-        [int]$status_id,
+        [object]$status_id,
 
         [ValidateRange(1, [int]::MaxValue)]
         [int]$model_id,
@@ -236,6 +235,10 @@ function Set-SnipeitAsset() {
         if ($PSBoundParameters.ContainsKey('archived')) {
             throw [System.NotSupportedException]::new('The update endpoint ignores archived. Use status_id to select an archived or non-archived status label.')
         }
+        if ($PSBoundParameters.ContainsKey('status_id')) {
+            $status_id = ConvertTo-SnipeitPositiveInt -Value $status_id -ParameterName 'status_id'
+            $PSBoundParameters['status_id'] = $status_id
+        }
         if ($null -ne $supplier_id -and $supplier_id -lt 1) {
             throw [System.ArgumentOutOfRangeException]::new('supplier_id', 'Use a positive ID or null to clear the supplier.')
         }
@@ -298,8 +301,15 @@ function Set-SnipeitAsset() {
 
         $parsedStatusId = 0
         if ($Values.ContainsKey('status_id') -and $null -ne $Values['status_id']) {
-            $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $Values['status_id'] -ParameterName 'status_id' -ReturnZeroOnInvalid
+            $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $Values['status_id'] -ParameterName 'status_id'
+            $Values['status_id'] = $parsedStatusId
         }
+
+        $hasAssignmentInRequest = (
+            ($Values.ContainsKey('assigned_user') -and $null -ne $Values['assigned_user']) -or
+            ($Values.ContainsKey('assigned_asset') -and $null -ne $Values['assigned_asset']) -or
+            ($Values.ContainsKey('assigned_location') -and $null -ne $Values['assigned_location'])
+        )
 
         if ($id.Count -gt 1) {
             if ($RequestType -eq 'Put') {
@@ -323,7 +333,7 @@ function Set-SnipeitAsset() {
                         Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId $parsedAssignedAssetId -Session $effectiveSession
                     }
                     if ($parsedStatusId -gt 0) {
-                        Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $effectiveSession
+                        Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -AssigningInRequest:$hasAssignmentInRequest -Session $effectiveSession
                     }
                 }
                 Invoke-SnipeitMethod @Parameters
@@ -343,7 +353,7 @@ function Set-SnipeitAsset() {
                             Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId $parsedAssignedAssetId -Session $effectiveSession
                         }
                         if ($parsedStatusId -gt 0) {
-                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $effectiveSession
+                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -AssigningInRequest:$hasAssignmentInRequest -Session $effectiveSession
                         }
                     }
                     Invoke-SnipeitMethod @Parameters

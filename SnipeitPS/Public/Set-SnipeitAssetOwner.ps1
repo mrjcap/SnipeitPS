@@ -96,6 +96,7 @@ function Set-SnipeitAssetOwner {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $statusValidated = $false
     }
 
     process {
@@ -123,6 +124,10 @@ function Set-SnipeitAssetOwner {
         if ($PSCmdlet.ParameterSetName -eq 'ById') {
             foreach ($asset_id in $id) {
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
+                    if ($PSBoundParameters.ContainsKey('status_id') -and -not $statusValidated -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        Assert-SnipeitAssetUnassignedForStatus -StatusId $status_id -AssigningInRequest -Session $Session
+                        $statusValidated = $true
+                    }
                     if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                         Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId $assigned_id -Session $Session
                     }
@@ -142,6 +147,10 @@ function Set-SnipeitAssetOwner {
         } elseif ($PSCmdlet.ParameterSetName -eq 'ByTag') {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
+                    if ($PSBoundParameters.ContainsKey('status_id') -and -not $statusValidated -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        Assert-SnipeitAssetUnassignedForStatus -StatusId $status_id -AssigningInRequest -Session $Session
+                        $statusValidated = $true
+                    }
                     if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                         $sourceAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/bytag/{tag}" -RouteTokens @{ tag = $asset_tag } -Method GET -Session $Session -ErrorAction Stop
                         $sourceAssetIdRaw = if ($null -eq $sourceAsset) {
