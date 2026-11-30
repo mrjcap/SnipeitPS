@@ -69,10 +69,13 @@
     HTTP request type to send to Snipe-IT system. Defaults to Patch. You could use Put if needed.
 
     .PARAMETER url
-    Deprecated parameter, please use Connect-SnipeitPS instead. URL of Snipe-IT system.
+    Deprecated parameter, please use Connect-SnipeitPS or -Session instead. Absolute HTTPS base URL for a
+    request-local override without mutating the shared module session. Targeting a different host or base path
+    than the connected session also requires -apiKey. Cannot be combined with -Session.
 
     .PARAMETER apiKey
-    Deprecated parameter, please use Connect-SnipeitPS instead. User's API Key for Snipe-IT.
+    Deprecated parameter, please use Connect-SnipeitPS or -Session instead. Non-empty API key for a
+    request-local override without mutating the shared module session. Cannot be combined with -Session.
 
     .PARAMETER location_id
     Current location ID of the asset. Pass $null to clear it when server policy permits.
@@ -239,13 +242,22 @@ function Set-SnipeitAsset() {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
 
-        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey
-        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url
+        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey')
+        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url')
         if ($hasLegacyApiKey) {
             Write-Warning "-apiKey parameter is deprecated, please use Connect-SnipeitPS instead."
         }
         if ($hasLegacyUrl) {
             Write-Warning "-url parameter is deprecated, please use Connect-SnipeitPS instead."
+        }
+
+        $effectiveSession = $Session
+        if ($hasLegacyApiKey -or $hasLegacyUrl) {
+            $resolveParams = @{}
+            if ($hasLegacyUrl) { $resolveParams['Url'] = $url }
+            if ($hasLegacyApiKey) { $resolveParams['ApiKey'] = $apiKey }
+            if ($null -ne $Session) { $resolveParams['Session'] = $Session }
+            $effectiveSession = Resolve-SnipeitLegacySession @resolveParams
         }
 
     }
@@ -304,35 +316,19 @@ function Set-SnipeitAsset() {
                 Api     = "$script:SnipeitApiPrefix/hardware/bulk"
                 Method  = 'Patch'
                 Body    = $bulkValues
-                Session = $Session
+                Session = $effectiveSession
             }
 
             if ($PSCmdlet.ShouldProcess("Asset IDs $($id -join ', ')", $MyInvocation.MyCommand.Name)) {
-                $legacyApplied = $false
-                try {
-                    if ($hasLegacyApiKey) {
-                        Set-SnipeitPSLegacyApiKey -apiKey $apiKey
-                        $legacyApplied = $true
+                if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                    if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset']) {
+                        Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $effectiveSession
                     }
-                    if ($hasLegacyUrl) {
-                        Set-SnipeitPSLegacyUrl -url $url
-                        $legacyApplied = $true
-                    }
-                    if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                        if ($bulkValues.ContainsKey('assigned_asset') -and $null -ne $bulkValues['assigned_asset']) {
-                            Assert-SnipeitAssetNoCycle -SourceAssetIds $id -TargetAssetId ([int]$bulkValues['assigned_asset']) -Session $Session
-                        }
-                        if ($parsedStatusId -gt 0) {
-                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $Session
-                        }
-                    }
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
-                } finally {
-                    if ($legacyApplied) {
-                        Reset-SnipeitPSLegacyApi
+                    if ($parsedStatusId -gt 0) {
+                        Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -Session $effectiveSession
                     }
                 }
+                Invoke-SnipeitMethod @Parameters
             }
         } else {
             foreach($asset_id in $id) {
@@ -340,35 +336,19 @@ function Set-SnipeitAsset() {
                     Api     = "$script:SnipeitApiPrefix/hardware/$asset_id"
                     Method  = $RequestType
                     Body    = $Values.Clone()
-                    Session = $Session
+                    Session = $effectiveSession
                 }
 
                 if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
-                    $legacyApplied = $false
-                    try {
-                        if ($hasLegacyApiKey) {
-                            Set-SnipeitPSLegacyApiKey -apiKey $apiKey
-                            $legacyApplied = $true
+                    if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
+                        if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset']) {
+                            Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $effectiveSession
                         }
-                        if ($hasLegacyUrl) {
-                            Set-SnipeitPSLegacyUrl -url $url
-                            $legacyApplied = $true
-                        }
-                        if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                            if ($Parameters.Body.ContainsKey('assigned_asset') -and $null -ne $Parameters.Body['assigned_asset']) {
-                                Assert-SnipeitAssetNoCycle -SourceAssetIds @($asset_id) -TargetAssetId ([int]$Parameters.Body['assigned_asset']) -Session $Session
-                            }
-                            if ($parsedStatusId -gt 0) {
-                                Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $Session
-                            }
-                        }
-                        $result = Invoke-SnipeitMethod @Parameters
-                        $result
-                    } finally {
-                        if ($legacyApplied) {
-                            Reset-SnipeitPSLegacyApi
+                        if ($parsedStatusId -gt 0) {
+                            Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds @($asset_id) -Session $effectiveSession
                         }
                     }
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }

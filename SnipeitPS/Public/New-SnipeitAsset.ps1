@@ -56,10 +56,13 @@ ID of target user, location, or asset
 Checkout asset when creating to one of the following types: location, asset, or user
 
 .PARAMETER url
-Deprecated parameter, please use Connect-SnipeitPS instead. URL of Snipe-IT system.
+Deprecated parameter, please use Connect-SnipeitPS or -Session instead. Absolute HTTPS base URL for a
+request-local override without mutating the shared module session. Targeting a different host or base path
+than the connected session also requires -apiKey. Cannot be combined with -Session.
 
 .PARAMETER apiKey
-Deprecated parameter, please use Connect-SnipeitPS instead. User's API Key for Snipe-IT.
+Deprecated parameter, please use Connect-SnipeitPS or -Session instead. Non-empty API key for a
+request-local override without mutating the shared module session. Cannot be combined with -Session.
 
 .PARAMETER location_id
 Current location ID of the asset.
@@ -255,43 +258,36 @@ function New-SnipeitAsset() {
             }
         }
 
-        $Parameters = @{
-            Api     = "$script:SnipeitApiPrefix/hardware"
-            Method  = 'Post'
-            Body    = $Values
-            Session = $Session
-            PreserveResponse = [bool]$PreserveResponse
-        }
-
-        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey') -and '' -ne [string]$apiKey
-        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url') -and '' -ne [string]$url
+        $hasLegacyApiKey = $PSBoundParameters.ContainsKey('apiKey')
+        $hasLegacyUrl = $PSBoundParameters.ContainsKey('url')
         if ($hasLegacyApiKey) {
             Write-Warning "-apiKey parameter is deprecated, please use Connect-SnipeitPS instead."
         }
         if ($hasLegacyUrl) {
             Write-Warning "-url parameter is deprecated, please use Connect-SnipeitPS instead."
         }
+
+        $effectiveSession = $Session
+        if ($hasLegacyApiKey -or $hasLegacyUrl) {
+            $resolveParams = @{}
+            if ($hasLegacyUrl) { $resolveParams['Url'] = $url }
+            if ($hasLegacyApiKey) { $resolveParams['ApiKey'] = $apiKey }
+            if ($null -ne $Session) { $resolveParams['Session'] = $Session }
+            $effectiveSession = Resolve-SnipeitLegacySession @resolveParams
+        }
+
+        $Parameters = @{
+            Api              = "$script:SnipeitApiPrefix/hardware"
+            Method           = 'Post'
+            Body             = $Values
+            Session          = $effectiveSession
+            PreserveResponse = [bool]$PreserveResponse
+        }
     }
 
     process {
         if ($PSCmdlet.ShouldProcess("Asset '$name'", $MyInvocation.MyCommand.Name)) {
-            $legacyApplied = $false
-            try {
-                if ($hasLegacyApiKey) {
-                    Set-SnipeitPSLegacyApiKey -apiKey $apiKey
-                    $legacyApplied = $true
-                }
-                if ($hasLegacyUrl) {
-                    Set-SnipeitPSLegacyUrl -url $url
-                    $legacyApplied = $true
-                }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
-            } finally {
-                if ($legacyApplied) {
-                    Reset-SnipeitPSLegacyApi
-                }
-            }
+            Invoke-SnipeitMethod @Parameters
         }
     }
 
