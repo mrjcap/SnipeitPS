@@ -292,36 +292,13 @@ function Set-SnipeitAsset() {
 
         $parsedAssignedAssetId = 0
         if ($Values.ContainsKey('assigned_asset') -and $null -ne $Values['assigned_asset']) {
-            $rawAssignedAsset = $Values['assigned_asset']
-            $assignedAssetValid = $false
-            if ($rawAssignedAsset -isnot [bool]) {
-                $assignedText = [System.Convert]::ToString($rawAssignedAsset, [System.Globalization.CultureInfo]::InvariantCulture)
-                $parsedAssignedDecimal = [decimal]0
-                $assignedNumStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
-                if ([decimal]::TryParse($assignedText, $assignedNumStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedAssignedDecimal) -and
-                    [decimal]::Truncate($parsedAssignedDecimal) -eq $parsedAssignedDecimal -and
-                    $parsedAssignedDecimal -ge 1 -and $parsedAssignedDecimal -le [int]::MaxValue) {
-                    $parsedAssignedAssetId = [int]$parsedAssignedDecimal
-                    $assignedAssetValid = $true
-                }
-            }
-            if (-not $assignedAssetValid) {
-                throw [System.ArgumentException]::new("assigned_asset must be a positive whole integer ID; received '$rawAssignedAsset'.", 'assigned_asset')
-            }
+            $parsedAssignedAssetId = ConvertTo-SnipeitPositiveInt -Value $Values['assigned_asset'] -ParameterName 'assigned_asset'
             $Values['assigned_asset'] = $parsedAssignedAssetId
         }
 
-        $effectiveStatusId = $Values['status_id']
         $parsedStatusId = 0
-        if ($null -ne $effectiveStatusId -and $effectiveStatusId -isnot [bool]) {
-            $statusText = [System.Convert]::ToString($effectiveStatusId, [System.Globalization.CultureInfo]::InvariantCulture)
-            $parsedStatusDecimal = [decimal]0
-            $numStyles = [System.Globalization.NumberStyles]::Integer -bor [System.Globalization.NumberStyles]::AllowDecimalPoint
-            if ([decimal]::TryParse($statusText, $numStyles, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsedStatusDecimal) -and
-                [decimal]::Truncate($parsedStatusDecimal) -eq $parsedStatusDecimal -and
-                $parsedStatusDecimal -ge 1 -and $parsedStatusDecimal -le [int]::MaxValue) {
-                $parsedStatusId = [int]$parsedStatusDecimal
-            }
+        if ($Values.ContainsKey('status_id') -and $null -ne $Values['status_id']) {
+            $parsedStatusId = ConvertTo-SnipeitPositiveInt -Value $Values['status_id'] -ParameterName 'status_id' -ReturnZeroOnInvalid
         }
 
         if ($id.Count -gt 1) {

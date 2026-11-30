@@ -2,10 +2,24 @@ BeforeDiscovery {
     Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
 }
 
+BeforeAll {
+    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+}
+
 Describe 'Asset assignment cycle guard completeness' {
     InModuleScope SnipeitPS {
+        BeforeAll {
+            function New-TestSecureSecret {
+                param([string]$Value)
+                $sec = [System.Security.SecureString]::new()
+                foreach ($ch in $Value.ToCharArray()) { $sec.AppendChar($ch) }
+                $sec.MakeReadOnly()
+                return $sec
+            }
+        }
+
         BeforeEach {
-            $key = ConvertTo-SecureString 'test-only-key' -AsPlainText -Force
+            $key = New-TestSecureSecret 'test-only-key'
             $script:cycSession = [SnipeitSession]::new('https://contract.invalid', $key)
             $script:cycSession.ThrottleLimit = 0
             $script:prevSkip = $env:SNIPEITPS_SKIP_PREFLIGHT
