@@ -104,20 +104,37 @@ function New-SnipeitAccountRequest {
                         }
                     } catch {
                         $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
-                        $errText = [string]$errRecord.Exception.Message
                         $targetStatusCode = $null
-                        if ($errRecord.TargetObject -is [System.Collections.IDictionary] -and $errRecord.TargetObject.Contains('StatusCode')) {
-                            $targetStatusCode = $errRecord.TargetObject['StatusCode']
+                        if ($errRecord.TargetObject -is [System.Collections.IDictionary]) {
+                            $hasStatusKey = if ($null -ne $errRecord.TargetObject.PSObject.Methods['ContainsKey']) {
+                                $errRecord.TargetObject.ContainsKey('StatusCode')
+                            } else {
+                                $errRecord.TargetObject.Contains('StatusCode')
+                            }
+                            if ($hasStatusKey) {
+                                $targetStatusCode = $errRecord.TargetObject['StatusCode']
+                            }
                         } elseif ($null -ne $errRecord.TargetObject -and $null -ne $errRecord.TargetObject.PSObject.Properties['StatusCode']) {
                             $targetStatusCode = $errRecord.TargetObject.StatusCode
-                        } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
-                            $targetStatusCode = [int]$Matches[1]
+                        } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.PSObject.Properties['Response'] -and
+                            $null -ne $errRecord.Exception.Response -and $null -ne $errRecord.Exception.Response.PSObject.Properties['StatusCode']) {
+                            $targetStatusCode = $errRecord.Exception.Response.StatusCode
+                        } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.InnerException -and
+                            $null -ne $errRecord.Exception.InnerException.PSObject.Properties['Response'] -and
+                            $null -ne $errRecord.Exception.InnerException.Response -and
+                            $null -ne $errRecord.Exception.InnerException.Response.PSObject.Properties['StatusCode']) {
+                            $targetStatusCode = $errRecord.Exception.InnerException.Response.StatusCode
                         }
-                        $isUnsupported = if ($null -ne $targetStatusCode) {
-                            $targetStatusCode -in @(404, 405)
-                        } else {
-                            $errText -match '(?i)\b(404|405)\b|not found|method not allowed'
+                        $parsedStatusCode = 0
+                        $hasNumericStatus = $false
+                        if ($targetStatusCode -is [System.Net.HttpStatusCode]) {
+                            $parsedStatusCode = [int]$targetStatusCode
+                            $hasNumericStatus = $true
+                        } elseif ($null -ne $targetStatusCode -and $targetStatusCode -isnot [bool] -and
+                            [int]::TryParse([string]$targetStatusCode, [ref]$parsedStatusCode)) {
+                            $hasNumericStatus = $true
                         }
+                        $isUnsupported = $hasNumericStatus -and ($parsedStatusCode -in @(404, 405))
                         if ($isUnsupported) {
                             Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
                         } else {
