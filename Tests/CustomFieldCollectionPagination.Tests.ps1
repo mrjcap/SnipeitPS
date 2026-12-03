@@ -70,7 +70,6 @@ Describe 'Custom field collection pagination' {
                     if ($Uri -match '[?&]offset=1(?:&|$)') { return '<html>Login</html>' }
                     [pscustomobject]@{ total = 2; rows = @([pscustomobject]@{ id = 1 }) }
                 }
-                # Invoke a separate pipeline so Pester's enclosing try does not catch the getter error.
                 $caller = [powershell]::Create([System.Management.Automation.RunspaceMode]::CurrentRunspace)
                 try {
                     $null = $caller.AddScript({
@@ -95,6 +94,7 @@ Describe 'Custom field collection pagination' {
             It 'surfaces <FailureCase> on page two without returning a partial list' -ForEach @(
                 @{ FailureCase = 'a business error'; Response = [pscustomobject]@{ status = 'error'; messages = 'Second page unavailable' } }
                 @{ FailureCase = 'an HTML response'; Response = '<html>Login</html>' }
+                @{ FailureCase = 'a singleton array instead of a page object'; Response = @([pscustomobject]@{ rows = @() }) }
                 @{ FailureCase = 'missing rows'; Response = [pscustomobject]@{ total = 2 } }
                 @{ FailureCase = 'null rows'; Response = @{ total = 2; rows = $null } }
                 @{ FailureCase = 'non-collection rows'; Response = @{ total = 2; rows = 'Login' } }
@@ -102,7 +102,7 @@ Describe 'Custom field collection pagination' {
             ) {
                 Mock Invoke-RestMethod {
                     if ($Uri -match '[?&]offset=1(?:&|$)') {
-                        return $Response
+                        return ,$Response
                     }
                     [pscustomobject]@{ total = 2; rows = @([pscustomobject]@{ id = 1; name = 'One' }) }
                 }

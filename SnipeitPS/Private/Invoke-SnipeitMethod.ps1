@@ -73,7 +73,9 @@ function Invoke-SnipeitMethod {
         [bool]$NormalizeIdentity = $true,
 
         [Parameter(Mandatory = $false)]
-        [object]$Session
+        [object]$Session,
+
+        [switch]$PaginationContinuation
     )
 
     BEGIN {
@@ -212,7 +214,7 @@ function Invoke-SnipeitMethod {
         }
 
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking method $Method to URI $apiUri"
-        $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors
+        $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors -PaginationContinuation:$PaginationContinuation
 
         Write-Debug "[$($MyInvocation.MyCommand.Name)] Executed WebRequest."
 
@@ -390,6 +392,7 @@ function Invoke-SnipeitMethod {
                                 GetParameters    = $nextParams
                                 Session          = $activeSession
                                 PreserveResponse = $true
+                                PaginationContinuation = $true
                                 ErrorAction      = 'Stop'
                             }
 
