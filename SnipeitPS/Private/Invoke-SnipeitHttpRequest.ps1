@@ -7,7 +7,8 @@ function Invoke-SnipeitHttpRequest {
         [Parameter(Mandatory = $false)]
         [object]$Session,
 
-        [switch]$LegacyErrors
+        [switch]$LegacyErrors,
+        [switch]$PaginationContinuation
     )
 
     $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
@@ -164,7 +165,6 @@ function Invoke-SnipeitHttpRequest {
     $statusCode = $null
     try {
         $webResponse = Invoke-RestMethod @splatParameters
-        return $webResponse
     }
     catch {
         $httpError = $_
@@ -297,4 +297,9 @@ function Invoke-SnipeitHttpRequest {
         }
         $PSCmdlet.ThrowTerminatingError($errRecord)
     }
+
+    if ($PaginationContinuation -and $webResponse -is [array]) {
+        throw [System.IO.InvalidDataException]::new('Continuation response must be a page object, not an array.')
+    }
+    return $webResponse
 }

@@ -73,7 +73,9 @@ function Invoke-SnipeitMethod {
         [bool]$NormalizeIdentity = $true,
 
         [Parameter(Mandatory = $false)]
-        [object]$Session
+        [object]$Session,
+
+        [switch]$PaginationContinuation
     )
 
     BEGIN {
@@ -212,7 +214,7 @@ function Invoke-SnipeitMethod {
         }
 
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking method $Method to URI $apiUri"
-        $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors
+        $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors -PaginationContinuation:$PaginationContinuation
 
         Write-Debug "[$($MyInvocation.MyCommand.Name)] Executed WebRequest."
 
@@ -390,11 +392,28 @@ function Invoke-SnipeitMethod {
                                 GetParameters    = $nextParams
                                 Session          = $activeSession
                                 PreserveResponse = $true
+                                PaginationContinuation = $true
                                 ErrorAction      = 'Stop'
                             }
 
                             try {
                                 $nextResponse = Invoke-SnipeitMethod @nextRequest
+                                if ($nextResponse -is [System.Collections.IDictionary]) {
+                                    $nextRows = $nextResponse['rows']
+                                } elseif ($nextResponse -is [System.Management.Automation.PSCustomObject]) {
+                                    $nextRows = $nextResponse.rows
+                                } else {
+                                    $nextRows = $null
+                                }
+                                if ($null -eq $nextRows) {
+                                    throw [System.IO.InvalidDataException]::new('Continuation response is missing a non-null rows value.')
+                                }
+                                [array]$pageRows = $nextRows
+                                foreach ($row in $pageRows) {
+                                    if ($row -isnot [System.Collections.IDictionary] -and $row -isnot [System.Management.Automation.PSCustomObject]) {
+                                        throw [System.IO.InvalidDataException]::new('Continuation response contains a row that is not an object.')
+                                    }
+                                }
                             } catch {
                                 $paginationError = [System.Management.Automation.ErrorRecord]::new(
                                     $_.Exception,
@@ -405,8 +424,7 @@ function Invoke-SnipeitMethod {
                                 $PSCmdlet.ThrowTerminatingError($paginationError)
                             }
 
-                            [array]$pageRows = if ($nextResponse -is [System.Collections.IDictionary]) { $nextResponse['rows'] } else { $nextResponse.rows }
-                            if ($null -ne $pageRows -and $pageRows.Count -gt 0) {
+                            if ($pageRows.Count -gt 0) {
                                 foreach ($row in $pageRows) {
                                     if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
                                         $row.PSObject.TypeNames.Insert(0, $targetTypeName)
