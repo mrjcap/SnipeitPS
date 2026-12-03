@@ -50,12 +50,14 @@ function Get-SnipeitCustomField() {
         $Parameters = @{
             Route         = $route
             PathParameter = $pathParams
+            Paginate      = -not $PSBoundParameters.ContainsKey('id')
             Method        = 'Get'
             Session = $Session
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        foreach ($result in (Invoke-SnipeitMethod @Parameters)) {
+            $result
+        }
     }
 
     end {
