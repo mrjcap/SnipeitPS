@@ -36,9 +36,9 @@ function Remove-SnipeitCompany () {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
     process {
-        foreach($company_id in $id) {
+        foreach ($company_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/companies/$company_id"
                 Method = 'Delete'

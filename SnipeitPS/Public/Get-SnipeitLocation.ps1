@@ -137,7 +137,7 @@ function Get-SnipeitLocation() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
@@ -145,7 +145,8 @@ $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundPar
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/locations/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/locations"
         }
 

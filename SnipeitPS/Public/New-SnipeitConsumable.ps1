@@ -136,7 +136,7 @@ function New-SnipeitConsumable() {
         [parameter(mandatory = $false)]
         [string]$item_no,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -167,7 +167,7 @@ function New-SnipeitConsumable() {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['purchase_date']) {
             $Values['purchase_date'] = $Values['purchase_date'].ToString("yyyy-MM-dd")

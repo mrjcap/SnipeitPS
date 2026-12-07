@@ -34,12 +34,12 @@ function Restore-SnipeitAsset() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
-    process{
-        foreach($asset_id in $id) {
+    process {
+        foreach ($asset_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/hardware/$asset_id/restore"
                 Method = 'POST'

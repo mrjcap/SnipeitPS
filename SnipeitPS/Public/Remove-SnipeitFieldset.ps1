@@ -33,12 +33,12 @@ function Remove-SnipeitFieldset () {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($fieldset_id in $id) {
+        foreach ($fieldset_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/fieldsets/$fieldset_id"
                 Method = 'Delete'

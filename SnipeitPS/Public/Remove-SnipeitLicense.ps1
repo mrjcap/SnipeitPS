@@ -37,10 +37,10 @@ function Remove-SnipeitLicense () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($license_id in $id) {
+        foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
                 Method = 'Delete'

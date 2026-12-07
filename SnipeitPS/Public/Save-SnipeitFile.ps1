@@ -79,12 +79,12 @@ function Save-SnipeitFile {
             }
 
             Save-SnipeitApiFile -Uri $fileUri `
-                                -OutFile $OutFile `
-                                -EntityType $EntityType `
-                                -Id $id `
-                                -FileId $file_id `
-                                -Force:$Force `
-                                -Session $Session
+                -OutFile $OutFile `
+                -EntityType $EntityType `
+                -Id $id `
+                -FileId $file_id `
+                -Force:$Force `
+                -Session $Session
         }
     }
 

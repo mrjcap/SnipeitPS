@@ -53,7 +53,7 @@ function Reset-SnipeitComponentOwner() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = @{
+        $Values = @{
             "checkin_qty" = $checkin_qty
         }
 

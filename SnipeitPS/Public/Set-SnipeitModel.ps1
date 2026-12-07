@@ -93,7 +93,7 @@ function Set-SnipeitModel() {
         [Alias("fieldset_id")]
         [Nullable[System.Int32]]$custom_fieldset_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [switch]$image_delete=$false,
@@ -120,7 +120,7 @@ function Set-SnipeitModel() {
             throw [System.ArgumentOutOfRangeException]::new('manufacturer_id', 'Use a positive ID or null to clear the manufacturer.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($Values.ContainsKey('custom_fieldset_id')) {
             $Values['fieldset_id'] = $Values['custom_fieldset_id']
             $Values.Remove('custom_fieldset_id')

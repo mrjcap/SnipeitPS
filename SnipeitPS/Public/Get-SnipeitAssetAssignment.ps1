@@ -77,7 +77,7 @@ function Get-SnipeitAssetAssignment {
 
     process {
         $segment = switch ($AssignedType) {
-            'Asset'     { 'assets' }
+            'Asset' { 'assets' }
             'Accessory' { 'accessories' }
             'Component' { 'components' }
         }

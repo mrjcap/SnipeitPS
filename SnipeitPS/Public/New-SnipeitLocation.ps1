@@ -103,7 +103,7 @@ function New-SnipeitLocation() {
 
         [string]$ldap_ou,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -128,7 +128,7 @@ function New-SnipeitLocation() {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/locations"

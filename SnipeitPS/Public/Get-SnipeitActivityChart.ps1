@@ -63,7 +63,8 @@ function Get-SnipeitActivityChart {
         if ($PSCmdlet.ParameterSetName -eq 'ByDateRange') {
             $getParams['start_date'] = $start_date.ToString('yyyy-MM-dd')
             $getParams['end_date'] = $end_date.ToString('yyyy-MM-dd')
-        } else {
+        }
+        else {
             $getParams['days'] = $days
         }
 

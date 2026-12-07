@@ -55,11 +55,11 @@ function Set-SnipeitGroup() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
-        foreach($group_id in $id) {
+        foreach ($group_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/groups/$group_id"
                 Method        = $RequestType

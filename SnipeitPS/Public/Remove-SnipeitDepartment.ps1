@@ -36,9 +36,9 @@ function Remove-SnipeitDepartment () {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
     process {
-        foreach($department_id in $id) {
+        foreach ($department_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/departments/$department_id"
                 Method = 'Delete'

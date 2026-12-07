@@ -171,7 +171,7 @@ function New-SnipeitAsset() {
         [parameter(mandatory = $false)]
         [Nullable[int]]$rtd_location_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [parameter(ParameterSetName='Checkout asset when creating',mandatory = $true)]
@@ -253,8 +253,8 @@ function New-SnipeitAsset() {
             $resolvedCheckoutType = if ($PSBoundParameters.ContainsKey('checkout_to_type')) { $checkout_to_type } else { 'user' }
             switch ($resolvedCheckoutType) {
                 'location' { $Values['assigned_location'] = $assigned_id }
-                'user'     { $Values['assigned_user'] = $assigned_id }
-                'asset'    { $Values['assigned_asset'] = $assigned_id }
+                'user' { $Values['assigned_user'] = $assigned_id }
+                'asset' { $Values['assigned_asset'] = $assigned_id }
             }
         }
 

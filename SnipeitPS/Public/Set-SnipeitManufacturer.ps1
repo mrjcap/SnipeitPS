@@ -66,7 +66,7 @@ function Set-SnipeitManufacturer() {
 
         [string]$name,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [string]$manufacturer_url,
@@ -92,9 +92,9 @@ function Set-SnipeitManufacturer() {
         [string]$notes
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values.ContainsKey('manufacturer_url')) {
             $Values['url'] = $Values['manufacturer_url']
@@ -102,7 +102,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         }
     }
 
-    process{
+    process {
         foreach ($manufacturer_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/manufacturers/$manufacturer_id"

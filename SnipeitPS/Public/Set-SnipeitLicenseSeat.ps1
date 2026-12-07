@@ -75,9 +75,9 @@ function Set-SnipeitLicenseSeat() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         $Values.Remove('seat_id')
         if ($null -ne $assigned_to -and $null -ne $asset_id) {
             throw 'Specify only one non-null assignment target: assigned_to or asset_id.'
@@ -88,8 +88,8 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         }
     }
 
-    process{
-        foreach($license_id in $id) {
+    process {
+        foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id/seats/$seat_id"
                 Method = $RequestType

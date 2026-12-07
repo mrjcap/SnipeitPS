@@ -119,15 +119,15 @@ function Get-SnipeitHistory {
 
     process {
         $segment = switch ($EntityType) {
-            'Accessory'   { 'accessories' }
-            'Component'   { 'components' }
-            'Consumable'  { 'consumables' }
-            'Asset'       { 'hardware' }
+            'Accessory' { 'accessories' }
+            'Component' { 'components' }
+            'Consumable' { 'consumables' }
+            'Asset' { 'hardware' }
             'Maintenance' { 'maintenances' }
-            'License'     { 'licenses' }
-            'Location'    { 'locations' }
-            'Model'       { 'models' }
-            'User'        { 'users' }
+            'License' { 'licenses' }
+            'Location' { 'locations' }
+            'Model' { 'models' }
+            'User' { 'users' }
         }
 
         $getParams = @{}

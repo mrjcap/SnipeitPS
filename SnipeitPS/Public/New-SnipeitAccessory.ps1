@@ -120,7 +120,7 @@ function New-SnipeitAccessory() {
         [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[int]]$location_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Nullable[bool]]$requestable,
@@ -150,7 +150,7 @@ function New-SnipeitAccessory() {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($values['purchase_date']) {
             $values['purchase_date'] = $values['purchase_date'].ToString("yyyy-MM-dd")

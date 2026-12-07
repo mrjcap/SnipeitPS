@@ -120,7 +120,7 @@ function Get-SnipeitActivity() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-if (($target_type -and -not $target_id) -or
+        if (($target_type -and -not $target_id) -or
             ($target_id -and -not $target_type)) {
             throw "Please specify both target_type and target_id"
         }

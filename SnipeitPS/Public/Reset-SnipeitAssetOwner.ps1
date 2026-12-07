@@ -111,7 +111,8 @@ function Reset-SnipeitAssetOwner {
 
         if ($clear_name) {
             $body['clear_name'] = 1
-        } elseif ($PSBoundParameters.ContainsKey('name')) {
+        }
+        elseif ($PSBoundParameters.ContainsKey('name')) {
             $body['name'] = $name
         }
 
@@ -147,7 +148,8 @@ function Reset-SnipeitAssetOwner {
                     $result
                 }
             }
-        } elseif ($PSCmdlet.ParameterSetName -eq 'ByTagPath') {
+        }
+        elseif ($PSCmdlet.ParameterSetName -eq 'ByTagPath') {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
                     $Parameters = @{
@@ -163,7 +165,8 @@ function Reset-SnipeitAssetOwner {
                     $result
                 }
             }
-        } elseif ($PSCmdlet.ParameterSetName -eq 'ByQuickScan') {
+        }
+        elseif ($PSCmdlet.ParameterSetName -eq 'ByQuickScan') {
             if ($PSCmdlet.ShouldProcess("Checkin key $checkin_key", $MyInvocation.MyCommand.Name)) {
                 $body['checkin_key'] = $checkin_key
                 $body['checkin_by_field'] = $checkin_by_field

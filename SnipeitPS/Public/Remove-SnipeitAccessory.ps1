@@ -37,10 +37,10 @@ function Remove-SnipeitAccessory () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($accessory_id in $id) {
+        foreach ($accessory_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/accessories/$accessory_id"
                 Method = 'Delete'

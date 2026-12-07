@@ -34,12 +34,12 @@ function Restore-SnipeitUser() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
-    process{
-        foreach($user_id in $id) {
+    process {
+        foreach ($user_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id/restore"
                 Method = 'POST'

@@ -137,7 +137,7 @@ function Get-SnipeitSupplier() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($SearchParameter.ContainsKey('supplier_url')) {
             $SearchParameter['url'] = $SearchParameter['supplier_url']
             $SearchParameter.Remove('supplier_url')
@@ -149,7 +149,8 @@ $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundPar
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/suppliers/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/suppliers"
         }
 

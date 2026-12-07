@@ -68,7 +68,8 @@ function Get-SnipeitLabelDefinition {
                 Session          = $Session
                 PreserveResponse = [bool]$preserveResponse
             }
-        } else {
+        }
+        else {
             $getParams = @{}
             if ($PSBoundParameters.ContainsKey('search')) { $getParams['search'] = $search }
             if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }

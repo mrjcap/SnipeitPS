@@ -67,7 +67,8 @@ function Remove-SnipeitAccountRequest {
         $requestId = $PSBoundParameters["${requestType}_id"]
         $route = if ($requestType -eq 'asset') {
             "$script:SnipeitApiPrefix/account/request/{asset}/cancel"
-        } else {
+        }
+        else {
             "$script:SnipeitApiPrefix/account/request/$requestType/{$requestType}/cancel"
         }
         $tokens = @{}

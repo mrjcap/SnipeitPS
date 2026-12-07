@@ -36,14 +36,15 @@ function Get-SnipeitCustomField() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         $pathParams = @{}
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/fields/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/fields"
         }
 

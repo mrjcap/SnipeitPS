@@ -67,7 +67,7 @@ function New-SnipeitCategory() {
 
         [switch]$checkin_email,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -81,7 +81,7 @@ function New-SnipeitCategory() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-if ($eula_text -and $use_default_eula) {
+        if ($eula_text -and $use_default_eula) {
             throw "Don't use -use_default_eula if -eula_text is set"
         }
 

@@ -82,7 +82,7 @@ function New-SnipeitModel() {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$fieldset_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -104,7 +104,7 @@ function New-SnipeitModel() {
             throw [System.ArgumentOutOfRangeException]::new('manufacturer_id', 'Use a positive ID or null to omit the manufacturer.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = @{
+        $Values = @{
             name            = $name
             category_id     = $category_id
         }

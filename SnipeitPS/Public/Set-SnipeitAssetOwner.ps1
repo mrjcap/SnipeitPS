@@ -105,8 +105,8 @@ function Set-SnipeitAssetOwner {
         }
 
         switch ($checkout_to_type) {
-            'user'     { $body['assigned_user'] = $assigned_id }
-            'asset'    { $body['assigned_asset'] = $assigned_id }
+            'user' { $body['assigned_user'] = $assigned_id }
+            'asset' { $body['assigned_asset'] = $assigned_id }
             'location' { $body['assigned_location'] = $assigned_id }
         }
 
@@ -144,7 +144,8 @@ function Set-SnipeitAssetOwner {
                     $result
                 }
             }
-        } elseif ($PSCmdlet.ParameterSetName -eq 'ByTag') {
+        }
+        elseif ($PSCmdlet.ParameterSetName -eq 'ByTag') {
             foreach ($asset_tag in $tag) {
                 if ($PSCmdlet.ShouldProcess("Asset tag $asset_tag", $MyInvocation.MyCommand.Name)) {
                     if ($PSBoundParameters.ContainsKey('status_id') -and -not $statusValidated -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -155,11 +156,14 @@ function Set-SnipeitAssetOwner {
                         $sourceAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/bytag/{tag}" -RouteTokens @{ tag = $asset_tag } -Method GET -Session $Session -ErrorAction Stop
                         $sourceAssetIdRaw = if ($null -eq $sourceAsset) {
                             $null
-                        } elseif ($sourceAsset -is [System.Collections.IDictionary]) {
+                        }
+                        elseif ($sourceAsset -is [System.Collections.IDictionary]) {
                             if ($sourceAsset.Contains('id')) { $sourceAsset['id'] } else { $null }
-                        } elseif ($null -ne $sourceAsset.PSObject.Properties['id']) {
+                        }
+                        elseif ($null -ne $sourceAsset.PSObject.Properties['id']) {
                             $sourceAsset.id
-                        } else {
+                        }
+                        else {
                             $null
                         }
                         $parsedSourceId = 0

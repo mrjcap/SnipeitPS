@@ -108,14 +108,15 @@ function Get-SnipeitDepartment() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
     process {
         $pathParams = @{}
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/departments/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/departments"
         }
 

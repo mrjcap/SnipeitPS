@@ -109,14 +109,15 @@ function Get-SnipeitCompany() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
     process {
         $pathParams = @{}
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/companies/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/companies"
         }
 

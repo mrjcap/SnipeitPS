@@ -77,7 +77,7 @@ function Set-SnipeitCategory() {
 
         [Nullable[bool]]$checkin_email,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [switch]$image_delete=$false,
@@ -97,11 +97,11 @@ function Set-SnipeitCategory() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
-        foreach($category_id in $id) {
+        foreach ($category_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/categories/$category_id"
                 Method = $RequestType

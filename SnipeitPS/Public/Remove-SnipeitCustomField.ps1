@@ -36,9 +36,9 @@ function Remove-SnipeitCustomField () {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
     process {
-        foreach($field_id in $id) {
+        foreach ($field_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/fields/$field_id"
                 Method = 'Delete'

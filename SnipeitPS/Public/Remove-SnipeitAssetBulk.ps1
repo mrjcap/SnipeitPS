@@ -60,13 +60,15 @@ function Remove-SnipeitAssetBulk {
                     $preflightError = $null
                     try {
                         $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -GetParameters @{ components = 'true' } -Session $Session -ErrorAction Stop
-                    } catch {
+                    }
+                    catch {
                         $preflightError = $_.Exception.Message
                     }
                     if ($null -ne $preflightError -or $null -eq $existing) {
                         $msg = if ($preflightError) {
                             "Cannot verify asset $assetId before deletion because its pre-flight lookup failed: $preflightError"
-                        } else {
+                        }
+                        else {
                             "Cannot verify asset $assetId before deletion because its pre-flight lookup returned no record."
                         }
                         Write-Error $msg
@@ -102,7 +104,8 @@ function Remove-SnipeitAssetBulk {
                         messages   = $result.messages
                         payload    = $result.payload
                     }
-                } elseif ($requestErrors.Count -gt 0) {
+                }
+                elseif ($requestErrors.Count -gt 0) {
                     $failure = $requestErrors[-1]
                     $response = $failure.TargetObject
                     $isApiError = $failure.FullyQualifiedErrorId -like 'SnipeitApiError*'

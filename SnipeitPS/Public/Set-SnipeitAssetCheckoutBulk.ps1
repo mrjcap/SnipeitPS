@@ -75,8 +75,8 @@ function Set-SnipeitAssetCheckoutBulk {
         }
         switch ($checkout_to_type) {
             'location' { $body['assigned_location'] = $assigned_id }
-            'user'     { $body['assigned_user'] = $assigned_id }
-            'asset'    { $body['assigned_asset'] = $assigned_id }
+            'user' { $body['assigned_user'] = $assigned_id }
+            'asset' { $body['assigned_asset'] = $assigned_id }
         }
 
         if ($PSBoundParameters.ContainsKey('note')) { $body['note'] = $note }
@@ -101,7 +101,8 @@ function Set-SnipeitAssetCheckoutBulk {
 
         $displayIds = if ($accumulatedIds.Count -gt 10) {
             ($accumulatedIds[0..9] -join ', ') + "... ($($accumulatedIds.Count - 10) more)"
-        } else {
+        }
+        else {
             $accumulatedIds -join ', '
         }
         $totalSummary = "$($accumulatedIds.Count) assets (IDs: $displayIds)"

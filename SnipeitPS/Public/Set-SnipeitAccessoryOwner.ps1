@@ -53,13 +53,13 @@ function Set-SnipeitAccessoryOwner() {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$checkout_qty
     )
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         switch ($checkout_to_type) {
-            'user'     { $Values['assigned_user'] = $assigned_to }
-            'asset'    { $Values['assigned_asset'] = $assigned_to }
+            'user' { $Values['assigned_user'] = $assigned_to }
+            'asset' { $Values['assigned_asset'] = $assigned_to }
             'location' { $Values['assigned_location'] = $assigned_to }
         }
 
@@ -68,7 +68,7 @@ function Set-SnipeitAccessoryOwner() {
     }
 
     process {
-        foreach($accessory_id in $id) {
+        foreach ($accessory_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/accessories/$accessory_id/checkout"
                 Method = 'POST'
@@ -84,9 +84,11 @@ function Set-SnipeitAccessoryOwner() {
                     }
                     $isArchived = if ($current -is [System.Collections.IDictionary]) {
                         if ($current.Contains('archived')) { $current['archived'] } else { $null }
-                    } elseif ($null -ne $current.PSObject.Properties['archived']) {
+                    }
+                    elseif ($null -ne $current.PSObject.Properties['archived']) {
                         $current.archived
-                    } else {
+                    }
+                    else {
                         $null
                     }
                     if ($isArchived -is [bool] -and $isArchived) {

@@ -75,7 +75,8 @@ function New-SnipeitPersonalAccessToken {
                                     $tokenId = [string]$jwtPayload.jti
                                 }
                             }
-                        } catch {
+                        }
+                        catch {
                             Write-Debug "Token secret is not a decodable JWT; retaining server response id: $_"
                         }
                     }
@@ -83,7 +84,8 @@ function New-SnipeitPersonalAccessToken {
 
                 $secureSecret = if ($rawSecret) {
                     ConvertTo-SecureString $rawSecret -AsPlainText -Force
-                } else {
+                }
+                else {
                     $null
                 }
 

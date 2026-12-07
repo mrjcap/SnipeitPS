@@ -34,12 +34,12 @@ function Remove-SnipeitUser () {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($user_id in $id) {
+        foreach ($user_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id"
                 Method = 'Delete'
@@ -54,9 +54,11 @@ function Remove-SnipeitUser () {
                     }
                     $rawConsumables = if ($currentUser -is [System.Collections.IDictionary]) {
                         if ($currentUser.Contains('consumables_count')) { $currentUser['consumables_count'] } else { $null }
-                    } elseif ($null -ne $currentUser.PSObject.Properties['consumables_count']) {
+                    }
+                    elseif ($null -ne $currentUser.PSObject.Properties['consumables_count']) {
                         $currentUser.consumables_count
-                    } else {
+                    }
+                    else {
                         $null
                     }
                     $consumablesCount = 0

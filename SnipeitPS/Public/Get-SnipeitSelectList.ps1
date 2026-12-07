@@ -160,19 +160,19 @@ function Get-SnipeitSelectList {
         }
 
         $route = switch ($EntityType) {
-            'Accessory'    { '/api/v1/accessories/selectlist' }
-            'Category'     { "/api/v1/categories/$ItemType/selectlist" }
-            'Company'      { '/api/v1/companies/selectlist' }
-            'Department'   { '/api/v1/departments/selectlist' }
-            'Consumable'   { '/api/v1/consumables/selectlist' }
-            'Asset'        { '/api/v1/hardware/selectlist' }
-            'License'      { '/api/v1/licenses/selectlist' }
-            'Location'     { '/api/v1/locations/selectlist' }
+            'Accessory' { '/api/v1/accessories/selectlist' }
+            'Category' { "/api/v1/categories/$ItemType/selectlist" }
+            'Company' { '/api/v1/companies/selectlist' }
+            'Department' { '/api/v1/departments/selectlist' }
+            'Consumable' { '/api/v1/consumables/selectlist' }
+            'Asset' { '/api/v1/hardware/selectlist' }
+            'License' { '/api/v1/licenses/selectlist' }
+            'Location' { '/api/v1/locations/selectlist' }
             'Manufacturer' { '/api/v1/manufacturers/selectlist' }
-            'Model'        { '/api/v1/models/selectlist' }
-            'Status'       { '/api/v1/statuslabels/selectlist' }
-            'Supplier'     { '/api/v1/suppliers/selectlist' }
-            'User'         { '/api/v1/users/selectlist' }
+            'Model' { '/api/v1/models/selectlist' }
+            'Status' { '/api/v1/statuslabels/selectlist' }
+            'Supplier' { '/api/v1/suppliers/selectlist' }
+            'User' { '/api/v1/users/selectlist' }
         }
 
         $getParams = @{}
@@ -190,7 +190,8 @@ function Get-SnipeitSelectList {
 
         if ($all) {
             Invoke-SnipeitSelectListPage -Route $route -GetParameters $getParams -Session $Session -All
-        } else {
+        }
+        else {
             $callParams = @{
                 Route   = $route
                 Method  = 'GET'
@@ -214,7 +215,8 @@ function Get-SnipeitSelectList {
                     }
                 }
                 $resp
-            } else {
+            }
+            else {
                 $results = @(if ($resp -is [System.Collections.IDictionary]) { $resp['results'] } else { $resp.results })
                 if ($results.Count -gt 0) {
                     foreach ($item in $results) {

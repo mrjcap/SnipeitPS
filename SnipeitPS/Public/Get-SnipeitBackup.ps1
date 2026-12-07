@@ -25,7 +25,7 @@ function Get-SnipeitBackup() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Parameters = @{
+        $Parameters = @{
             Api           = "$script:SnipeitApiPrefix/settings/backups"
             Method        = 'Get'
             Session = $Session

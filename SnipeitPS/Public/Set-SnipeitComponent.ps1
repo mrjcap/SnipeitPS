@@ -130,7 +130,7 @@ function Set-SnipeitComponent() {
 
         [string]$purchase_cost,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [switch]$image_delete=$false,
@@ -185,7 +185,7 @@ function Set-SnipeitComponent() {
             throw [ArgumentOutOfRangeException]::new('default_supplier_id', 'Use a positive supplier ID or null.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['purchase_date']) {
             $Values['purchase_date'] = $Values['purchase_date'].ToString("yyyy-MM-dd")
@@ -193,37 +193,37 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
     }
 
     process {
-        foreach($component_id in $id) {
-        $Parameters = @{
-            Api    = "$script:SnipeitApiPrefix/components/$component_id"
-            Method = $RequestType
-            Session = $Session
-            Body   = $Values.Clone()
-        }
-
-        if ($PSCmdlet.ShouldProcess("Component ID $component_id", $MyInvocation.MyCommand.Name)) {
-            $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
-            $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
-            $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
-            if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
-                $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Component $component_id" -Session $Session
-                if ($needCompany) {
-                    if (-not $current.PSObject.Properties['company']) {
-                        Write-Error "Component $component_id response is missing 'company'; update cancelled to avoid clearing company_id."
-                        continue
-                    }
-                    $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
-                }
-                if ($needQtyCheck -and $current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
-                    $inUse = [int]$current.qty - [int]$current.remaining
-                    if ($qty -lt $inUse) {
-                        throw [System.ArgumentOutOfRangeException]::new('qty', "Component $component_id has $inUse checked-out unit(s); qty cannot be reduced below $inUse.")
-                    }
-                }
+        foreach ($component_id in $id) {
+            $Parameters = @{
+                Api    = "$script:SnipeitApiPrefix/components/$component_id"
+                Method = $RequestType
+                Session = $Session
+                Body   = $Values.Clone()
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
-        }
+
+            if ($PSCmdlet.ShouldProcess("Component ID $component_id", $MyInvocation.MyCommand.Name)) {
+                $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
+                $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
+                $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
+                if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Component $component_id" -Session $Session
+                    if ($needCompany) {
+                        if (-not $current.PSObject.Properties['company']) {
+                            Write-Error "Component $component_id response is missing 'company'; update cancelled to avoid clearing company_id."
+                            continue
+                        }
+                        $Parameters.Body['company_id'] = if ($null -ne $current.company -and $null -ne $current.company.id) { [int]$current.company.id } else { $null }
+                    }
+                    if ($needQtyCheck -and $current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
+                        $inUse = [int]$current.qty - [int]$current.remaining
+                        if ($qty -lt $inUse) {
+                            throw [System.ArgumentOutOfRangeException]::new('qty', "Component $component_id has $inUse checked-out unit(s); qty cannot be reduced below $inUse.")
+                        }
+                    }
+                }
+                $result = Invoke-SnipeitMethod @Parameters
+                $result
+            }
         }
     }
 

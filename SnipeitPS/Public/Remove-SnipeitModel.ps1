@@ -37,10 +37,10 @@ function Remove-SnipeitModel () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($model_id in $id) {
+        foreach ($model_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/models/$model_id"
                 Method = 'Delete'

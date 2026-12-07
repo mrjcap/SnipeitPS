@@ -37,10 +37,10 @@ function Remove-SnipeitComponent () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($component_id in $id) {
+        foreach ($component_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/components/$component_id"
                 Method = 'Delete'

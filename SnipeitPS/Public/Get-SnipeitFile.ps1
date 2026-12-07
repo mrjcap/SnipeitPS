@@ -122,12 +122,12 @@ function Get-SnipeitFile {
                     $fileUri += ConvertTo-GetParameter -InputObject $query
 
                     $null = Save-SnipeitApiFile -Uri $fileUri `
-                                                -OutFile $tempPath `
-                                                -EntityType $EntityType `
-                                                -Id $id `
-                                                -FileId $file_id `
-                                                -Force `
-                                                -Session $Session
+                        -OutFile $tempPath `
+                        -EntityType $EntityType `
+                        -Id $id `
+                        -FileId $file_id `
+                        -Force `
+                        -Session $Session
 
                     $bytes = [System.IO.File]::ReadAllBytes($tempPath)
                     return [pscustomobject]@{
@@ -138,12 +138,14 @@ function Get-SnipeitFile {
                         Content    = $bytes
                         Length     = $bytes.Length
                     }
-                } finally {
+                }
+                finally {
                     if (Test-Path -LiteralPath $tempPath) {
                         Remove-Item -LiteralPath $tempPath -Force -ErrorAction SilentlyContinue
                     }
                 }
-            } else {
+            }
+            else {
                 $params = @{
                     Route         = '/api/v1/{object_type}/{id}/files/{file_id}'
                     PathParameter = @{
@@ -157,7 +159,8 @@ function Get-SnipeitFile {
                 }
                 Invoke-SnipeitMethod @params
             }
-        } else {
+        }
+        else {
             $queryParams = @{}
             if ($PSBoundParameters.ContainsKey('search')) { $queryParams['search'] = $search }
             if ($PSBoundParameters.ContainsKey('sort')) { $queryParams['sort'] = $sort }

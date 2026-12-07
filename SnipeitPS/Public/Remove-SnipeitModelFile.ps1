@@ -39,9 +39,9 @@ function Remove-SnipeitModelFile () {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Parameters = @{
+        $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/models/$id/files/$file_id/delete"
             Method = 'Delete'
             Session = $Session

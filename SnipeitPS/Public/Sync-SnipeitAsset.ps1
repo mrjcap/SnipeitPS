@@ -98,10 +98,12 @@ function Sync-SnipeitAsset {
         $existing = $null
         try {
             $existing = Get-SnipeitAsset -asset_tag $asset_tag @sessionArgs -ErrorAction Stop
-        } catch {
+        }
+        catch {
             if ($_.FullyQualifiedErrorId -like 'SnipeitApiError*' -and $_.Exception.Message -match '(?i)^\s*asset\s+(?:does not exist|not found)\.?\s*$') {
                 $existing = $null
-            } else {
+            }
+            else {
                 throw
             }
         }
@@ -115,12 +117,14 @@ function Sync-SnipeitAsset {
                             if ($existing -is [System.Collections.IDictionary]) {
                                 $hasExistingKey = if ($null -ne $existing.PSObject.Methods['ContainsKey']) { $existing.ContainsKey('components') } else { $existing.Contains('components') }
                                 $existingHasComponents = $hasExistingKey -and $null -ne $existing['components']
-                            } elseif ($null -ne $existing.PSObject.Properties['components'] -and $null -ne $existing.components) {
+                            }
+                            elseif ($null -ne $existing.PSObject.Properties['components'] -and $null -ne $existing.components) {
                                 $existingHasComponents = $true
                             }
                             $componentCheck = if ($existingHasComponents) {
                                 $existing
-                            } else {
+                            }
+                            else {
                                 Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $existing.id } -Method GET -GetParameters @{ components = 'true' } @sessionArgs -ErrorAction Stop
                             }
                             if ($null -eq $componentCheck) {
@@ -134,7 +138,8 @@ function Sync-SnipeitAsset {
                                     $checkHasComponents = $true
                                     $componentsValue = $componentCheck['components']
                                 }
-                            } elseif ($null -ne $componentCheck.PSObject.Properties['components'] -and $null -ne $componentCheck.components) {
+                            }
+                            elseif ($null -ne $componentCheck.PSObject.Properties['components'] -and $null -ne $componentCheck.components) {
                                 $checkHasComponents = $true
                                 $componentsValue = $componentCheck.components
                             }
@@ -149,7 +154,8 @@ function Sync-SnipeitAsset {
                     }
                     Remove-SnipeitAsset -id $existing.id -Confirm:$false @sessionArgs
                 }
-            } else {
+            }
+            else {
                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Asset '$asset_tag' is already absent."
             }
             return
@@ -171,7 +177,8 @@ function Sync-SnipeitAsset {
             if ($PSCmdlet.ShouldProcess("Asset '$asset_tag'", "Create New Asset (Ensure: Present)")) {
                 New-SnipeitAsset @createArgs -Confirm:$false @sessionArgs
             }
-        } else {
+        }
+        else {
             $driftDetected = $false
             $updatePayload = @{
                 id = $existing.id
@@ -199,11 +206,14 @@ function Sync-SnipeitAsset {
             }
             $existingLocId = if ($null -ne $existing.rtd_location -and $null -ne $existing.rtd_location.id) {
                 $existing.rtd_location.id
-            } elseif ($null -ne $existing.rtd_location_id) {
+            }
+            elseif ($null -ne $existing.rtd_location_id) {
                 $existing.rtd_location_id
-            } elseif ($null -ne $existing.location -and $null -ne $existing.location.id) {
+            }
+            elseif ($null -ne $existing.location -and $null -ne $existing.location.id) {
                 $existing.location.id
-            } else { $null }
+            }
+            else { $null }
 
             if ($PSBoundParameters.ContainsKey('location_id') -and $existingLocId -ne $location_id) {
                 $updatePayload['rtd_location_id'] = $location_id
@@ -222,20 +232,25 @@ function Sync-SnipeitAsset {
 
                     $cfProp = if ($existingCF -is [System.Collections.IDictionary]) {
                         if ($existingCF.ContainsKey($key)) { $existingCF[$key] } else { $null }
-                    } elseif ($null -ne $existingCF -and $null -ne $existingCF.PSObject) {
+                    }
+                    elseif ($null -ne $existingCF -and $null -ne $existingCF.PSObject) {
                         $p = $existingCF.PSObject.Properties[$key]
                         if ($null -ne $p) { $p.Value } else { $null }
-                    } else { $null }
+                    }
+                    else { $null }
 
                     $currentVal = if ($null -ne $cfProp) {
                         if ($cfProp -is [System.Collections.IDictionary]) {
                             if ($cfProp.ContainsKey('value')) { $cfProp['value'] } else { $cfProp }
-                        } elseif ($null -ne $cfProp.PSObject -and $null -ne $cfProp.PSObject.Properties['value']) {
+                        }
+                        elseif ($null -ne $cfProp.PSObject -and $null -ne $cfProp.PSObject.Properties['value']) {
                             $cfProp.PSObject.Properties['value'].Value
-                        } else {
+                        }
+                        else {
                             $cfProp
                         }
-                    } else { $null }
+                    }
+                    else { $null }
 
                     if ("$currentVal" -ne "$val") {
                         $cfDrift = $true
@@ -252,7 +267,8 @@ function Sync-SnipeitAsset {
                 if ($PSCmdlet.ShouldProcess("Asset '$asset_tag' (ID: $($existing.id))", "Update Drifted Properties")) {
                     Set-SnipeitAsset @updatePayload -Confirm:$false @sessionArgs
                 }
-            } else {
+            }
+            else {
                 Write-Verbose "[$($MyInvocation.MyCommand.Name)] Asset '$asset_tag' matches desired state; no action taken (Idempotent)."
                 $existing
             }

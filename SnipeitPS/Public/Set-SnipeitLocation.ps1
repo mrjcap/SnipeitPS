@@ -114,7 +114,7 @@ function Set-SnipeitLocation() {
         [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[System.Int32]]$parent_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [switch]$image_delete=$false,
@@ -137,12 +137,12 @@ function Set-SnipeitLocation() {
         [string]$notes
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
-    process{
+    process {
         foreach ($location_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/locations/$location_id"
@@ -164,9 +164,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                     if ($null -ne $currentCompany) {
                         if ($currentCompany -is [System.Collections.IDictionary]) {
                             $hasCompany = $currentCompany.Contains('id') -and $null -ne $currentCompany['id']
-                        } elseif ($null -ne $currentCompany.PSObject.Properties['id']) {
+                        }
+                        elseif ($null -ne $currentCompany.PSObject.Properties['id']) {
                             $hasCompany = $null -ne $currentCompany.id
-                        } else {
+                        }
+                        else {
                             $hasCompany = $true
                         }
                     }

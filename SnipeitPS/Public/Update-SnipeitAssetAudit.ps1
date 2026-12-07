@@ -78,7 +78,7 @@ function Update-SnipeitAssetAudit() {
         [string]$note,
 
         [parameter(mandatory = $false)]
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Nullable[bool]]$update_location,
@@ -93,7 +93,7 @@ function Update-SnipeitAssetAudit() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         if (-not $id -and -not $asset_tag -and -not $serial) {
@@ -135,12 +135,14 @@ function Update-SnipeitAssetAudit() {
             $api = "$script:SnipeitApiPrefix/hardware/audit/bulk"
             $body = $bulkValues
             $targetDesc = "Asset IDs $($id -join ', ')"
-        } elseif ($id -and $id.Count -eq 1) {
+        }
+        elseif ($id -and $id.Count -eq 1) {
             $assetId = $id[0]
             $api = "$script:SnipeitApiPrefix/hardware/$assetId/audit"
             $body = $Values.Clone()
             $targetDesc = "Asset ID $assetId"
-        } else {
+        }
+        else {
             $api = "$script:SnipeitApiPrefix/hardware/audit"
             $body = $Values.Clone()
             $targetDesc = if ($asset_tag) { "Asset tag '$asset_tag'" } else { "Asset serial '$serial'" }

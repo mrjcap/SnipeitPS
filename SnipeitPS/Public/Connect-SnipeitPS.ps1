@@ -75,7 +75,7 @@ function Connect-SnipeitPS {
     param (
         [Parameter(ParameterSetName='Connect with url and apikey',Mandatory=$true)]
         [Parameter(ParameterSetName='Connect with url and secure apikey',Mandatory=$true)]
-        [ValidateScript({$_.Scheme -eq 'https'})]
+        [ValidateScript({ $_.Scheme -eq 'https' })]
         [Uri]$url,
 
         [Parameter(ParameterSetName='Connect with url and apikey',Mandatory=$true)]
@@ -121,7 +121,8 @@ function Connect-SnipeitPS {
     PROCESS {
         $resolvedUrl = if ($siteCred) {
             $siteCred.GetNetworkCredential().UserName
-        } else {
+        }
+        else {
             $url.AbsoluteUri
         }
         $resolvedUri = $null
@@ -132,7 +133,8 @@ function Connect-SnipeitPS {
 
         $sessionLock = if ($SnipeitPSSession -is [System.Collections.IDictionary] -and $null -ne $SnipeitPSSession.SyncRoot) {
             $SnipeitPSSession.SyncRoot
-        } else {
+        }
+        else {
             $SnipeitPSSession
         }
 
@@ -151,16 +153,19 @@ function Connect-SnipeitPS {
             $previousThrottledRequests = $SnipeitPSSession['throttledRequests']
             $hadLastRequestFileTime = $SnipeitPSSession.Contains('lastRequestFileTime')
             $previousLastRequestFileTime = if ($hadLastRequestFileTime) { $SnipeitPSSession['lastRequestFileTime'] } else { $null }
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit($sessionLock)
         }
 
         $newUrl = $resolvedUrl.TrimEnd('/')
         $newApiKey = if ($siteCred) {
             $siteCred.GetNetworkCredential().SecurePassword
-        } elseif ($secureApiKey) {
+        }
+        elseif ($secureApiKey) {
             $secureApiKey
-        } else {
+        }
+        else {
             ConvertTo-SecureString -String $apiKey -AsPlainText -Force
         }
 
@@ -180,7 +185,8 @@ function Connect-SnipeitPS {
                     $SnipeitPSSession.throttlePeriod = if ($PSBoundParameters.ContainsKey('throttlePeriod')) { $throttlePeriod } else { 60000 }
                     $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
                 }
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
 
@@ -192,19 +198,22 @@ function Connect-SnipeitPS {
             }
 
             [SnipeitCache]::Clear()
-        } catch {
+        }
+        catch {
             [System.Threading.Monitor]::Enter($sessionLock)
             try {
                 $SnipeitPSSession['url'] = $previousUrl
                 $SnipeitPSSession['apiKey'] = $previousApiKey
                 if ($hadLegacyUrl) {
                     $SnipeitPSSession['legacyUrl'] = $previousLegacyUrl
-                } elseif ($SnipeitPSSession.Contains('legacyUrl')) {
+                }
+                elseif ($SnipeitPSSession.Contains('legacyUrl')) {
                     $SnipeitPSSession.Remove('legacyUrl')
                 }
                 if ($hadLegacyApiKey) {
                     $SnipeitPSSession['legacyApiKey'] = $previousLegacyApiKey
-                } elseif ($SnipeitPSSession.Contains('legacyApiKey')) {
+                }
+                elseif ($SnipeitPSSession.Contains('legacyApiKey')) {
                     $SnipeitPSSession.Remove('legacyApiKey')
                 }
                 $SnipeitPSSession['throttleLimit'] = $previousThrottleLimit
@@ -214,10 +223,12 @@ function Connect-SnipeitPS {
                 $SnipeitPSSession['throttledRequests'] = $previousThrottledRequests
                 if ($hadLastRequestFileTime) {
                     $SnipeitPSSession['lastRequestFileTime'] = $previousLastRequestFileTime
-                } elseif ($SnipeitPSSession.Contains('lastRequestFileTime')) {
+                }
+                elseif ($SnipeitPSSession.Contains('lastRequestFileTime')) {
                     $SnipeitPSSession.Remove('lastRequestFileTime')
                 }
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
             throw

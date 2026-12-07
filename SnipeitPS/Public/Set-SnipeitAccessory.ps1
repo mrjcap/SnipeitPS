@@ -132,7 +132,7 @@ function Set-SnipeitAccessory() {
         [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[System.Int32]]$location_id,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Nullable[bool]]$requestable,
@@ -174,7 +174,7 @@ function Set-SnipeitAccessory() {
             throw [ArgumentOutOfRangeException]::new('default_supplier_id', 'Use a positive supplier ID or null.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['purchase_date']) {
             $Values['purchase_date'] = $Values['purchase_date'].ToString("yyyy-MM-dd")
@@ -182,7 +182,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
     }
 
     process {
-        foreach($accessory_id in $id) {
+        foreach ($accessory_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/accessories/$accessory_id"
                 Method = $RequestType
@@ -213,7 +213,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
-       }
+        }
     }
 
     end {

@@ -45,11 +45,11 @@ function Set-SnipeitFieldset() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
-        foreach($fieldset_id in $id) {
+        foreach ($fieldset_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/fieldsets/$fieldset_id"
                 Method        = $RequestType

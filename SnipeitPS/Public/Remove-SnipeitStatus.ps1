@@ -33,12 +33,12 @@ function Remove-SnipeitStatus () {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($status_id in $id) {
+        foreach ($status_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/statuslabels/$status_id"
                 Method = 'Delete'

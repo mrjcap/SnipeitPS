@@ -71,19 +71,23 @@ function Get-SnipeitCheckoutRequest {
                 Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $Session -Paginate:$all -ErrorAction Continue 2>&1 | ForEach-Object {
                     if ($_ -is [System.Management.Automation.ErrorRecord]) {
                         $streamErrors.Add($_)
-                    } else {
+                    }
+                    else {
                         $streamState['EmittedAny'] = $true
                         $_
                     }
                 }
-            } catch {
+            }
+            catch {
                 $caughtError = $_
             }
             $errRecord = if ($null -ne $caughtError) {
                 if ($caughtError.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $caughtError.Exception.ErrorRecord } else { $caughtError }
-            } elseif ($streamErrors.Count -gt 0) {
+            }
+            elseif ($streamErrors.Count -gt 0) {
                 $streamErrors[0]
-            } else {
+            }
+            else {
                 $null
             }
             if ($null -ne $errRecord) {
@@ -92,12 +96,14 @@ function Get-SnipeitCheckoutRequest {
                 $targetStatusCode = $null
                 if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
                     $targetStatusCode = $targetObj['StatusCode']
-                } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                }
+                elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
                     $targetStatusCode = $targetObj.StatusCode
                 }
                 $isServerError = if ($null -ne $targetStatusCode) {
                     $targetStatusCode -eq 500
-                } else {
+                }
+                else {
                     $errMsg -match '(?i)^HTTP 500\b'
                 }
                 if (-not $streamState['EmittedAny'] -and $isServerError) {
@@ -108,38 +114,44 @@ function Get-SnipeitCheckoutRequest {
                     $fallbackQuery['limit'] = 500
                     $rows = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $fallbackQuery -Session $Session -Paginate -ErrorAction Stop)
                     $sortedRows = @($rows | Sort-Object -Property {
-                        $reqObj = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('requestable')) { $_['requestable'] }
-                        elseif ($null -ne $_ -and $null -ne $_.PSObject.Properties['requestable']) { $_.requestable }
-                        else { $null }
-                        $rem = if ($reqObj -is [System.Collections.IDictionary] -and $reqObj.Contains('remaining')) { $reqObj['remaining'] }
-                        elseif ($null -ne $reqObj -and $null -ne $reqObj.PSObject.Properties['remaining']) { $reqObj.remaining }
-                        else { $null }
-                        $num = 0L
-                        if ($null -ne $rem -and [long]::TryParse([string]$rem, [ref]$num)) {
-                            $num
-                        } elseif ($order -eq 'desc') {
-                            [long]::MinValue
-                        } else {
-                            [long]::MaxValue
-                        }
-                    } -Descending:($order -eq 'desc'))
+                            $reqObj = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('requestable')) { $_['requestable'] }
+                            elseif ($null -ne $_ -and $null -ne $_.PSObject.Properties['requestable']) { $_.requestable }
+                            else { $null }
+                            $rem = if ($reqObj -is [System.Collections.IDictionary] -and $reqObj.Contains('remaining')) { $reqObj['remaining'] }
+                            elseif ($null -ne $reqObj -and $null -ne $reqObj.PSObject.Properties['remaining']) { $reqObj.remaining }
+                            else { $null }
+                            $num = 0L
+                            if ($null -ne $rem -and [long]::TryParse([string]$rem, [ref]$num)) {
+                                $num
+                            }
+                            elseif ($order -eq 'desc') {
+                                [long]::MinValue
+                            }
+                            else {
+                                [long]::MaxValue
+                            }
+                        } -Descending:($order -eq 'desc'))
                     if ($all) {
                         if ($offset -gt 0) {
                             $sortedRows = @($sortedRows | Select-Object -Skip $offset)
                         }
-                    } else {
+                    }
+                    else {
                         $sortedRows = @($sortedRows | Select-Object -Skip $offset -First $limit)
                     }
                     $sortedRows
-                } elseif ($null -ne $caughtError) {
+                }
+                elseif ($null -ne $caughtError) {
                     throw $caughtError
-                } else {
+                }
+                else {
                     foreach ($nonFatal in $streamErrors) {
                         $PSCmdlet.WriteError($nonFatal)
                     }
                 }
             }
-        } else {
+        }
+        else {
             Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $Session -Paginate:$all -PreserveResponse:$PreserveResponse
         }
     }

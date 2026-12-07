@@ -156,12 +156,12 @@ function Set-SnipeitLicense() {
         [Nullable[bool]]$requestable
     )
 
-    begin{
+    begin {
         if ($null -ne $manufacturer_id -and $manufacturer_id -lt 1) {
             throw [System.ArgumentOutOfRangeException]::new('manufacturer_id', 'Use a positive ID or null to clear the manufacturer.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['expiration_date']) {
             $Values['expiration_date'] = $Values['expiration_date'].ToString("yyyy-MM-dd")
@@ -177,7 +177,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
     }
 
     process {
-        foreach($license_id in $id) {
+        foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
                 Method = $RequestType
@@ -214,12 +214,15 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                         $companyObj = if ($currentIsDict) { $current['company'] } else { $current.company }
                         if ($null -eq $companyObj) {
                             $Parameters.Body['company_id'] = $null
-                        } else {
+                        }
+                        else {
                             $companyIdRaw = if ($companyObj -is [System.Collections.IDictionary]) {
                                 if ($companyObj.Contains('id')) { $companyObj['id'] } else { $null }
-                            } elseif ($null -ne $companyObj.PSObject.Properties['id']) {
+                            }
+                            elseif ($null -ne $companyObj.PSObject.Properties['id']) {
                                 $companyObj.id
-                            } else {
+                            }
+                            else {
                                 $null
                             }
                             $parsedCompanyId = 0
@@ -247,15 +250,19 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                             }
                             $dateText = if ($rawDateVal -is [string]) {
                                 $rawDateVal
-                            } elseif ($rawDateVal -is [System.Collections.IDictionary]) {
+                            }
+                            elseif ($rawDateVal -is [System.Collections.IDictionary]) {
                                 if ($rawDateVal.Contains('date') -and $null -ne $rawDateVal['date']) { [string]$rawDateVal['date'] }
                                 elseif ($rawDateVal.Contains('datetime') -and $null -ne $rawDateVal['datetime']) { [string]$rawDateVal['datetime'] }
                                 else { $null }
-                            } elseif ($null -ne $rawDateVal.PSObject.Properties['date'] -and $null -ne $rawDateVal.date) {
+                            }
+                            elseif ($null -ne $rawDateVal.PSObject.Properties['date'] -and $null -ne $rawDateVal.date) {
                                 [string]$rawDateVal.date
-                            } elseif ($null -ne $rawDateVal.PSObject.Properties['datetime'] -and $null -ne $rawDateVal.datetime) {
+                            }
+                            elseif ($null -ne $rawDateVal.PSObject.Properties['datetime'] -and $null -ne $rawDateVal.datetime) {
                                 [string]$rawDateVal.datetime
-                            } else {
+                            }
+                            else {
                                 $null
                             }
                             if (-not [string]::IsNullOrWhiteSpace($dateText)) {

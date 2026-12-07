@@ -53,7 +53,7 @@ function Get-SnipeitAccessoryOwner() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
     process {
         $query = @{}
         foreach ($field in @('search', 'limit', 'offset')) {

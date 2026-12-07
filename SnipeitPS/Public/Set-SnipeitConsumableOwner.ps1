@@ -48,13 +48,13 @@ function Set-SnipeitConsumableOwner() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
-    process{
-        foreach($consumable_id in $id) {
+    process {
+        foreach ($consumable_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id/checkout"
                 Method = 'POST'
@@ -70,9 +70,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                     }
                     $isArchived = if ($current -is [System.Collections.IDictionary]) {
                         if ($current.Contains('archived')) { $current['archived'] } else { $null }
-                    } elseif ($null -ne $current.PSObject.Properties['archived']) {
+                    }
+                    elseif ($null -ne $current.PSObject.Properties['archived']) {
                         $current.archived
-                    } else {
+                    }
+                    else {
                         $null
                     }
                     if ($isArchived -is [bool] -and $isArchived) {

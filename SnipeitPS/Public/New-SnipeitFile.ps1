@@ -82,7 +82,8 @@ function New-SnipeitFile {
                     if ($null -eq $targetUser) {
                         $userTrashedOrMissing = $true
                         $userCheckDetail = "User ID $id could not be found."
-                    } else {
+                    }
+                    else {
                         $deletedAt = if ($targetUser -is [System.Collections.IDictionary] -and $targetUser.Contains('deleted_at')) { $targetUser['deleted_at'] }
                         elseif ($null -ne $targetUser.PSObject.Properties['deleted_at']) { $targetUser.deleted_at }
                         else { $null }
@@ -91,27 +92,32 @@ function New-SnipeitFile {
                             $userCheckDetail = "User ID $id is soft-deleted."
                         }
                     }
-                } catch {
+                }
+                catch {
                     $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
                     $errText = [string]$errRecord.Exception.Message
                     $targetObj = $errRecord.TargetObject
                     $targetStatusCode = $null
                     if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
                         $targetStatusCode = $targetObj['StatusCode']
-                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                    }
+                    elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
                         $targetStatusCode = $targetObj.StatusCode
-                    } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
+                    }
+                    elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
                         $targetStatusCode = [int]$Matches[1]
                     }
                     $isNotFound = if ($null -ne $targetStatusCode) {
                         $targetStatusCode -eq 404
-                    } else {
+                    }
+                    else {
                         $errText -match '(?i)\b404\b|does not exist|not found|user_not_found'
                     }
                     if ($isNotFound) {
                         $userTrashedOrMissing = $true
                         $userCheckDetail = "User ID $id does not exist or is soft-deleted ($errText)."
-                    } else {
+                    }
+                    else {
                         throw
                     }
                 }
@@ -132,10 +138,10 @@ function New-SnipeitFile {
             }
 
             $uploadResult = Send-SnipeitMultipart -Uri $uploadUri `
-                                                  -Files $resolvedFiles.ToArray() `
-                                                  -Fields $fields `
-                                                  -FileFieldName 'file[]' `
-                                                  -Session $Session
+                -Files $resolvedFiles.ToArray() `
+                -Fields $fields `
+                -FileFieldName 'file[]' `
+                -Session $Session
             Test-SnipeitUploadResult -Result $uploadResult -EntityType $canonicalEntityType -ExpectedCount $resolvedFiles.Count
             $uploadResult
         }

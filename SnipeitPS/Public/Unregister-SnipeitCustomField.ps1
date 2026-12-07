@@ -37,9 +37,9 @@ function Unregister-SnipeitCustomField() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/fields/$id/disassociate"
@@ -49,7 +49,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         }
     }
 
-    process{
+    process {
         if ($PSCmdlet.ShouldProcess("Field ID $id", $MyInvocation.MyCommand.Name)) {
             $result = Invoke-SnipeitMethod @Parameters
             $result

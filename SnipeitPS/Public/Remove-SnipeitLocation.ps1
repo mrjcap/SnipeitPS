@@ -37,10 +37,10 @@ function Remove-SnipeitLocation () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($location_id in $id) {
+        foreach ($location_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/locations/$location_id"
                 Method = 'Delete'

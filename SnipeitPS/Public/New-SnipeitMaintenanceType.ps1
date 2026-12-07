@@ -33,7 +33,7 @@ function New-SnipeitMaintenanceType {
         $body = @{ name = $name }
         if ($PSBoundParameters.ContainsKey('tag_color')) { $body['tag_color'] = $PSBoundParameters['tag_color'] }
         if ($PSCmdlet.ShouldProcess("maintenance-types", $MyInvocation.MyCommand.Name)) {
-                Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types" -Method POST -Body $body -Session $Session
-            }
+            Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types" -Method POST -Body $body -Session $Session
+        }
     }
 }

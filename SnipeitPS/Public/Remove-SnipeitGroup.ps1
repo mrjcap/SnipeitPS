@@ -33,12 +33,12 @@ function Remove-SnipeitGroup () {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($group_id in $id) {
+        foreach ($group_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/groups/$group_id"
                 Method = 'Delete'

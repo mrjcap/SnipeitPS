@@ -53,7 +53,8 @@ function Remove-SnipeitDepreciation {
                             $hasCount = $true
                             $rawCount = $current['licenses_count']
                         }
-                    } elseif ($current.PSObject.Properties['licenses_count'] -and $null -ne $current.licenses_count) {
+                    }
+                    elseif ($current.PSObject.Properties['licenses_count'] -and $null -ne $current.licenses_count) {
                         $hasCount = $true
                         $rawCount = $current.licenses_count
                     }
@@ -66,7 +67,8 @@ function Remove-SnipeitDepreciation {
                                     $hasCount = $true
                                     $rawCount = $licensePage['total']
                                 }
-                            } elseif ($licensePage.PSObject.Properties['total'] -and $null -ne $licensePage.total) {
+                            }
+                            elseif ($licensePage.PSObject.Properties['total'] -and $null -ne $licensePage.total) {
                                 $hasCount = $true
                                 $rawCount = $licensePage.total
                             }

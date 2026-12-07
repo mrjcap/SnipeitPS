@@ -154,7 +154,7 @@ function Set-SnipeitConsumable() {
         [parameter(mandatory = $false)]
         [string]$item_no,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [switch]$image_delete=$false,
@@ -196,7 +196,7 @@ function Set-SnipeitConsumable() {
             throw [ArgumentOutOfRangeException]::new('default_supplier_id', 'Use a positive supplier ID or null.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['purchase_date']) {
             $Values['purchase_date'] = $Values['purchase_date'].ToString("yyyy-MM-dd")
@@ -204,7 +204,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
     }
 
     process {
-        foreach($consumable_id in $id ) {
+        foreach ($consumable_id in $id ) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id"
                 Method = $RequestType
@@ -229,7 +229,8 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                         $inUse = $null
                         if ($current.PSObject.Properties['checked_out'] -and $null -ne $current.checked_out) {
                             $inUse = [int]$current.checked_out
-                        } elseif ($current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
+                        }
+                        elseif ($current.PSObject.Properties['qty'] -and $current.PSObject.Properties['remaining'] -and $null -ne $current.qty -and $null -ne $current.remaining) {
                             $inUse = [Math]::Max(0, [int]$current.qty - [int]$current.remaining)
                         }
                         if ($null -ne $inUse -and $qty -lt $inUse) {
@@ -240,7 +241,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                 $result = Invoke-SnipeitMethod @Parameters
                 $result
             }
-            }
+        }
     }
 
     end {

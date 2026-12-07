@@ -64,7 +64,8 @@ function Test-SnipeitLdapCredential {
                 throw [System.ArgumentException]::new('Credential must contain a non-empty password.', 'Credential')
             }
             $user = $Credential.UserName
-        } else {
+        }
+        else {
             if ([string]::IsNullOrWhiteSpace($Username)) {
                 throw [System.ArgumentException]::new('Username must not be empty or whitespace.', 'Username')
             }
@@ -80,7 +81,8 @@ function Test-SnipeitLdapCredential {
             try {
                 if ($PSCmdlet.ParameterSetName -eq 'Credential') {
                     $pass = $Credential.GetNetworkCredential().Password
-                } else {
+                }
+                else {
                     $pass = (New-Object System.Management.Automation.PSCredential("user", $Password)).GetNetworkCredential().Password
                 }
 

@@ -53,9 +53,11 @@ function New-SnipeitAssetLabel {
     process {
         $targets = if ($asset_tags) {
             "Asset Tags $($asset_tags -join ',')"
-        } elseif ($asset_ids) {
+        }
+        elseif ($asset_ids) {
             "Asset IDs $($asset_ids -join ',')"
-        } else {
+        }
+        else {
             'All requestable labels'
         }
 
@@ -72,10 +74,12 @@ function New-SnipeitAssetLabel {
                         $foundAsset = Get-SnipeitAsset -id $aid -Session $Session -ErrorAction Stop
                         if ($foundAsset -and $foundAsset.asset_tag) {
                             $resolvedTags.Add($foundAsset.asset_tag)
-                        } else {
+                        }
+                        else {
                             throw "Asset ID '$aid' has no asset_tag."
                         }
-                    } catch {
+                    }
+                    catch {
                         throw [System.InvalidOperationException]::new("Failed to resolve asset tag for asset ID '$aid'. Cannot generate partial labels: $($_.Exception.Message)")
                     }
                 }

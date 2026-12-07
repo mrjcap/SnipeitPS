@@ -47,12 +47,12 @@ function Register-SnipeitCustomField() {
         [SnipeitSession]$Session
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
-    process{
+    process {
         $Parameters = @{
             Route         = "$script:SnipeitApiPrefix/fields/{id}/associate"
             PathParameter = @{ id = $id }

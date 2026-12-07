@@ -93,7 +93,8 @@ function Get-SnipeitDepreciation {
                 Session = $Session
             }
             Invoke-SnipeitMethod @params
-        } else {
+        }
+        else {
             $getParams = @{}
             if ($PSBoundParameters.ContainsKey('search')) { $getParams['search'] = $search }
             if ($PSBoundParameters.ContainsKey('filter')) { $getParams['filter'] = $filter }

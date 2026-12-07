@@ -42,7 +42,8 @@ function Sync-SnipeitLdapUser {
     process {
         $target = if ($PSBoundParameters.ContainsKey('location_id')) {
             "LDAP users for location ID $location_id"
-        } else {
+        }
+        else {
             "All LDAP users"
         }
 

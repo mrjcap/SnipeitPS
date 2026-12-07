@@ -55,7 +55,7 @@ function New-SnipeitManufacturer() {
         [parameter(mandatory = $true)]
         [string]$name,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [string]$manufacturer_url,
@@ -78,7 +78,7 @@ function New-SnipeitManufacturer() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values.ContainsKey('manufacturer_url')) {
             $Values['url'] = $Values['manufacturer_url']

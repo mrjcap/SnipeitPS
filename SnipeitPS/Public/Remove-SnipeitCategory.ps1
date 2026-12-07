@@ -36,9 +36,9 @@ function Remove-SnipeitCategory () {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
     process {
-        foreach($category_id in $id) {
+        foreach ($category_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/categories/$category_id"
                 Method = 'Delete'

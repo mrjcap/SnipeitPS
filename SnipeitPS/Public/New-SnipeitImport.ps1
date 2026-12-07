@@ -52,9 +52,9 @@ function New-SnipeitImport {
                 $uploadUri = "$baseUri$script:SnipeitApiPrefix/imports"
 
                 Send-SnipeitMultipart -Uri $uploadUri `
-                                      -Files @($resolvedPath) `
-                                      -FileFieldName 'files[]' `
-                                      -Session $Session
+                    -Files @($resolvedPath) `
+                    -FileFieldName 'files[]' `
+                    -Session $Session
             }
         }
     }

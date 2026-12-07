@@ -46,9 +46,11 @@ function Remove-SnipeitPersonalAccessToken {
                     if ($null -eq $token) { continue }
                     $candidateId = if ($token -is [System.Collections.IDictionary] -and $token.Contains('id')) {
                         [string]$token['id']
-                    } elseif ($null -ne $token.PSObject.Properties['id']) {
+                    }
+                    elseif ($null -ne $token.PSObject.Properties['id']) {
                         [string]$token.id
-                    } else {
+                    }
+                    else {
                         $null
                     }
                     if ($candidateId -ceq $tokenId) {

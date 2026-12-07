@@ -25,7 +25,7 @@ function Get-SnipeitVersion() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Parameters = @{
+        $Parameters = @{
             Api           = "$script:SnipeitApiPrefix/version"
             Method        = 'Get'
             Session = $Session

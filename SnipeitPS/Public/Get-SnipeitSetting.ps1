@@ -29,7 +29,7 @@ function Get-SnipeitSetting() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Parameters = @{
+        $Parameters = @{
             Api           = "$script:SnipeitApiPrefix/settings"
             Method        = 'Get'
             Session = $Session

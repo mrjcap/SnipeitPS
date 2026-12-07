@@ -167,12 +167,14 @@ function Get-SnipeitAssetMaintenance {
             }
             $result = Invoke-SnipeitMethod @Parameters
             $result
-        } else {
+        }
+        else {
             $queryParams = @{}
 
             if ($PSBoundParameters.ContainsKey('filter')) {
                 $queryParams['filter'] = $filter
-            } elseif ($PSBoundParameters.ContainsKey('search')) {
+            }
+            elseif ($PSBoundParameters.ContainsKey('search')) {
                 $queryParams['search'] = $search
             }
 

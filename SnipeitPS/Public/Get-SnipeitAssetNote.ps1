@@ -59,12 +59,15 @@ function Get-SnipeitAssetNote {
 
         if ($preserveResponse) {
             $res
-        } else {
+        }
+        else {
             $notes = if ($res -is [System.Collections.IDictionary]) {
                 $res['notes']
-            } elseif ($res -and $res.PSObject.Properties['notes']) {
+            }
+            elseif ($res -and $res.PSObject.Properties['notes']) {
                 $res.notes
-            } else {
+            }
+            else {
                 $res
             }
 

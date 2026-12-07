@@ -71,7 +71,8 @@ function Get-SnipeitLocationAssignment {
                 Session = $Session
             }
             Invoke-SnipeitMethod @callParams
-        } else {
+        }
+        else {
             $getParams = @{}
             if ($PSBoundParameters.ContainsKey('offset')) { $getParams['offset'] = $offset }
             if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }

@@ -90,7 +90,7 @@ function Get-SnipeitAssetFile() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         $fileOptions = @{}
@@ -108,7 +108,8 @@ function Get-SnipeitAssetFile() {
         if ($PSBoundParameters.ContainsKey('file_id')) {
             $route = "$script:SnipeitApiPrefix/hardware/{id}/files/{file_id}"
             $pathParams['file_id'] = $file_id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/hardware/{id}/files"
         }
 

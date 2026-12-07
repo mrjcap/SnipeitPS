@@ -32,7 +32,8 @@ function Get-SnipeitMaintenanceType {
             foreach ($itemId in $id) {
                 Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method Get -Session $Session
             }
-        } else {
+        }
+        else {
             $query = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
             $query.Remove('all')
             Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types" -Method Get -GetParameters $query -Paginate:$all -Session $Session

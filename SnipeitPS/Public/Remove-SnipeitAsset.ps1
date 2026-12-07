@@ -34,10 +34,10 @@ function Remove-SnipeitAsset () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($asset_id in $id) {
+        foreach ($asset_id in $id) {
             $Parameters = @{
                 Api     = "$script:SnipeitApiPrefix/hardware/$asset_id"
                 Method  = 'Delete'

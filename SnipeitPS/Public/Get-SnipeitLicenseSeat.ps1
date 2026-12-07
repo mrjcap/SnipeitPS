@@ -77,7 +77,7 @@ function Get-SnipeitLicenseSeat() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters -DefaultExcludeParameter 'id', 'seat_id', 'url', 'apiKey', 'Debug', 'Verbose'
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters -DefaultExcludeParameter 'id', 'seat_id', 'url', 'apiKey', 'Debug', 'Verbose'
     }
 
     process {
@@ -85,7 +85,8 @@ $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundPar
         if ($PSBoundParameters.ContainsKey('seat_id')) {
             $route = "$script:SnipeitApiPrefix/licenses/{id}/seats/{seat_id}"
             $pathParams['seat_id'] = $seat_id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/licenses/{id}/seats"
         }
 

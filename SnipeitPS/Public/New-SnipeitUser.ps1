@@ -175,7 +175,7 @@ function New-SnipeitUser() {
 
         [bool]$ldap_import = $false,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -224,7 +224,7 @@ function New-SnipeitUser() {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         foreach ($field in @('start_date', 'end_date')) {
             if ($Values[$field]) {
@@ -240,9 +240,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         if ($PSBoundParameters.ContainsKey('password')) {
             if ($password -is [System.Security.SecureString]) {
                 $passwordPlain = (New-Object PSCredential "user", $password).GetNetworkCredential().Password
-            } elseif ($password -is [string]) {
+            }
+            elseif ($password -is [string]) {
                 $passwordPlain = $password
-            } else {
+            }
+            else {
                 throw "Password must be a [string] or [SecureString]"
             }
             $Values['password'] = $passwordPlain
@@ -265,7 +267,7 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
         }
     }
 
-     end {
+    end {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
     }
 }

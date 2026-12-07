@@ -205,13 +205,13 @@ function Get-SnipeitAssetDue {
 
     process {
         $routeAction = switch ($Action) {
-            'Audit'   { 'audits' }
+            'Audit' { 'audits' }
             'Checkin' { 'checkins' }
         }
 
         $routeStatus = switch ($Status) {
-            'Due'          { 'due' }
-            'Overdue'      { 'overdue' }
+            'Due' { 'due' }
+            'Overdue' { 'overdue' }
             'DueOrOverdue' { 'due-or-overdue' }
         }
 

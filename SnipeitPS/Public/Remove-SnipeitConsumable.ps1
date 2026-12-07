@@ -38,10 +38,10 @@ function Remove-SnipeitConsumable () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($consumable_id in $id) {
+        foreach ($consumable_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id"
                 Method = 'Delete'

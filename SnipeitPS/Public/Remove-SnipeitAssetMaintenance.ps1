@@ -37,10 +37,10 @@ function Remove-SnipeitAssetMaintenance {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($maintenance_id in $id) {
+        foreach ($maintenance_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/maintenances/$maintenance_id"
                 Method = 'Delete'

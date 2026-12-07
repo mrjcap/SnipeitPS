@@ -25,7 +25,7 @@ function Get-SnipeitCurrentUser() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Parameters = @{
+        $Parameters = @{
             Api           = "$script:SnipeitApiPrefix/users/me"
             Method        = 'Get'
             Session = $Session

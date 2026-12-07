@@ -54,7 +54,8 @@ function Get-SnipeitFieldsetField {
                 Session     = $Session
                 Body        = @{}
             }
-        } else {
+        }
+        else {
             $Parameters = @{
                 Route       = "$script:SnipeitApiPrefix/fieldsets/{id}/fields"
                 RouteTokens = @{ id = $id }

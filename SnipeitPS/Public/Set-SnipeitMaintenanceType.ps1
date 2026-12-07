@@ -53,7 +53,8 @@ function Set-SnipeitMaintenanceType {
             $body = @{ name = $name }
             if ($PSBoundParameters.ContainsKey('tag_color')) {
                 $body['tag_color'] = $PSBoundParameters['tag_color']
-            } else {
+            }
+            else {
                 $rows = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method GET -Session $Session -ErrorAction Stop)
                 $currentId = 0L
                 if ($rows.Count -ne 1 -or -not [long]::TryParse([string]$rows[0].id, [ref]$currentId) -or $currentId -ne $itemId) {

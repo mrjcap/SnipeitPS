@@ -90,7 +90,7 @@ function Get-SnipeitModelFile() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         $fileOptions = @{}
@@ -108,7 +108,8 @@ function Get-SnipeitModelFile() {
         if ($PSBoundParameters.ContainsKey('file_id')) {
             $route = "$script:SnipeitApiPrefix/models/{id}/files/{file_id}"
             $pathParams['file_id'] = $file_id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/models/{id}/files"
         }
 

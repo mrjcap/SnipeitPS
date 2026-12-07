@@ -98,7 +98,7 @@ function New-SnipeitSupplier() {
 
         [string]$supplier_url,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Parameter(Mandatory = $false)]
@@ -108,7 +108,7 @@ function New-SnipeitSupplier() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values.ContainsKey('supplier_url')) {
             $Values['url'] = $Values['supplier_url']

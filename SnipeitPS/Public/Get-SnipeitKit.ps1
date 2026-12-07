@@ -82,7 +82,8 @@ function Get-SnipeitKit {
                 Session = $Session
             }
             Invoke-SnipeitMethod @params
-        } else {
+        }
+        else {
             $queryParams = @{}
             if ($PSBoundParameters.ContainsKey('search')) { $queryParams['search'] = $search }
             if ($PSBoundParameters.ContainsKey('sort')) { $queryParams['sort'] = $sort }

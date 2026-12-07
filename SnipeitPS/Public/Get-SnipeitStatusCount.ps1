@@ -60,7 +60,8 @@ function Get-SnipeitStatusCount {
 
         if ($preserveResponse) {
             $res
-        } else {
+        }
+        else {
             if ($res -and $res.labels -and $res.datasets) {
                 $labels = $res.labels
                 $dataset = $res.datasets[0]
@@ -76,7 +77,8 @@ function Get-SnipeitStatusCount {
                     $item.PSObject.TypeNames.Insert(0, 'SnipeitPS.StatusCount')
                     $item
                 }
-            } else {
+            }
+            else {
                 $res
             }
         }

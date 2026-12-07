@@ -48,7 +48,7 @@ function Get-SnipeitUserEula() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         $query = @{}

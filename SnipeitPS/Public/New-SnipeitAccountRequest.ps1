@@ -74,7 +74,8 @@ function New-SnipeitAccountRequest {
             $assignedToSelf = $null
             if ($PSItem -is [System.Collections.IDictionary] -and $PSItem.Contains('assigned_to_self')) {
                 $assignedToSelf = $PSItem['assigned_to_self']
-            } elseif ($null -ne $PSItem.PSObject.Properties['assigned_to_self']) {
+            }
+            elseif ($null -ne $PSItem.PSObject.Properties['assigned_to_self']) {
                 $assignedToSelf = $PSItem.assigned_to_self
             }
             if ($assignedToSelf -is [bool]) {
@@ -86,7 +87,8 @@ function New-SnipeitAccountRequest {
         }
         $route = if ($requestType -eq 'asset') {
             "$script:SnipeitApiPrefix/account/request/{asset}"
-        } else {
+        }
+        else {
             "$script:SnipeitApiPrefix/account/request/$requestType/{$requestType}"
         }
         $tokens = @{}
@@ -102,24 +104,29 @@ function New-SnipeitAccountRequest {
                                 [void]$heldAssetIds.Add([int]$held.id)
                             }
                         }
-                    } catch {
+                    }
+                    catch {
                         $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
                         $targetStatusCode = $null
                         if ($errRecord.TargetObject -is [System.Collections.IDictionary]) {
                             $hasStatusKey = if ($null -ne $errRecord.TargetObject.PSObject.Methods['ContainsKey']) {
                                 $errRecord.TargetObject.ContainsKey('StatusCode')
-                            } else {
+                            }
+                            else {
                                 $errRecord.TargetObject.Contains('StatusCode')
                             }
                             if ($hasStatusKey) {
                                 $targetStatusCode = $errRecord.TargetObject['StatusCode']
                             }
-                        } elseif ($null -ne $errRecord.TargetObject -and $null -ne $errRecord.TargetObject.PSObject.Properties['StatusCode']) {
+                        }
+                        elseif ($null -ne $errRecord.TargetObject -and $null -ne $errRecord.TargetObject.PSObject.Properties['StatusCode']) {
                             $targetStatusCode = $errRecord.TargetObject.StatusCode
-                        } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.PSObject.Properties['Response'] -and
+                        }
+                        elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.PSObject.Properties['Response'] -and
                             $null -ne $errRecord.Exception.Response -and $null -ne $errRecord.Exception.Response.PSObject.Properties['StatusCode']) {
                             $targetStatusCode = $errRecord.Exception.Response.StatusCode
-                        } elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.InnerException -and
+                        }
+                        elseif ($null -ne $errRecord.Exception -and $null -ne $errRecord.Exception.InnerException -and
                             $null -ne $errRecord.Exception.InnerException.PSObject.Properties['Response'] -and
                             $null -ne $errRecord.Exception.InnerException.Response -and
                             $null -ne $errRecord.Exception.InnerException.Response.PSObject.Properties['StatusCode']) {
@@ -130,14 +137,16 @@ function New-SnipeitAccountRequest {
                         if ($targetStatusCode -is [System.Net.HttpStatusCode]) {
                             $parsedStatusCode = [int]$targetStatusCode
                             $hasNumericStatus = $true
-                        } elseif ($null -ne $targetStatusCode -and $targetStatusCode -isnot [bool] -and
+                        }
+                        elseif ($null -ne $targetStatusCode -and $targetStatusCode -isnot [bool] -and
                             [int]::TryParse([string]$targetStatusCode, [ref]$parsedStatusCode)) {
                             $hasNumericStatus = $true
                         }
                         $isUnsupported = $hasNumericStatus -and ($parsedStatusCode -in @(404, 405))
                         if ($isUnsupported) {
                             Write-Warning 'Server does not expose GET /api/v1/account/assets; skipping self-assigned asset pre-flight verification.'
-                        } else {
+                        }
+                        else {
                             $heldAssetIds = $null
                             throw
                         }
@@ -159,7 +168,8 @@ function New-SnipeitAccountRequest {
                             $licenseDisabled = $true
                         }
                     }
-                } catch {
+                }
+                catch {
                     $errRecord = if ($_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) { $_.Exception.ErrorRecord } else { $_ }
                     $errText = [string]$errRecord.Exception.Message
                     $fqid = [string]$errRecord.FullyQualifiedErrorId
@@ -167,20 +177,24 @@ function New-SnipeitAccountRequest {
                     $targetStatusCode = $null
                     if ($targetObj -is [System.Collections.IDictionary] -and $targetObj.Contains('StatusCode')) {
                         $targetStatusCode = $targetObj['StatusCode']
-                    } elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
+                    }
+                    elseif ($null -ne $targetObj -and $null -ne $targetObj.PSObject.Properties['StatusCode']) {
                         $targetStatusCode = $targetObj.StatusCode
-                    } elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
+                    }
+                    elseif ($errText -match '(?i)\bHTTP\s+(\d{3})\b') {
                         $targetStatusCode = [int]$Matches[1]
                     }
                     $isAuthError = if ($null -ne $targetStatusCode) {
                         ($targetStatusCode -in @(401, 403)) -or ($fqid -like '*SnipeitAuthError*')
-                    } else {
+                    }
+                    else {
                         ($fqid -like '*SnipeitAuthError*') -or
                         ($errText -match '(?i)^HTTP (401|403)\b|forbidden|unauthorized|insufficient permissions')
                     }
                     if ($isAuthError) {
                         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Skipping inactive license pre-flight for license ID $requestId (insufficient view permission): $errText"
-                    } else {
+                    }
+                    else {
                         throw
                     }
                 }

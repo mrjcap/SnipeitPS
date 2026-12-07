@@ -176,7 +176,8 @@ function New-SnipeitAssetMaintenance {
     process {
         $targetDesc = if ($PSCmdlet.ParameterSetName -eq 'ByAssetIds') {
             "Asset IDs $($asset_ids -join ',')"
-        } else {
+        }
+        else {
             "Asset ID $asset_id"
         }
 
@@ -189,7 +190,8 @@ function New-SnipeitAssetMaintenance {
             if ($PSCmdlet.ParameterSetName -eq 'ByAssetIds') {
                 $Values['asset_ids'] = $asset_ids
                 $Values.Remove('asset_id')
-            } else {
+            }
+            else {
                 $Values['asset_id'] = $asset_id
             }
 

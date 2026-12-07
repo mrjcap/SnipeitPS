@@ -42,8 +42,10 @@ function Restore-SnipeitAccessory {
             if ($null -ne $inventoryId) {
                 try {
                     [ValidateNotNullOrEmpty()][ValidateRange(1, [int]::MaxValue)][int[]]$targetIds = $inventoryId.Value
-                } catch { throw 'Pipeline accessory_id must contain positive inventory IDs.' }
-            } elseif ($PSItem.PSObject.Properties['accessory'] -or $PSItem.PSObject.Properties['checkout_id']) {
+                }
+                catch { throw 'Pipeline accessory_id must contain positive inventory IDs.' }
+            }
+            elseif ($PSItem.PSObject.Properties['accessory'] -or $PSItem.PSObject.Properties['checkout_id']) {
                 throw 'Assignment rows require a valid accessory_id; supply an inventory -id explicitly.'
             }
         }

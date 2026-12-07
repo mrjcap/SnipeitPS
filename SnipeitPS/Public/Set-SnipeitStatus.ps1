@@ -76,11 +76,11 @@ function Set-SnipeitStatus() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
-        foreach($status_id in $id) {
+        foreach ($status_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/statuslabels/$status_id"
                 Method        = $RequestType
@@ -118,9 +118,11 @@ $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $
                         if ($null -eq $labelAsset) { continue }
                         $assignedTo = if ($labelAsset -is [System.Collections.IDictionary]) {
                             if ($labelAsset.Contains('assigned_to')) { $labelAsset['assigned_to'] } else { $null }
-                        } elseif ($null -ne $labelAsset.PSObject.Properties['assigned_to']) {
+                        }
+                        elseif ($null -ne $labelAsset.PSObject.Properties['assigned_to']) {
                             $labelAsset.assigned_to
-                        } else {
+                        }
+                        else {
                             $null
                         }
                         if ($null -ne $assignedTo) {

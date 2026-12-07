@@ -37,7 +37,8 @@ function Set-SnipeitLicenseOwner {
         if ($PSCmdlet.ParameterSetName -eq 'User') {
             $body.target_type = 'user'
             $body.assigned_to = $assigned_to
-        } else {
+        }
+        else {
             $body.target_type = 'asset'
             $body.asset_id = $asset_id
         }

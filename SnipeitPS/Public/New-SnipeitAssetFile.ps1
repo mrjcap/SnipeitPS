@@ -38,7 +38,7 @@ function New-SnipeitAssetFile() {
         [int]$id,
 
         [parameter(mandatory = $true)]
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$file,
 
         [string]$notes,
@@ -49,9 +49,9 @@ function New-SnipeitAssetFile() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
-                                       -BoundParameters $PSBoundParameters `
-                                       -DefaultExcludeParameter 'id', 'url', 'apiKey', 'Debug', 'Verbose'
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand `
+            -BoundParameters $PSBoundParameters `
+            -DefaultExcludeParameter 'id', 'url', 'apiKey', 'Debug', 'Verbose'
     }
 
     process {

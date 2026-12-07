@@ -49,7 +49,7 @@ function Reset-SnipeitAccessoryOwner() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
         $body = @{}

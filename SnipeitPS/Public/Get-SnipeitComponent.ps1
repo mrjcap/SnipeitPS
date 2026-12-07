@@ -148,7 +148,7 @@ function Get-SnipeitComponent() {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($PSBoundParameters.ContainsKey('status')) {
             $SearchParameter['status'] = if ($status -eq 'Archived') { 'Archived' } else { 'Deleted' }
         }
@@ -159,7 +159,8 @@ $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundPar
         if ($PSBoundParameters.ContainsKey('id')) {
             $route = "$script:SnipeitApiPrefix/components/{id}"
             $pathParams['id'] = $id
-        } else {
+        }
+        else {
             $route = "$script:SnipeitApiPrefix/components"
         }
 

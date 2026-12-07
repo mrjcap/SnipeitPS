@@ -37,10 +37,10 @@ function Remove-SnipeitManufacturer () {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-}
+    }
 
     process {
-        foreach($manufacturer_id in $id) {
+        foreach ($manufacturer_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/manufacturers/$manufacturer_id"
                 Method = 'Delete'

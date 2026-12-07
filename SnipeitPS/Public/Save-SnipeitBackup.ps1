@@ -66,17 +66,20 @@ function Save-SnipeitBackup {
         if ($activeSession -is [System.Collections.IDictionary]) {
             $sessionUrl = if ($activeSession.Contains('url')) { $activeSession['url'] } else { $null }
             $sessionApiKey = if ($activeSession.Contains('apiKey')) { $activeSession['apiKey'] } else { $null }
-        } elseif ($null -ne $activeSession) {
+        }
+        elseif ($null -ne $activeSession) {
             $sessionUrl = $activeSession.Url
             $sessionApiKey = $activeSession.ApiKey
-        } else {
+        }
+        else {
             $sessionUrl = $null
             $sessionApiKey = $null
         }
 
         if (-not [string]::IsNullOrWhiteSpace([string]$sessionUrl) -and $null -ne $sessionApiKey) {
             [string]$Url = ([string]$sessionUrl).Trim().TrimEnd('/')
-        } else {
+        }
+        else {
             throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
         }
     }
@@ -86,7 +89,8 @@ function Save-SnipeitBackup {
             $targetName = if ($PSBoundParameters.ContainsKey('OutFileName')) { $OutFileName } else { 'latest-backup.zip' }
             $apiUri = "$Url$script:SnipeitApiPrefix/settings/backups/download/latest"
             $outFile = Join-Path $path $targetName
-        } else {
+        }
+        else {
             $targetName = $filename
             $escapedFilename = [Uri]::EscapeDataString($filename)
             $apiUri = "$Url$script:SnipeitApiPrefix/settings/backups/download/$escapedFilename"
@@ -98,11 +102,11 @@ function Save-SnipeitBackup {
                 if ($PSCmdlet.ParameterSetName -eq 'Latest' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                     $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $Session)
                     $zipBackups = @($backups | Where-Object {
-                        $null -ne $_ -and (
-                            ($_.PSObject.Properties['filename'] -and [string]$_.filename -match '\.zip$') -or
-                            ($_.PSObject.Properties['name'] -and [string]$_.name -match '\.zip$')
-                        )
-                    })
+                            $null -ne $_ -and (
+                                ($_.PSObject.Properties['filename'] -and [string]$_.filename -match '\.zip$') -or
+                                ($_.PSObject.Properties['name'] -and [string]$_.name -match '\.zip$')
+                            )
+                        })
                     if ($zipBackups.Count -eq 0) {
                         throw [System.InvalidOperationException]::new('No backup archives exist on the server; aborting /download/latest to avoid a Snipe-IT HTTP 500 error.')
                     }

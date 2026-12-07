@@ -64,7 +64,7 @@ function Set-SnipeitCompany() {
         [parameter(mandatory = $false)]
         [string]$name,
 
-        [ValidateScript({Test-Path $_})]
+        [ValidateScript({ Test-Path $_ })]
         [string]$image,
 
         [Nullable[int]]$parent_id,
@@ -88,7 +88,7 @@ function Set-SnipeitCompany() {
         [string]$notes
     )
 
-    begin{
+    begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         foreach ($field in @('phone', 'fax', 'email')) {
@@ -98,8 +98,8 @@ function Set-SnipeitCompany() {
         }
     }
 
-    process{
-        foreach($company_id in $id) {
+    process {
+        foreach ($company_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/companies/$company_id"
                 Method = $RequestType

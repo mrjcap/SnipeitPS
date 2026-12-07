@@ -160,7 +160,7 @@ function Get-SnipeitAccessory() {
     )
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         if ($PSBoundParameters.ContainsKey('status')) {
             $SearchParameter['status'] = if ($status -eq 'Archived') { 'Archived' } else { 'Deleted' }
         }

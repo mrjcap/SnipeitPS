@@ -156,7 +156,7 @@ function New-SnipeitLicense() {
             throw [System.ArgumentOutOfRangeException]::new('company_id', 'Use a positive ID or null.')
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-$Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($Values['expiration_date']) {
             $Values['expiration_date'] = $Values['expiration_date'].ToString("yyyy-MM-dd")
