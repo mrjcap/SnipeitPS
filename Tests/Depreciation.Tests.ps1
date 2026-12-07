@@ -17,12 +17,12 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $GetParameters, $Paginate, $Session)
                     $script:capturedCalls.Add(@{
-                        Route         = $Route
-                        Method        = $Method
-                        GetParameters = $GetParameters
-                        Paginate      = $Paginate
-                        Session       = $Session
-                    })
+                            Route         = $Route
+                            Method        = $Method
+                            GetParameters = $GetParameters
+                            Paginate      = $Paginate
+                            Session       = $Session
+                        })
                     return @(
                         [pscustomobject]@{
                             id               = 1
@@ -67,10 +67,10 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         id               = 5
                         name             = 'Phones 12M'
@@ -91,10 +91,10 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{ id = 7; name = 'Server 60M' }
                 }
 
@@ -109,11 +109,11 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Depreciation created successfully'
@@ -145,11 +145,11 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Depreciation updated successfully'
@@ -172,11 +172,11 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 12 } }
                 }
 
@@ -189,11 +189,11 @@ Describe 'Depreciation CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 12 } }
                 }
 
@@ -204,7 +204,7 @@ Describe 'Depreciation CRUD Commands' {
 
             It 'Throws terminating error when neither name nor months is provided' {
                 { Set-SnipeitDepreciation -id 12 -Session $script:testSession } |
-                    Should -Throw "*At least one property*"
+                Should -Throw "*At least one property*"
             }
 
             It 'Honors -WhatIf with zero HTTP requests' {
@@ -225,10 +225,10 @@ Describe 'Depreciation CRUD Commands' {
                         return [pscustomobject]@{ id = 9; licenses_count = 0 }
                     }
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Depreciation deleted successfully'
@@ -249,10 +249,10 @@ Describe 'Depreciation CRUD Commands' {
                         return [pscustomobject]@{ id = 10; licenses_count = 0 }
                     }
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                 }
 
                 @(10, 11) | Remove-SnipeitDepreciation -Session $script:testSession -Confirm:$false

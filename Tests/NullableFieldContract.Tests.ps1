@@ -15,10 +15,10 @@ Describe 'Nullable field wire contracts' {
                     return [pscustomobject]@{ id = 1; company = $null }
                 }
                 $script:nullableCalls.Add(@{
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                    Uri = $Uri
-                    Method = $Method
-                })
+                        Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                        Uri = $Uri
+                        Method = $Method
+                    })
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }
@@ -66,7 +66,8 @@ Describe 'Nullable field wire contracts' {
                 $actual | Should -Be $Expected
                 if ($Value -is [datetime]) {
                     $actual | Should -BeOfType [string]
-                } else {
+                }
+                else {
                     ($actual -is [int] -or $actual -is [long]) | Should -BeTrue
                 }
             }
@@ -120,7 +121,8 @@ Describe 'Nullable field wire contracts' {
             $json.PSObject.Properties.Name | Should -Not -Contain 'custom_fieldset_id'
             if ($null -eq $Value) {
                 ($null -eq $json.fieldset_id) | Should -BeTrue
-            } else {
+            }
+            else {
                 $json.fieldset_id | Should -Be $Value
             }
         }

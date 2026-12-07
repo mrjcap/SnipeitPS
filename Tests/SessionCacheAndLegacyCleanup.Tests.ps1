@@ -20,7 +20,7 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 Mock Invoke-RestMethod { return '<html><body>SSO Login</body></html>' }
 
                 { Connect-SnipeitPS -url 'https://bad-tenant.example.test' -apiKey 'bad-key' -throttleLimit 5 } |
-                    Should -Throw '*Cannot verify connection*'
+                Should -Throw '*Cannot verify connection*'
 
                 $script:SnipeitPSSession.url | Should -BeNullOrEmpty
                 $script:SnipeitPSSession.apiKey | Should -BeNullOrEmpty
@@ -37,7 +37,7 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 Mock Invoke-RestMethod { throw [System.InvalidOperationException]::new('HTTP 401') }
 
                 { Connect-SnipeitPS -url 'https://broken-tenant.example.test' -apiKey 'broken-key' -ErrorAction Stop } |
-                    Should -Throw
+                Should -Throw
 
                 $script:SnipeitPSSession.url | Should -Be 'https://good-tenant.example.test'
                 [object]::ReferenceEquals($script:SnipeitPSSession.apiKey, $origKey) | Should -BeTrue
@@ -171,12 +171,13 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 $tmpImg = [System.IO.Path]::GetTempFileName()
                 try {
                     { Set-SnipeitAsset -id 1, 2 -image $tmpImg -url 'https://leaked.example.test' -apiKey 'leaked-key' -Confirm:$false -WarningAction SilentlyContinue } |
-                        Should -Throw '*Bulk asset update with -image is not supported*'
+                    Should -Throw '*Bulk asset update with -image is not supported*'
 
                     $script:SnipeitPSSession.legacyUrl | Should -BeNullOrEmpty
                     $script:SnipeitPSSession.legacyApiKey | Should -BeNullOrEmpty
                     Should -Invoke Invoke-RestMethod -Times 0 -Exactly
-                } finally {
+                }
+                finally {
                     Remove-Item -LiteralPath $tmpImg -Force -ErrorAction SilentlyContinue
                 }
             }
@@ -189,7 +190,7 @@ Describe 'Session rollback, cache isolation, legacy cleanup, and alias consisten
                 Mock Invoke-SnipeitMethod { throw [System.InvalidOperationException]::new('Transport failed') }
 
                 { New-SnipeitAsset -status_id 1 -model_id 1 -url 'https://leaked.example.test' -apiKey 'leaked-key' -Confirm:$false -WarningAction SilentlyContinue } |
-                    Should -Throw '*Transport failed*'
+                Should -Throw '*Transport failed*'
 
                 $script:SnipeitPSSession.legacyUrl | Should -BeNullOrEmpty
                 $script:SnipeitPSSession.legacyApiKey | Should -BeNullOrEmpty

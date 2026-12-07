@@ -14,9 +14,11 @@ Describe 'Status label and maintenance server contracts' {
                 $script:requests.Add([pscustomobject]@{ Uri = $Uri.OriginalString; Method = $Method; Body = $parsed })
                 if ($Method -eq 'GET' -and $Uri -like '*/statuslabels/*') {
                     [pscustomobject]@{ id = 1; type = 'pending'; color = '#123456'; show_in_nav = $true; default_label = $false }
-                } elseif ($Method -eq 'GET' -and $Uri -like '*/maintenance-types*') {
+                }
+                elseif ($Method -eq 'GET' -and $Uri -like '*/maintenance-types*') {
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 29; name = 'Custom inspection' }) }
-                } else {
+                }
+                else {
                     [pscustomobject]@{ status = 'success'; messages = 'Saved'; payload = [pscustomobject]@{ id = 1 } }
                 }
             }
@@ -110,13 +112,13 @@ Describe 'Status label and maintenance server contracts' {
         It 'Maintenance type names fail clearly when missing or ambiguous' {
             Mock Invoke-RestMethod { [pscustomobject]@{ total = 0; rows = @() } } -ParameterFilter { $Method -eq 'GET' }
             { Set-SnipeitAssetMaintenance -id 1 -asset_maintenance_type 'Missing' -Confirm:$false } | Should -Throw '*maintenance type*'
-            Mock Invoke-RestMethod { [pscustomobject]@{ total = 2; rows = @(@{id=4;name='Duplicate'},@{id=8;name='Duplicate'}) } } -ParameterFilter { $Method -eq 'GET' }
+            Mock Invoke-RestMethod { [pscustomobject]@{ total = 2; rows = @(@{id=4;name='Duplicate' },@{id=8;name='Duplicate' }) } } -ParameterFilter { $Method -eq 'GET' }
             { Set-SnipeitAssetMaintenance -id 1 -asset_maintenance_type 'Duplicate' -Confirm:$false } | Should -Throw '*maintenance type*'
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'PATCH' }
         }
 
         It 'Maintenance built-in names use catalog values rather than hard-coded IDs' {
-            Mock Invoke-RestMethod { [pscustomobject]@{ total = 1; rows = @(@{id=81;name='Repair'}) } } -ParameterFilter { $Method -eq 'GET' }
+            Mock Invoke-RestMethod { [pscustomobject]@{ total = 1; rows = @(@{id=81;name='Repair' }) } } -ParameterFilter { $Method -eq 'GET' }
             Set-SnipeitAssetMaintenance -id 1 -asset_maintenance_type Repair -Confirm:$false
             $script:requests[-1].Body.maintenance_type_id | Should -Be 81
         }

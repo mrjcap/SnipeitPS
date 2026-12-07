@@ -47,12 +47,12 @@ $paramBlock
     Context 'Direct Guard Invocations Fail Closed' {
         It 'Direct Invoke-RestMethod throws LIVE NETWORK BLOCKED' {
             { Invoke-RestMethod -Uri 'https://snipeit.invalid/api/v1/test' } |
-                Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED: Unmocked network call to Invoke-RestMethod*'
+            Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED: Unmocked network call to Invoke-RestMethod*'
         }
 
         It 'Direct Invoke-WebRequest throws LIVE NETWORK BLOCKED' {
             { Invoke-WebRequest -Uri 'https://snipeit.invalid/api/v1/test' } |
-                Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED: Unmocked network call to Invoke-WebRequest*'
+            Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED: Unmocked network call to Invoke-WebRequest*'
         }
     }
 
@@ -66,7 +66,7 @@ $paramBlock
 
             It 'Invoke-SnipeitMethod fails closed with LIVE NETWORK BLOCKED when unmocked' {
                 { Invoke-SnipeitMethod -Api 'unmocked-path' -Method 'GET' -ErrorAction Stop } |
-                    Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED*'
+                Should -Throw -ExpectedMessage '*LIVE NETWORK BLOCKED*'
             }
 
             It 'Pester Mock takes precedence over global guard when active' {

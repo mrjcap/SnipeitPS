@@ -19,7 +19,7 @@ Describe 'Authenticated download safety' {
             $dest = Join-Path $TestDrive 'preserved.bin'
             [IO.File]::WriteAllText($dest, 'ORIGINAL')
             { Save-SnipeitApiFile -Uri $Uri -OutFile $dest -Force -Session $script:downloadSession } |
-                Should -Throw -ExpectedMessage '*absolute HTTPS URL*'
+            Should -Throw -ExpectedMessage '*absolute HTTPS URL*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             [IO.File]::ReadAllText($dest) | Should -Be 'ORIGINAL'
         }
@@ -27,7 +27,7 @@ Describe 'Authenticated download safety' {
         It 'Rejects an HTTP session through the public binary getter' {
             $script:downloadSession.Url = 'http://contract.invalid'
             { Get-SnipeitFile hardware 1 2 -AsByteArray -Session $script:downloadSession } |
-                Should -Throw -ExpectedMessage '*absolute HTTPS URL*'
+            Should -Throw -ExpectedMessage '*absolute HTTPS URL*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
         }
 
@@ -51,7 +51,7 @@ Describe 'Authenticated download safety' {
                 throw 'Interrupted transfer'
             }
             { Save-SnipeitBackup @Arguments -path $TestDrive -Session $script:downloadSession -Confirm:$false -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*Interrupted transfer*'
+            Should -Throw -ExpectedMessage '*Interrupted transfer*'
             [IO.File]::ReadAllText($dest) | Should -Be 'ORIGINAL'
             @(Get-ChildItem -LiteralPath $TestDrive -Filter '.tmp_*').Count | Should -Be 0
         }
@@ -76,7 +76,7 @@ Describe 'Authenticated download safety' {
             $script:downloadCall.OutFile | Should -Not -Be $dest
             Test-Path -LiteralPath $script:downloadCall.OutFile | Should -BeFalse
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($dest)) |
-                Should -Be ([Convert]::ToBase64String($script:backupBytes))
+            Should -Be ([Convert]::ToBase64String($script:backupBytes))
             $result.status | Should -Be 'success'
             $result.filename | Should -Be 'latest-backup.zip'
             $result.path | Should -Be $dest
@@ -95,7 +95,7 @@ Describe 'Authenticated download safety' {
                 [IO.File]::WriteAllText($OutFile, '{"status":"error","messages":"Backup unavailable"}')
             }
             { Save-SnipeitBackup -Latest -path $TestDrive -Session $script:downloadSession -Confirm:$false -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*Backup unavailable*'
+            Should -Throw -ExpectedMessage '*Backup unavailable*'
             [IO.File]::ReadAllText($dest) | Should -Be 'ORIGINAL'
         }
 

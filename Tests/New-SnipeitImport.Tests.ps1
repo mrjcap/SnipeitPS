@@ -16,11 +16,11 @@ Describe 'New-SnipeitImport' {
             Mock Send-SnipeitMultipart -ModuleName SnipeitPS {
                 param($Uri, $Files, $FileFieldName, $Session)
                 $script:capturedMultipartCalls.Add(@{
-                    Uri           = $Uri
-                    Files         = $Files
-                    FileFieldName = $FileFieldName
-                    Session       = $Session
-                })
+                        Uri           = $Uri
+                        Files         = $Files
+                        FileFieldName = $FileFieldName
+                        Session       = $Session
+                    })
                 return [pscustomobject]@{
                     files = @(
                         [pscustomobject]@{
@@ -52,17 +52,17 @@ Describe 'New-SnipeitImport' {
 
             $missing = Join-Path $TestDrive 'missing.csv'
             { New-SnipeitImport -File $missing -Session $script:testSession } |
-                Should -Throw -ExpectedMessage '*Cannot find path*'
+            Should -Throw -ExpectedMessage '*Cannot find path*'
         }
 
         It 'Performs separate requests for piped files' {
             Mock Send-SnipeitMultipart -ModuleName SnipeitPS {
                 param($Uri, $Files, $FileFieldName, $Session)
                 $script:capturedMultipartCalls.Add(@{
-                    Uri           = $Uri
-                    Files         = $Files
-                    FileFieldName = $FileFieldName
-                })
+                        Uri           = $Uri
+                        Files         = $Files
+                        FileFieldName = $FileFieldName
+                    })
                 return [pscustomobject]@{
                     files = @(
                         [pscustomobject]@{ id = [System.Guid]::NewGuid().ToString() }

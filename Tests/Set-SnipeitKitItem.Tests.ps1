@@ -17,11 +17,11 @@ Describe 'Set-SnipeitKitItem' {
                 param($Route, $Method, $Body, $Session)
                 if ([string]$Method -eq 'GET') { return @([pscustomobject]@{ id = 9 }) }
                 $script:capturedCalls.Add(@{
-                    Route   = $Route
-                    Method  = $Method
-                    Body    = $Body
-                    Session = $Session
-                })
+                        Route   = $Route
+                        Method  = $Method
+                        Body    = $Body
+                        Session = $Session
+                    })
                 return [pscustomobject]@{ status = 'success'; messages = 'Model updated' }
             }
 

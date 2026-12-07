@@ -43,7 +43,7 @@ Describe 'Legacy file getter binary output' {
         ) {
             Mock Invoke-WebRequest -ModuleName SnipeitPS { throw 'Unexpected HTTP' }
             { & $Command -id 4 -AsByteArray -Session $script:testSession } |
-                Should -Throw -ExpectedMessage '*AsByteArray requires file_id*'
+            Should -Throw -ExpectedMessage '*AsByteArray requires file_id*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly -ModuleName SnipeitPS
         }
     }

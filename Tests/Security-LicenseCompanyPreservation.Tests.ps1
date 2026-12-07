@@ -67,7 +67,7 @@ Describe 'Set-SnipeitLicense retired-seat detection accuracy and company_id pres
             }
 
             { Set-SnipeitLicense -id 11 -seats 4 -Session $script:licSession -Confirm:$false } |
-                Should -Throw '*SNIPEITPS_SKIP_LICENSE_SEAT_GUARD=1*'
+            Should -Throw '*SNIPEITPS_SKIP_LICENSE_SEAT_GUARD=1*'
             $script:patchBodies.Count | Should -Be 0
 
             $env:SNIPEITPS_SKIP_LICENSE_SEAT_GUARD = '1'
@@ -100,7 +100,7 @@ Describe 'Set-SnipeitLicense retired-seat detection accuracy and company_id pres
             }
 
             { Set-SnipeitLicense -id 12 -seats 4 -Session $script:licSession -Confirm:$false } |
-                Should -Throw '*retired seat*SNIPEITPS_SKIP_LICENSE_SEAT_GUARD=1*'
+            Should -Throw '*retired seat*SNIPEITPS_SKIP_LICENSE_SEAT_GUARD=1*'
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -eq 'Patch' }
         }
 

@@ -37,10 +37,10 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Headers)
                 $script:captured.Add([pscustomobject]@{
-                    Uri    = if ($Uri -is [System.Uri]) { $Uri.OriginalString } else { [string]$Uri }
-                    Method = [string]$Method
-                    Auth   = [string]$Headers['Authorization']
-                })
+                        Uri    = if ($Uri -is [System.Uri]) { $Uri.OriginalString } else { [string]$Uri }
+                        Method = [string]$Method
+                        Auth   = [string]$Headers['Authorization']
+                    })
                 return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 99 } }
             }
         }
@@ -91,7 +91,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
 
         It 'Refuses cross-host legacy -url override without -apiKey to prevent active bearer token exfiltration' {
             { New-SnipeitAsset -url 'https://tenant-b.invalid' -status_id 1 -model_id 1 -name 'NoKey' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*requires -apiKey*'
+            Should -Throw '*requires -apiKey*'
             $script:captured.Count | Should -Be 0
             $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
             $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
@@ -99,11 +99,11 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
 
         It 'Refuses same-origin different-base-path legacy -url override without -apiKey while allowing exact base URL matches' {
             { New-SnipeitAsset -url 'https://tenant-a.invalid/snipeit/' -status_id 1 -model_id 1 -name 'Subpath' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*requires -apiKey*'
+            Should -Throw '*requires -apiKey*'
 
             $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-a.invalid/snipeit/'
             { Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET } |
-                Should -Throw '*requires -apiKey*'
+            Should -Throw '*requires -apiKey*'
             $script:captured.Count | Should -Be 0
 
             $script:SnipeitPSSession['legacyUrl'] = 'https://TENANT-A.INVALID/'
@@ -135,7 +135,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
 
             { Invoke-SnipeitHttpRequest -Request @{ Uri = $RequestUri; Method = 'GET' } } |
-                Should -Throw $ExpectedError
+            Should -Throw $ExpectedError
             $script:captured.Count | Should -Be 0
         }
 
@@ -188,7 +188,7 @@ Describe 'Legacy -url and -apiKey override tenant routing' {
             $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'key-tenant-b'
 
             { Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://tenant-a.invalid/api/v1/imports'; Method = 'POST' } } |
-                Should -Throw '*does not match active session origin*'
+            Should -Throw '*does not match active session origin*'
             $script:captured.Count | Should -Be 0
         }
 

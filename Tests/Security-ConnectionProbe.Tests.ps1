@@ -38,7 +38,7 @@ Describe 'Test-SnipeitPSConnection and Connect-SnipeitPS probe soundness' {
             Mock Invoke-RestMethod { return '<html><head><title>SSO Login</title></head><body>Sign in</body></html>' }
 
             { Connect-SnipeitPS -url 'https://html-proxy.invalid' -apiKey 'bogus-key' -ErrorAction Stop } |
-                Should -Throw '*Cannot verify connection*'
+            Should -Throw '*Cannot verify connection*'
             $script:SnipeitPSSession['url'] | Should -BeNullOrEmpty
             $script:SnipeitPSSession['apiKey'] | Should -BeNullOrEmpty
         }

@@ -24,7 +24,8 @@ Describe 'Send-SnipeitMultipart Helper' {
                 try {
                     $Request.Body.CopyTo($copy)
                     $script:capturedBody = $copy.ToArray()
-                } finally {
+                }
+                finally {
                     $copy.Dispose()
                 }
                 return [pscustomobject]@{
@@ -38,8 +39,8 @@ Describe 'Send-SnipeitMultipart Helper' {
             [System.IO.File]::WriteAllBytes($testFile, $script:binaryFixture)
 
             $res = Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/hardware/1/files' `
-                                         -Files @($testFile) `
-                                         -Fields @{ notes = 'Binary test file' }
+                -Files @($testFile) `
+                -Fields @{ notes = 'Binary test file' }
 
             $res.status | Should -Be 'success'
             $script:capturedRequest | Should -Not -BeNullOrEmpty
@@ -75,7 +76,8 @@ Describe 'Send-SnipeitMultipart Helper' {
                 try {
                     $Request.Body.CopyTo($copy)
                     $script:capturedBody = $copy.ToArray()
-                } finally {
+                }
+                finally {
                     $copy.Dispose()
                 }
                 return [pscustomobject]@{ status = 'success'; payload = $null }
@@ -86,7 +88,7 @@ Describe 'Send-SnipeitMultipart Helper' {
             [System.IO.File]::WriteAllText($testFile, 'unicode content', [System.Text.Encoding]::UTF8)
 
             Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/hardware/1/files' `
-                                  -Files @($testFile)
+                -Files @($testFile)
 
             $bodyText = [System.Text.Encoding]::UTF8.GetString([byte[]]$script:capturedBody)
             $bodyText | Should -Match "filename=""$unicodeName"""
@@ -100,7 +102,8 @@ Describe 'Send-SnipeitMultipart Helper' {
                 try {
                     $Request.Body.CopyTo($copy)
                     $script:capturedBody = $copy.ToArray()
-                } finally {
+                }
+                finally {
                     $copy.Dispose()
                 }
                 return [pscustomobject]@{ status = 'success'; payload = $null }
@@ -110,8 +113,8 @@ Describe 'Send-SnipeitMultipart Helper' {
             [System.IO.File]::WriteAllText($testFile, 'col1,col2', [System.Text.Encoding]::UTF8)
 
             Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/imports' `
-                                  -Files @($testFile) `
-                                  -FileFieldName 'files[]'
+                -Files @($testFile) `
+                -FileFieldName 'files[]'
 
             $bodyText = [System.Text.Encoding]::UTF8.GetString([byte[]]$script:capturedBody)
             $bodyText | Should -Match 'name="files\[\]"'
@@ -131,7 +134,7 @@ Describe 'Send-SnipeitMultipart Helper' {
             }
 
             Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/imports' -Files @($testFile) |
-                Out-Null
+            Out-Null
             Test-Path -LiteralPath $script:spoolPath | Should -BeFalse
         }
 
@@ -145,7 +148,7 @@ Describe 'Send-SnipeitMultipart Helper' {
             }
 
             { Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/imports' -Files @($testFile) } |
-                Should -Throw '*Upload failed*'
+            Should -Throw '*Upload failed*'
             Test-Path -LiteralPath $script:spoolPath | Should -BeFalse
         }
 
@@ -156,7 +159,7 @@ Describe 'Send-SnipeitMultipart Helper' {
 
             $missing = Join-Path $TestDrive 'does_not_exist.pdf'
             { Send-SnipeitMultipart -Uri 'https://contract.invalid/api/v1/hardware/1/files' -Files @($missing) } |
-                Should -Throw -ExpectedMessage '*does not exist*'
+            Should -Throw -ExpectedMessage '*does not exist*'
         }
     }
 }

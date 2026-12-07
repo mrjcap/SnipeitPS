@@ -68,7 +68,8 @@ Describe 'Disposable runner probes' {
             $process.ExitCode | Should -Be 0 -Because ($stdout + $stderr)
             $stdout | Should -Match "Total: $Expected Passed: $Expected Failed: 0"
             $stdout | Should -Not -Match 'Supply values for the following parameters'
-        } finally {
+        }
+        finally {
             if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
             $process.Dispose()
         }

@@ -17,12 +17,12 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $GetParameters, $Paginate, $Session)
                     $script:capturedCalls.Add(@{
-                        Route         = $Route
-                        Method        = $Method
-                        GetParameters = $GetParameters
-                        Paginate      = $Paginate
-                        Session       = $Session
-                    })
+                            Route         = $Route
+                            Method        = $Method
+                            GetParameters = $GetParameters
+                            Paginate      = $Paginate
+                            Session       = $Session
+                        })
                     return @(
                         [pscustomobject]@{ id = 1; name = 'Dev Kit' },
                         [pscustomobject]@{ id = 2; name = 'Sales Kit' }
@@ -46,10 +46,10 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{ id = 42; name = 'Executive Kit' }
                 }
 
@@ -66,11 +66,11 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Kit created successfully'
@@ -101,11 +101,11 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Body, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Body    = $Body
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Body    = $Body
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Kit updated successfully'
@@ -134,10 +134,10 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{
                         status   = 'success'
                         messages = 'Kit deleted successfully'
@@ -154,10 +154,10 @@ Describe 'Kit CRUD Commands' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $Session)
                     $script:capturedCalls.Add(@{
-                        Route   = $Route
-                        Method  = $Method
-                        Session = $Session
-                    })
+                            Route   = $Route
+                            Method  = $Method
+                            Session = $Session
+                        })
                     return [pscustomobject]@{ status = 'success' }
                 }
 

@@ -47,11 +47,11 @@ Describe 'Forbidden status guards on simultaneous asset checkout and assignment'
             }
 
             { Set-SnipeitAsset -id 1 -status_id 3 -assigned_user 42 -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             { Set-SnipeitAsset -id @(1, 2) -status_id 3 -customfields @{ assigned_location = 5 } -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             { Update-SnipeitAssetBulk -id @(1, 2) -status_id 3 -customfields @{ assigned_user = 42 } -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -in @('Patch', 'PATCH', 'Put', 'PUT') }
         }
 
@@ -68,11 +68,11 @@ Describe 'Forbidden status guards on simultaneous asset checkout and assignment'
             }
 
             { Set-SnipeitAssetOwner -id 10 -assigned_id 7 -status_id 4 -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             { Set-SnipeitAssetOwner -tag 'AST-10' -assigned_id 7 -status_id 4 -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             { Set-SnipeitAssetCheckoutBulk -id @(10, 11) -assigned_id 7 -status_id 4 -Session $script:stSession -Confirm:$false } |
-                Should -Throw "*Cannot check out or assign*$StatusType*"
+            Should -Throw "*Cannot check out or assign*$StatusType*"
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Method -in @('Post', 'POST') }
         }
 
@@ -108,13 +108,13 @@ Describe 'Forbidden status guards on simultaneous asset checkout and assignment'
             @{ BadStatus = 'abc' }
         ) {
             { Set-SnipeitAsset -id 1 -status_id $BadStatus -Session $script:stSession -Confirm:$false } |
-                Should -Throw '*positive whole integer*'
+            Should -Throw '*positive whole integer*'
             { Update-SnipeitAssetBulk -id @(1, 2) -status_id $BadStatus -Session $script:stSession -Confirm:$false } |
-                Should -Throw '*positive whole integer*'
+            Should -Throw '*positive whole integer*'
             { Set-SnipeitAsset -id 1 -customfields @{ status_id = $BadStatus } -Session $script:stSession -Confirm:$false } |
-                Should -Throw '*positive whole integer*'
+            Should -Throw '*positive whole integer*'
             { Update-SnipeitAssetBulk -id @(1, 2) -customfields @{ status_id = $BadStatus } -Session $script:stSession -Confirm:$false } |
-                Should -Throw '*positive whole integer*'
+            Should -Throw '*positive whole integer*'
         }
 
         It 'Rejects explicit null status_id via named parameter or customfields and non-positive status_id on checkout helpers' {

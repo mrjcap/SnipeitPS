@@ -16,12 +16,12 @@ Describe 'Get-SnipeitDepreciationReport' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $GetParameters, $Paginate, $Session)
                 $script:capturedCalls.Add(@{
-                    Route         = $Route
-                    Method        = $Method
-                    GetParameters = $GetParameters
-                    Paginate      = $Paginate
-                    Session       = $Session
-                })
+                        Route         = $Route
+                        Method        = $Method
+                        GetParameters = $GetParameters
+                        Paginate      = $Paginate
+                        Session       = $Session
+                    })
                 return @(
                     [pscustomobject]@{
                         id                   = 101
@@ -60,8 +60,8 @@ Describe 'Get-SnipeitDepreciationReport' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $GetParameters, $Session)
                 $script:capturedCalls.Add(@{
-                    Route = $Route
-                })
+                        Route = $Route
+                    })
                 return @()
             }
 

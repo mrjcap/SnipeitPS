@@ -4,7 +4,7 @@ Describe "Phase 1 security and CI controls" {
         $integrationFiles = @(
             Join-Path $repositoryRoot "run-integration-tests.ps1"
             Get-ChildItem (Join-Path $repositoryRoot "Tests/Integration") -Filter "*.Integration.Tests.ps1" -File |
-                Select-Object -ExpandProperty FullName
+            Select-Object -ExpandProperty FullName
         )
         $ciFile = Join-Path $repositoryRoot ".gitlab-ci.yml"
     }
@@ -51,7 +51,8 @@ Describe "runner fixture" -Tag "Integration" {
             $output = & $engine -NoProfile -File $runner `
                 -URL "https://user:password@example.test:8443/private/path?token=secret#fragment" `
                 -ApiKey "test-key" -Path $fixture 2>&1 | Out-String
-        } finally {
+        }
+        finally {
             Remove-Item -LiteralPath $tempDirectory -Recurse -Force -ErrorAction SilentlyContinue
         }
 
@@ -75,7 +76,8 @@ Describe "runner fixture" -Tag "Integration" {
         try {
             $engine = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
             $output = & $engine -NoProfile -File $runner -URL "not a URL" -ApiKey "test-key" -Path $fixture 2>&1 | Out-String
-        } finally {
+        }
+        finally {
             Remove-Item -LiteralPath $tempDirectory -Recurse -Force -ErrorAction SilentlyContinue
         }
 

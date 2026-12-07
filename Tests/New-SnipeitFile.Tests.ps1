@@ -52,8 +52,8 @@ Describe 'New-SnipeitFile' {
             $outputs = [System.Collections.Generic.List[object]]::new()
 
             { New-SnipeitFile -EntityType hardware -id 1 -File $file -Session $script:testSession `
-                -ErrorAction Stop -Confirm:$false | ForEach-Object { $outputs.Add($_) } } |
-                Should -Throw -ExpectedMessage $Expected -ErrorId 'SnipeitApiError*'
+                    -ErrorAction Stop -Confirm:$false | ForEach-Object { $outputs.Add($_) } } |
+            Should -Throw -ExpectedMessage $Expected -ErrorId 'SnipeitApiError*'
             $outputs.Count | Should -Be 0
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ModuleName SnipeitPS
         }
@@ -77,7 +77,7 @@ Describe 'New-SnipeitFile' {
 
             $missing = Join-Path $TestDrive 'missing_file.pdf'
             { New-SnipeitFile -EntityType 'models' -id 5 -File $missing -Session $script:testSession } |
-                Should -Throw -ExpectedMessage '*Cannot find path*'
+            Should -Throw -ExpectedMessage '*Cannot find path*'
         }
 
         It 'Honors -WhatIf with zero HTTP requests' {
@@ -89,7 +89,7 @@ Describe 'New-SnipeitFile' {
             [System.IO.File]::WriteAllText($dummyFile, 'TEXT')
 
             { New-SnipeitFile -EntityType 'hardware' -id 1 -File $dummyFile -WhatIf -Session $script:testSession } |
-                Should -Not -Throw
+            Should -Not -Throw
         }
 
         It 'Accepts id from pipeline' {

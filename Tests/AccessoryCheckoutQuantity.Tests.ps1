@@ -15,9 +15,9 @@ Describe 'Accessory checkout quantity contract' {
                     return [pscustomobject]@{ id = 4; archived = $false }
                 }
                 $script:checkoutCalls.Add(@{
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                    Uri = $Uri
-                })
+                        Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                        Uri = $Uri
+                    })
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }

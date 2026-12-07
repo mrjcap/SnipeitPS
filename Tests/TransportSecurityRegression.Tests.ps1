@@ -43,7 +43,7 @@ Describe 'Transport security regression contracts' {
             $outputs = [System.Collections.Generic.List[object]]::new()
             { Get-SnipeitUser -id 1 -Session $script:securitySession -ErrorAction Stop |
                 ForEach-Object { $outputs.Add($_) } } |
-                Should -Throw -ExpectedMessage "*HTTP $Code*" -ErrorId "$ErrorId*"
+            Should -Throw -ExpectedMessage "*HTTP $Code*" -ErrorId "$ErrorId*"
             $outputs.Count | Should -Be 0
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly
         }
@@ -67,7 +67,7 @@ Describe 'Transport security regression contracts' {
             Mock Invoke-RestMethod { throw $script:securityHttpError }
             $credential = [Management.Automation.PSCredential]::new('test-user', $script:securitySession.ApiKey)
             { Test-SnipeitLdapCredential -Credential $credential -Session $script:securitySession `
-                -Confirm:$false -ErrorAction Stop } | Should -Throw '*Login Failed*'
+                    -Confirm:$false -ErrorAction Stop } | Should -Throw '*Login Failed*'
         }
 
         It 'Raises a rejected token revocation rather than silently completing' {
@@ -77,7 +77,7 @@ Describe 'Transport security regression contracts' {
                 throw $script:securityHttpError
             }
             { Remove-SnipeitPersonalAccessToken -tokenId 'test-id' -Session $script:securitySession `
-                -Confirm:$false -ErrorAction Stop } | Should -Throw -ErrorId 'SnipeitAuthError*'
+                    -Confirm:$false -ErrorAction Stop } | Should -Throw -ErrorId 'SnipeitAuthError*'
         }
 
         It 'Retains structured normalized error details for HTTP failures' {
@@ -122,17 +122,20 @@ Describe 'Transport security regression contracts' {
                 try {
                     if ($Operation -eq 'import') {
                         New-SnipeitImport -File $file -Session $script:securitySession -Confirm:$false -ErrorAction Stop
-                    } else {
+                    }
+                    else {
                         New-SnipeitFile hardware 1 -File $file -Session $script:securitySession -Confirm:$false -ErrorAction Stop
                     }
-                } catch { $failure = $_ }
+                }
+                catch { $failure = $_ }
                 $failure | Should -Not -BeNullOrEmpty
                 Should -Invoke Invoke-RestMethod -Times 1 -Exactly
                 $failure.TargetObject.Uri | Should -Be "https://contract.invalid$Route"
                 $failure.TargetObject.Method | Should -Be 'POST'
                 if ($FailureKind -eq 'authentication') {
                     $failure.TargetObject.StatusCode | Should -Be 401
-                } else {
+                }
+                else {
                     $failure.TargetObject.StatusCode | Should -BeNullOrEmpty
                 }
                 @($failure.TargetObject.PSObject.Properties.Name | Sort-Object) -join ',' | Should -Be 'Method,StatusCode,Uri'
@@ -150,7 +153,8 @@ Describe 'Transport security regression contracts' {
                     Method = 'POST'
                     Body = '{"password":"TEXT_PASSWORD_SENTINEL"}'
                 } -Session $script:securitySession
-            } catch { $failure = $_ }
+            }
+            catch { $failure = $_ }
             $failure | Should -Not -BeNullOrEmpty
             $failure.TargetObject.Method | Should -Be 'POST'
             ($failure.TargetObject | ConvertTo-Json -Depth 10) | Should -Not -Match 'TEXT_PASSWORD_SENTINEL'
@@ -165,7 +169,8 @@ Describe 'Transport security regression contracts' {
                 Invoke-SnipeitHttpRequest -Request @{
                     Uri = 'https://contract.invalid/api/v1/imports/process/1'; Method = 'POST'; Body = @{ 'import-type' = 'asset' }
                 } -Session $script:securitySession
-            } catch { $failure = $_ }
+            }
+            catch { $failure = $_ }
             $failure | Should -Not -BeNullOrEmpty
             $failure.FullyQualifiedErrorId | Should -BeLike 'SnipeitApiError*'
             $failure.TargetObject.messages.'row 2'[0] | Should -Be 'Missing asset tag'

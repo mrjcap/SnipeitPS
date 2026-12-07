@@ -42,7 +42,8 @@ Describe 'HTTP error classification, StatusCount PSTypeName, and pagination fixe
             $directFailure = $null
             try {
                 Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://contract.invalid/api/v1/hardware/1'; Method = 'GET' } -Session $script:testSession
-            } catch {
+            }
+            catch {
                 $directFailure = $_
             }
             $directFailure.FullyQualifiedErrorId | Should -BeLike "$ExpectedErrorId*"
@@ -100,15 +101,15 @@ Describe 'HTTP error classification, StatusCount PSTypeName, and pagination fixe
         It 'Rejects conflicting -all and -preserveResponse on Get-SnipeitSelectList' {
             Mock Invoke-RestMethod { throw 'Should not reach HTTP when flags conflict' }
             { Get-SnipeitSelectList -EntityType Asset -all -preserveResponse -Session $script:testSession } |
-                Should -Throw '*not both*'
+            Should -Throw '*not both*'
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }
 
         It 'Reports the actual invalid status flag name on Get-SnipeitSelectList' {
             { Get-SnipeitSelectList -EntityType Asset -pending -Session $script:testSession } |
-                Should -Throw "*Parameter 'pending' is not supported*"
+            Should -Throw "*Parameter 'pending' is not supported*"
             { Get-SnipeitSelectList -EntityType Asset -archived -Session $script:testSession } |
-                Should -Throw "*Parameter 'archived' is not supported*"
+            Should -Throw "*Parameter 'archived' is not supported*"
         }
     }
 }

@@ -16,13 +16,13 @@ Describe 'Get-SnipeitLoginAttempt' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $GetParameters, $Session, $Paginate, $PreserveResponse)
                 $script:capturedCalls.Add(@{
-                    Route            = $Route
-                    Method           = $Method
-                    GetParameters    = $GetParameters
-                    Session          = $Session
-                    Paginate         = $Paginate
-                    PreserveResponse = $PreserveResponse
-                })
+                        Route            = $Route
+                        Method           = $Method
+                        GetParameters    = $GetParameters
+                        Session          = $Session
+                        Paginate         = $Paginate
+                        PreserveResponse = $PreserveResponse
+                    })
                 return @(
                     [pscustomobject]@{ id = 1; username = 'admin'; successful = 1; remote_ip = '10.0.0.1' }
                 )

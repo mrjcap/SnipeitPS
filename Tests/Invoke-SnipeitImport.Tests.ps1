@@ -40,14 +40,14 @@ Describe 'Invoke-SnipeitImport' {
             }
 
             $res = Invoke-SnipeitImport -import_id 5 `
-                                        -ImportType 'asset' `
-                                        -ColumnMappings $mappings `
-                                        -Update `
-                                        -SendWelcome:$false `
-                                        -RunBackup:$true `
-                                        -Offset 0 `
-                                        -Limit 50 `
-                                        -Session $script:testSession
+                -ImportType 'asset' `
+                -ColumnMappings $mappings `
+                -Update `
+                -SendWelcome:$false `
+                -RunBackup:$true `
+                -Offset 0 `
+                -Limit 50 `
+                -Session $script:testSession
 
             $res.PSObject.TypeNames | Should -Contain 'SnipeitPS.ImportResult'
             $res.Status | Should -Be 'success'
@@ -101,13 +101,13 @@ Describe 'Invoke-SnipeitImport' {
             }
 
             $null = Invoke-SnipeitImport -import_id 7 `
-                                        -ImportType 'assetHistory' `
-                                        -MatchUsername `
-                                        -MatchEmail `
-                                        -MatchFirstnameLastname `
-                                        -MatchFlastname `
-                                        -MatchFirstname `
-                                        -Session $script:testSession
+                -ImportType 'assetHistory' `
+                -MatchUsername `
+                -MatchEmail `
+                -MatchFirstnameLastname `
+                -MatchFlastname `
+                -MatchFirstname `
+                -Session $script:testSession
 
             $body = $script:capturedRequest.Body
             $body['match_username'] | Should -BeTrue
@@ -124,9 +124,9 @@ Describe 'Invoke-SnipeitImport' {
 
             {
                 Invoke-SnipeitImport -import_id 7 `
-                                     -ImportType 'asset' `
-                                     -MatchUsername `
-                                     -Session $script:testSession
+                    -ImportType 'asset' `
+                    -MatchUsername `
+                    -Session $script:testSession
             } | Should -Throw -ExpectedMessage '*history-matching parameters*assetHistory*'
         }
 
@@ -141,9 +141,9 @@ Describe 'Invoke-SnipeitImport' {
 
             {
                 Invoke-SnipeitImport -import_id 8 `
-                                     -ImportType 'asset' `
-                                     -ColumnMappings $badMappings `
-                                     -Session $script:testSession
+                    -ImportType 'asset' `
+                    -ColumnMappings $badMappings `
+                    -Session $script:testSession
             } | Should -Throw -ExpectedMessage '*ColumnMappings cannot contain null values*'
         }
 
@@ -188,7 +188,8 @@ Describe 'Invoke-SnipeitImport' {
             try {
                 Invoke-SnipeitImport -import_id 11 -ImportType 'asset' -Session $script:testSession -ErrorAction Stop
                 throw 'Should have thrown'
-            } catch {
+            }
+            catch {
                 $err = $_
                 $err.FullyQualifiedErrorId | Should -Match 'SnipeitApiError'
                 $err.TargetObject.status | Should -Be 'import-errors'
@@ -216,7 +217,8 @@ Describe 'Invoke-SnipeitImport' {
             try {
                 Invoke-SnipeitImport -import_id 999 -ImportType 'asset' -Session $script:testSession -ErrorAction Stop
                 throw 'Should have thrown'
-            } catch {
+            }
+            catch {
                 $err = $_
                 $err.FullyQualifiedErrorId | Should -Match 'SnipeitApiError'
                 $err.TargetObject.status | Should -Be 'import-errors'

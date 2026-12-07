@@ -15,10 +15,10 @@ Describe 'Consumable quantity wire contract' {
                     return [pscustomobject]@{ id = 1; company = $null; checked_out = 0 }
                 }
                 $script:quantityCalls.Add(@{
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                    Uri = $Uri
-                    Method = $Method
-                })
+                        Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                        Uri = $Uri
+                        Method = $Method
+                    })
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }
@@ -41,7 +41,7 @@ Describe 'Consumable quantity wire contract' {
 
         It 'Rejects negative quantities before HTTP dispatch' {
             { Set-SnipeitConsumable -id 1 -qty -1 -Session $script:testSession -Confirm:$false } |
-                Should -Throw -ErrorId 'ParameterArgumentValidationError,Set-SnipeitConsumable'
+            Should -Throw -ErrorId 'ParameterArgumentValidationError,Set-SnipeitConsumable'
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ModuleName SnipeitPS
         }
 

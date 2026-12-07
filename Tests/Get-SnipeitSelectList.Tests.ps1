@@ -200,13 +200,13 @@ Describe 'Get-SnipeitSelectList' {
         Context 'Validation and Edge Cases' {
             It 'Rejects invalid selectors for entity type' {
                 { Get-SnipeitSelectList -EntityType Accessory -companyId '1' -Session $script:testSession } |
-                    Should -Throw "*Parameter 'companyId' is not supported for EntityType 'Accessory'*"
+                Should -Throw "*Parameter 'companyId' is not supported for EntityType 'Accessory'*"
 
                 { Get-SnipeitSelectList -EntityType Asset -onlyTopLevel -Session $script:testSession } |
-                    Should -Throw "*Parameter 'onlyTopLevel' is not supported for EntityType 'Asset'*"
+                Should -Throw "*Parameter 'onlyTopLevel' is not supported for EntityType 'Asset'*"
 
                 { Get-SnipeitSelectList -EntityType User -deployable -Session $script:testSession } |
-                    Should -Throw "*Parameter 'deployable' is not supported for EntityType 'User'*"
+                Should -Throw "*Parameter 'deployable' is not supported for EntityType 'User'*"
             }
 
             It 'Paginates all pages when -All is specified' {
@@ -220,7 +220,8 @@ Describe 'Get-SnipeitSelectList' {
                             page = 1
                             page_count = 2
                         }
-                    } else {
+                    }
+                    else {
                         return [pscustomobject]@{
                             results = @([pscustomobject]@{ id = 2; text = 'Page 2 Item' })
                             pagination = [pscustomobject]@{ more = $false; per_page = 50 }
@@ -241,7 +242,7 @@ Describe 'Get-SnipeitSelectList' {
                     [pscustomobject]@{ status = 'error'; messages = 'Selectlist denied'; payload = $null }
                 }
                 { Get-SnipeitSelectList -EntityType User -All -Session $script:testSession -ErrorAction Stop } |
-                    Should -Throw -ExpectedMessage '*Selectlist denied*' -ErrorId 'SnipeitApiError*'
+                Should -Throw -ExpectedMessage '*Selectlist denied*' -ErrorId 'SnipeitApiError*'
             }
 
             It 'Rejects empty results with more=true on the public All path' {
@@ -251,7 +252,7 @@ Describe 'Get-SnipeitSelectList' {
                     [pscustomobject]@{ results = @(); pagination = @{ more = $true } }
                 }
                 { Get-SnipeitSelectList -EntityType User -All -Session $script:testSession } |
-                    Should -Throw -ExpectedMessage '*contradictory*' -ErrorId 'SnipeitPaginationError*'
+                Should -Throw -ExpectedMessage '*contradictory*' -ErrorId 'SnipeitPaginationError*'
                 $script:capturedCalls.Count | Should -Be 1
             }
 
@@ -273,7 +274,7 @@ Describe 'Get-SnipeitSelectList' {
                 $items = [System.Collections.Generic.List[object]]::new()
                 { Get-SnipeitSelectList -EntityType User -All -Session $script:testSession |
                     ForEach-Object { $items.Add($_) } } |
-                    Should -Throw -ErrorId 'SnipeitPaginationError*'
+                Should -Throw -ErrorId 'SnipeitPaginationError*'
                 $script:capturedCalls.Count | Should -Be 2
                 $items.Count | Should -Be 1
                 $items[0].id | Should -Be 10
@@ -290,7 +291,7 @@ Describe 'Get-SnipeitSelectList' {
                     }
                 }
                 $items = @(Get-SnipeitSelectList -EntityType User -All -page 2 -search 'Jane' `
-                    -companyId '1,2' -Session $script:testSession)
+                        -companyId '1,2' -Session $script:testSession)
                 $items.id | Should -Be @(2, 3)
                 $script:capturedCalls.Count | Should -Be 2
                 foreach ($call in $script:capturedCalls) {

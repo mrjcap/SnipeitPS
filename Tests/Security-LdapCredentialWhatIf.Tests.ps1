@@ -75,10 +75,11 @@ Describe 'Test-SnipeitLdapCredential secret lifecycle and validation' {
             if ($ParamSet -eq 'Credential') {
                 $cred = [System.Management.Automation.PSCredential]::new('jdoe', $secPass)
                 { Test-SnipeitLdapCredential -Credential $cred -Session $script:ldapSession -Confirm:$false } |
-                    Should -Throw '*Simulated transport failure*'
-            } else {
+                Should -Throw '*Simulated transport failure*'
+            }
+            else {
                 { Test-SnipeitLdapCredential -Username 'jdoe' -Password $secPass -Session $script:ldapSession -Confirm:$false } |
-                    Should -Throw '*Simulated transport failure*'
+                Should -Throw '*Simulated transport failure*'
             }
 
             $script:seenUser | Should -Be 'jdoe'

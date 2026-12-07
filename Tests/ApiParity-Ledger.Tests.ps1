@@ -196,8 +196,8 @@ Describe 'API Parity Contract Ledger' {
             @{ Field = 'page'; Source = 'SetPaginationDefaults.php:21-26' }
         ) {
             $limitation = @($script:ledger.FieldLimitations | Where-Object {
-                $_.Operation -eq 'companies.index' -and $_.Field -eq $Field
-            })
+                    $_.Operation -eq 'companies.index' -and $_.Field -eq $Field
+                })
             $limitation.Count | Should -Be 1
             $limitation[0].Source | Should -Match ([regex]::Escape($Source))
             $limitation[0].Reason | Should -Match 'client'

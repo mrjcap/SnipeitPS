@@ -15,7 +15,8 @@ Describe 'Maintenance field parity' {
                 $script:maintenanceCalls.Add(@{ Json = $json; Uri = [string]$Uri; Method = $Method })
                 if ($Method -eq 'Get') {
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 4 }) }
-                } else {
+                }
+                else {
                     [pscustomobject]@{ status = 'success'; payload = @{ id = 4 } }
                 }
             }

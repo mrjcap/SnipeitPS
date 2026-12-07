@@ -36,8 +36,8 @@ Describe "Get-SnipeitAssetLicense" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "License1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "License1" }
+                ) }
             $result = Get-SnipeitAssetLicense -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -81,8 +81,8 @@ Describe "Get-SnipeitComponentAsset" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "Asset1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "Asset1" }
+                ) }
             $result = Get-SnipeitComponentAsset -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -126,8 +126,8 @@ Describe "Get-SnipeitUserAsset" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "Asset1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "Asset1" }
+                ) }
             $result = Get-SnipeitUserAsset -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -171,8 +171,8 @@ Describe "Get-SnipeitUserAccessory" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "Accessory1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "Accessory1" }
+                ) }
             $result = Get-SnipeitUserAccessory -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -216,8 +216,8 @@ Describe "Get-SnipeitUserLicense" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "License1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "License1" }
+                ) }
             $result = Get-SnipeitUserLicense -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -261,8 +261,8 @@ Describe "Get-SnipeitConsumableUser" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "User1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "User1" }
+                ) }
             $result = Get-SnipeitConsumableUser -id 1 -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -304,8 +304,8 @@ Describe "Get-SnipeitAuditDue" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "Asset1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "Asset1" }
+                ) }
             $result = Get-SnipeitAuditDue -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -347,8 +347,8 @@ Describe "Get-SnipeitAuditOverdue" {
     It "Handles -all pagination parameter" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-SnipeitMethod { return @(
-                [PSCustomObject]@{ id = 1; name = "Asset1" }
-            )}
+                    [PSCustomObject]@{ id = 1; name = "Asset1" }
+                ) }
             $result = Get-SnipeitAuditOverdue -all
             $result | Should -Not -BeNullOrEmpty
             Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
@@ -385,13 +385,13 @@ Describe "Save-SnipeitBackup" {
     It "Has mandatory filename parameter" {
         $param = (Get-Command Save-SnipeitBackup).Parameters['filename']
         $param | Should -Not -BeNullOrEmpty
-        $param.Attributes.Where({$_ -is [System.Management.Automation.ParameterAttribute]}).Mandatory | Should -Be $true
+        $param.Attributes.Where({ $_ -is [System.Management.Automation.ParameterAttribute] }).Mandatory | Should -Be $true
     }
 
     It "Has mandatory path parameter" {
         $param = (Get-Command Save-SnipeitBackup).Parameters['path']
         $param | Should -Not -BeNullOrEmpty
-        $param.Attributes.Where({$_ -is [System.Management.Automation.ParameterAttribute]}).Mandatory | Should -Be $true
+        $param.Attributes.Where({ $_ -is [System.Management.Automation.ParameterAttribute] }).Mandatory | Should -Be $true
     }
 
     It "Uses Save-SnipeitApiFile for binary backup downloads instead of Invoke-SnipeitMethod" {
@@ -413,7 +413,8 @@ Describe "Save-SnipeitBackup" {
                 Should -Invoke Save-SnipeitApiFile -Times 1 -Exactly -ParameterFilter { $Uri -like '*/settings/backups/download/named.zip' }
                 Should -Invoke Save-SnipeitApiFile -Times 1 -Exactly -ParameterFilter { $Uri -like '*/settings/backups/download/latest' }
                 Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly -ParameterFilter { $Api -like '*download*' -or $Route -like '*download*' }
-            } finally {
+            }
+            finally {
                 $env:SNIPEITPS_SKIP_PREFLIGHT = $prevSkip
             }
         }

@@ -54,7 +54,7 @@ Describe 'Dispatcher shared HTTP transport' {
             }
             $query = @{ limit = 1; offset = 0; search = 'Laptop A' }
             $rows = @(Invoke-SnipeitMethod -Api '/api/v1/hardware' -GetParameters $query `
-                -Paginate -Session $script:sharedSession)
+                    -Paginate -Session $script:sharedSession)
             $rows.Count | Should -Be 2
             $rows[0].id | Should -Be 1
             $rows[1].id | Should -Be 2
@@ -81,7 +81,7 @@ Describe 'Dispatcher shared HTTP transport' {
                 [pscustomobject]@{ total = 2; rows = @([pscustomobject]@{ id = $id }) }
             }
             $rows = @(Invoke-SnipeitMethod -Route '/api/v1/hardware' -GetParameters @{ limit = 1 } `
-                -Paginate -Session $script:sharedSession)
+                    -Paginate -Session $script:sharedSession)
             $rows.Count | Should -Be 2
             $script:sharedSession.throttledRequests.Count | Should -Be 2
             Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 1000 }
@@ -108,8 +108,9 @@ Describe 'Dispatcher shared HTTP transport' {
             try {
                 Invoke-SnipeitMethod -Route '/api/v1/hardware' -GetParameters @{ limit = 1 } `
                     -Paginate -Session $script:sharedSession -ErrorAction SilentlyContinue |
-                    ForEach-Object { $rows.Add($_) }
-            } catch { $failure = $_ }
+                ForEach-Object { $rows.Add($_) }
+            }
+            catch { $failure = $_ }
             $failure | Should -Not -BeNullOrEmpty
             $failure.FullyQualifiedErrorId | Should -BeLike 'SnipeitPaginationError*'
             $failure.Exception.Message | Should -Match "HTTP $Code"
@@ -134,8 +135,9 @@ Describe 'Dispatcher shared HTTP transport' {
             try {
                 Invoke-SnipeitMethod -Route '/api/v1/hardware' -GetParameters @{ limit = 1 } `
                     -Paginate -Session $script:sharedSession -ErrorAction SilentlyContinue |
-                    ForEach-Object { $rows.Add($_) }
-            } catch { $failure = $_ }
+                ForEach-Object { $rows.Add($_) }
+            }
+            catch { $failure = $_ }
             $failure | Should -Not -BeNullOrEmpty
             $failure.FullyQualifiedErrorId | Should -BeLike 'SnipeitPaginationError*'
             $failure.Exception.Message | Should -Match 'Denied'

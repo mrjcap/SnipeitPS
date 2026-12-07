@@ -153,8 +153,9 @@ Describe 'File download throttling and disconnected byte-fetch guard' {
                 $script:SnipeitPSSession.url = $null
                 $script:SnipeitPSSession.apiKey = $null
                 { Get-SnipeitFile -EntityType hardware -id 1 -file_id 2 -AsByteArray } |
-                    Should -Throw '*Please use Connect-SnipeitPS*'
-            } finally {
+                Should -Throw '*Please use Connect-SnipeitPS*'
+            }
+            finally {
                 $script:SnipeitPSSession.url = $savedUrl
                 $script:SnipeitPSSession.apiKey = $savedKey
             }

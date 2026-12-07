@@ -42,7 +42,7 @@ Describe 'Remove-SnipeitFile' {
             }
 
             { Remove-SnipeitFile -EntityType 'audits' -id 1 -file_id 10 -Session $script:testSession } |
-                Should -Throw
+            Should -Throw
         }
 
         It 'Honors -WhatIf with zero HTTP requests' {
@@ -51,7 +51,7 @@ Describe 'Remove-SnipeitFile' {
             }
 
             { Remove-SnipeitFile -EntityType 'hardware' -id 1 -file_id 10 -WhatIf -Session $script:testSession } |
-                Should -Not -Throw
+            Should -Not -Throw
         }
 
         It 'Accepts pipeline input for id and file_id' {

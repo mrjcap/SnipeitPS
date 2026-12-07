@@ -34,13 +34,13 @@ Describe 'Typed session contract' {
     Context 'custom-session routing' {
         BeforeEach {
             $session = [SnipeitSession]::new('https://custom.example.test', (& {
-                $secureString = [System.Security.SecureString]::new()
-                foreach ($character in 'test-token'.ToCharArray()) {
-                    $secureString.AppendChar($character)
-                }
-                $secureString.MakeReadOnly()
-                $secureString
-            }))
+                        $secureString = [System.Security.SecureString]::new()
+                        foreach ($character in 'test-token'.ToCharArray()) {
+                            $secureString.AppendChar($character)
+                        }
+                        $secureString.MakeReadOnly()
+                        $secureString
+                    }))
         }
 
         It 'passes a custom session through GET operations' {
@@ -122,13 +122,13 @@ Describe 'Typed session contract' {
 
     It 'clears every mutable SnipeitSession property to its initial default' {
         $session = [SnipeitSession]::new('https://custom.example.test', (& {
-            $secureString = [System.Security.SecureString]::new()
-            foreach ($character in 'test-token'.ToCharArray()) {
-                $secureString.AppendChar($character)
-            }
-            $secureString.MakeReadOnly()
-            $secureString
-        }))
+                    $secureString = [System.Security.SecureString]::new()
+                    foreach ($character in 'test-token'.ToCharArray()) {
+                        $secureString.AppendChar($character)
+                    }
+                    $secureString.MakeReadOnly()
+                    $secureString
+                }))
         $session.ThrottleLimit = 10
         $session.ThrottleThreshold = 80
         $session.ThrottleMode = 'Sleep'

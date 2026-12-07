@@ -16,8 +16,8 @@ Describe 'Restore-SnipeitAccessory public contract' {
         $markdown | Should -Not -Match '\{\{.*?\}\}'
         [xml]$maml = [IO.File]::ReadAllText("$PSScriptRoot/../SnipeitPS/en-US/SnipeitPS-help.xml")
         $nodes = @($maml.SelectNodes('//*[local-name()="command"]') | Where-Object {
-            $_.SelectSingleNode('./*[local-name()="details"]/*[local-name()="name"]').InnerText -eq 'Restore-SnipeitAccessory'
-        })
+                $_.SelectSingleNode('./*[local-name()="details"]/*[local-name()="name"]').InnerText -eq 'Restore-SnipeitAccessory'
+            })
         $nodes.Count | Should -Be 1
         $nodes[0].OuterXml | Should -Not -Match '\{\{.*?\}\}'
         $parameters = @($nodes[0].SelectNodes('./*[local-name()="parameters"]/*[local-name()="parameter"]/*[local-name()="name"]') | ForEach-Object InnerText)
@@ -71,7 +71,7 @@ Describe 'Restore-SnipeitAccessory public contract' {
 
             It 'binds inventory id and accessory_id properties without sending object fields' {
                 @([pscustomobject]@{ id = 7; notes = 'not a request field' }, [pscustomobject]@{ accessory_id = 8 }) |
-                    Restore-SnipeitAccessory -Unarchive:$Unarchive -Session $script:restoreSession -Confirm:$false
+                Restore-SnipeitAccessory -Unarchive:$Unarchive -Session $script:restoreSession -Confirm:$false
                 $script:restoreCalls.Uri | Should -Be @("https://restore.invalid/api/v1/accessories/7/$Mode", "https://restore.invalid/api/v1/accessories/8/$Mode")
                 $script:restoreCalls.Count | Should -Be 2
                 $script:restoreCalls.Json | Should -Be @('{}', '{}')
@@ -176,7 +176,7 @@ Describe 'Restore-SnipeitAccessory public contract' {
             @{ Case = 'missing'; Row = @{ id = 801; checkout_id = 801; accessory = [pscustomobject]@{ id = 0 } } }
         ) {
             { [pscustomobject]$Row | Restore-SnipeitAccessory -Unarchive -Session $script:restoreSession -Confirm:$false -ErrorAction Stop } |
-                Should -Throw '*accessory_id*'
+            Should -Throw '*accessory_id*'
             $script:restoreCalls.Count | Should -Be 0
         }
 

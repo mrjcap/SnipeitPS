@@ -21,12 +21,14 @@ Describe 'Current API acquisition contracts' {
                 $multipart = $null
                 if ($Body -is [byte[]]) {
                     $json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                } elseif ($Body -is [IO.Stream]) {
+                }
+                elseif ($Body -is [IO.Stream]) {
                     $copy = [IO.MemoryStream]::new()
                     try {
                         $Body.CopyTo($copy)
                         $multipart = [Text.Encoding]::UTF8.GetString($copy.ToArray())
-                    } finally { $copy.Dispose() }
+                    }
+                    finally { $copy.Dispose() }
                 }
                 $script:acquisitionCalls.Add(@{ Uri = $Uri; Method = $Method; Json = $json; Multipart = $multipart; Headers = $Headers })
                 $script:acquisitionResponse
@@ -201,7 +203,8 @@ Describe 'Current API acquisition contracts' {
                 try {
                     [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('el-GR')
                     $result = Invoke-SnipeitQuantityAdjustment -EntityType Component -resource_id 7 -amount 2 -note 'Received' -unit_cost 12.5 -purchase_date ([datetime]::new(2026, 10, 1)) -File $file -Session $script:acquisitionSession -Confirm:$false
-                } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $originalCulture }
+                }
+                finally { [Threading.Thread]::CurrentThread.CurrentCulture = $originalCulture }
                 $call = $script:acquisitionCalls[0]
                 $call.Uri | Should -BeExactly 'https://acquisition.invalid/api/v1/components/7/adjust-quantity'
                 $call.Method | Should -Be 'POST'
@@ -296,7 +299,8 @@ Describe 'Current API acquisition contracts' {
                 $parameters = @{ Session = $script:acquisitionSession; Confirm = $false; default_supplier_id = 4; currency = 'EUR' }
                 if ($Verb -eq 'New') {
                     $parameters.name = 'Stock item'; $parameters.category_id = 1; $parameters.qty = 3; $parameters.purchase_cost = '12.5'
-                } else {
+                }
+                else {
                     $parameters.id = 7; $parameters.qty = 12; $parameters.unit_cost = 12.5; $parameters.note = 'Received'
                 }
                 & "$Verb-Snipeit$Family" @parameters

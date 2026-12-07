@@ -68,12 +68,12 @@ Describe 'New-SnipeitAssetMaintenance' {
                 }
 
                 $res = @(10, 20 | New-SnipeitAssetMaintenance `
-                    -supplier_id 5 `
-                    -asset_maintenance_type 'Hardware' `
-                    -title 'Batch check' `
-                    -start_date ([datetime]'2026-04-01') `
-                    -Session $script:testSession `
-                    -Confirm:$false)
+                        -supplier_id 5 `
+                        -asset_maintenance_type 'Hardware' `
+                        -title 'Batch check' `
+                        -start_date ([datetime]'2026-04-01') `
+                        -Session $script:testSession `
+                        -Confirm:$false)
 
                 $res.Count | Should -Be 2
                 $script:capturedCalls.Count | Should -Be 2

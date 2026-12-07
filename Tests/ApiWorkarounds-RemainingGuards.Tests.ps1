@@ -318,7 +318,8 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
                 $caughtModel = $null
                 try {
                     Remove-SnipeitKitItem -kit_id 5 -ItemType Model -child_id 12 -Session $script:remSession -Confirm:$false -WarningVariable wModel -WarningAction SilentlyContinue
-                } catch {
+                }
+                catch {
                     $caughtModel = $_
                 }
                 $caughtModel | Should -Not -BeNullOrEmpty
@@ -329,7 +330,8 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
                 $caughtLic = $null
                 try {
                     Remove-SnipeitKitItem -kit_id 5 -ItemType License -child_id 12 -Session $script:remSession -Confirm:$false -WarningVariable wLic -WarningAction SilentlyContinue
-                } catch {
+                }
+                catch {
                     $caughtLic = $_
                 }
                 $caughtLic | Should -Not -BeNullOrEmpty
@@ -349,7 +351,8 @@ Describe 'Snipe-IT API remaining mitigation guards, workarounds, and help' {
                 $caught403 = $null
                 try {
                     Remove-SnipeitKitItem -kit_id 5 -ItemType Model -child_id 12 -Session $script:remSession -Confirm:$false -WarningVariable w403 -WarningAction SilentlyContinue
-                } catch {
+                }
+                catch {
                     $caught403 = $_
                 }
                 $caught403 | Should -Not -BeNullOrEmpty

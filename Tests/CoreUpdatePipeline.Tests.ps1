@@ -15,9 +15,9 @@ Describe 'Core update pipeline routing' {
                     return [pscustomobject]@{ id = 1; company = $null }
                 }
                 $script:pipelineCalls.Add(@{
-                    Path = ([uri]$Uri).AbsolutePath
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                })
+                        Path = ([uri]$Uri).AbsolutePath
+                        Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                    })
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }
@@ -51,7 +51,7 @@ Describe 'Core update pipeline routing' {
                 $parameters['default_label'] = $false
             }
             @([pscustomobject]@{ id = 11 }, [pscustomobject]@{ id = 22 }) |
-                & "Set-Snipeit$Family" @parameters
+            & "Set-Snipeit$Family" @parameters
             $script:pipelineCalls.Count | Should -Be 2
             $script:pipelineCalls[0].Path | Should -BeExactly "/api/v1/$Resource/11"
             $script:pipelineCalls[1].Path | Should -BeExactly "/api/v1/$Resource/22"

@@ -107,7 +107,7 @@ Describe 'Request and assignment resource identities' {
                 return [pscustomobject]@{ total = 1; rows = @($script:identityRow) }
             }
             Get-SnipeitUserAccessory -id 7 -NormalizeIdentity -Session $script:identitySession |
-                Set-SnipeitAccessory -name 'Changed name' -Session $script:identitySession -Confirm:$false -ErrorAction Stop | Out-Null
+            Set-SnipeitAccessory -name 'Changed name' -Session $script:identitySession -Confirm:$false -ErrorAction Stop | Out-Null
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                 $Method -eq 'Patch' -and ([string]$Uri) -eq 'https://identity.invalid/api/v1/accessories/101'
             }
@@ -118,9 +118,10 @@ Describe 'Request and assignment resource identities' {
                 param($Uri)
                 $offset = if ($Uri -match 'offset=1') { 1 } else { 0 }
                 return [pscustomobject]@{ total = 2; rows = @([pscustomobject]@{
-                    id = 801 + $offset
-                    license = [pscustomobject]@{ id = 101 + $offset }
-                }) }
+                            id = 801 + $offset
+                            license = [pscustomobject]@{ id = 101 + $offset }
+                        }) 
+                }
             }
             $rows = @(Get-SnipeitUserLicense -id 7 -limit 1 -all -NormalizeIdentity -Session $script:identitySession)
             $rows.id | Should -Be @(101, 102)
@@ -130,7 +131,7 @@ Describe 'Request and assignment resource identities' {
         It 'Rejects an assignment row with an invalid resource ID rather than retaining its checkout ID' {
             $script:identityRow = [pscustomobject]@{ id = 801; accessory = [pscustomobject]@{ id = 0 } }
             { Get-SnipeitUserAccessory -id 7 -NormalizeIdentity -Session $script:identitySession -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*valid accessory ID*'
+            Should -Throw -ExpectedMessage '*valid accessory ID*'
         }
     }
 }

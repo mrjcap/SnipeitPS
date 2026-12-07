@@ -102,9 +102,10 @@ Describe 'Verified API compatibility contracts' {
         It 'Invoke-SnipeitMethod preserves success bulk results before payload extraction' {
             Mock Invoke-RestMethod {
                 [pscustomobject]@{ status = 'success'; messages = '2 updated'; results = @(
-                    [pscustomobject]@{ id = 1; status = 'success'; messages = 'one'; payload = @{ id = 1 } },
-                    [pscustomobject]@{ id = 2; status = 'success'; messages = 'two'; payload = @{ id = 2 } }
-                ) }
+                        [pscustomobject]@{ id = 1; status = 'success'; messages = 'one'; payload = @{ id = 1 } },
+                        [pscustomobject]@{ id = 2; status = 'success'; messages = 'two'; payload = @{ id = 2 } }
+                    ) 
+                }
             }
             $result = Set-SnipeitAsset -id 1,2 -notes x -Confirm:$false
             $result.status | Should -Be 'success'
@@ -116,9 +117,10 @@ Describe 'Verified API compatibility contracts' {
         It 'Invoke-SnipeitMethod preserves partial bulk envelopes' {
             Mock Invoke-RestMethod {
                 [pscustomobject]@{ status = 'partial'; messages = '1 failed'; results = @(
-                    [pscustomobject]@{ id = 1; status = 'success'; messages = 'ok'; payload = @{ id = 1 } },
-                    [pscustomobject]@{ id = 2; status = 'error'; messages = 'denied'; payload = $null }
-                ) }
+                        [pscustomobject]@{ id = 1; status = 'success'; messages = 'ok'; payload = @{ id = 1 } },
+                        [pscustomobject]@{ id = 2; status = 'error'; messages = 'denied'; payload = $null }
+                    ) 
+                }
             }
             $result = New-SnipeitAudit -id 1,2 -note x -Confirm:$false
             $result.status | Should -Be 'partial'
@@ -129,8 +131,9 @@ Describe 'Verified API compatibility contracts' {
         It 'Invoke-SnipeitMethod keeps complete all-error bulk envelope in TargetObject' {
             Mock Invoke-RestMethod {
                 [pscustomobject]@{ status = 'error'; messages = 'failed'; results = @(
-                    [pscustomobject]@{ id = 1; status = 'error'; messages = 'missing'; payload = $null }
-                ) }
+                        [pscustomobject]@{ id = 1; status = 'error'; messages = 'missing'; payload = $null }
+                    ) 
+                }
             }
             $apiErrors = @()
             $result = Invoke-SnipeitMethod -Api '/api/v1/hardware/bulk' -Method PATCH -Body @{ ids = @(1) } -ErrorAction SilentlyContinue -ErrorVariable apiErrors

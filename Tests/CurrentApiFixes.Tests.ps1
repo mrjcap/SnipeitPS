@@ -163,10 +163,12 @@ Describe 'Current API fixes on existing commands' {
             try {
                 if ($Mode -eq 'Legacy') {
                     Invoke-SnipeitMethod -Api '/api/v1/hardware/2' -Session $script:currentSession -ErrorAction Stop
-                } else {
+                }
+                else {
                     Invoke-SnipeitHttpRequest -Request @{ Uri = 'https://current.invalid/api/v1/hardware/2'; Method = 'Get' } -Session $script:currentSession
                 }
-            } catch { $caught = $_ }
+            }
+            catch { $caught = $_ }
             $caught | Should -Not -BeNullOrEmpty
             $caught.TargetObject.StatusCode | Should -Be $Code
         }

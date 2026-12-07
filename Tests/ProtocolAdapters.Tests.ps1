@@ -16,10 +16,10 @@ Describe 'Protocol and Response Adapters' {
                 Mock Invoke-RestMethod -ModuleName SnipeitPS {
                     param($Uri, $Method, $Headers)
                     $script:httpCalls.Add(@{
-                        Uri     = $Uri
-                        Method  = $Method
-                        Headers = $Headers
-                    })
+                            Uri     = $Uri
+                            Method  = $Method
+                            Headers = $Headers
+                        })
                     return [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
                 }
 
@@ -58,7 +58,8 @@ Describe 'Protocol and Response Adapters' {
                     $script:httpCalls[0] | Should -Be $stream
                     $debugOutput | Should -Match '\[BINARY_BODY\]'
                     $debugOutput | Should -Not -Match 'private upload bytes'
-                } finally {
+                }
+                finally {
                     $DebugPreference = $previousDebugPreference
                     $stream.Dispose()
                 }
@@ -99,7 +100,8 @@ Describe 'Protocol and Response Adapters' {
                 try {
                     Invoke-SnipeitHttpRequest -Request $req -ErrorAction Stop
                     throw 'Should have thrown'
-                } catch {
+                }
+                catch {
                     $err = $_
                     $err.FullyQualifiedErrorId | Should -Match 'Snipeit(Transport|RateLimit|Api)Error'
                 }
@@ -212,7 +214,7 @@ Describe 'Protocol and Response Adapters' {
                     payload  = $null
                 }
                 { ConvertFrom-SnipeitApiResponse -Response $raw -ResponseKind 'ImportResult' } |
-                    Should -Throw -ExpectedMessage '*import-errors*'
+                Should -Throw -ExpectedMessage '*import-errors*'
             }
         }
 
@@ -242,7 +244,8 @@ Describe 'Protocol and Response Adapters' {
                             results    = @([pscustomobject]@{ id = 1; text = 'Page1-Item' })
                             pagination = [pscustomobject]@{ more = $true }
                         }
-                    } else {
+                    }
+                    else {
                         return [pscustomobject]@{
                             results    = @([pscustomobject]@{ id = 2; text = 'Page2-Item' })
                             pagination = [pscustomobject]@{ more = $false }
@@ -265,7 +268,7 @@ Describe 'Protocol and Response Adapters' {
                 }
 
                 { Invoke-SnipeitSelectListPage -Route '/api/v1/users/selectlist' -All } |
-                    Should -Throw -ExpectedMessage '*contradictory*'
+                Should -Throw -ExpectedMessage '*contradictory*'
             }
         }
     }

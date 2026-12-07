@@ -68,7 +68,7 @@ Describe 'Test-SnipeitLdapCredential' {
             $cred = [System.Management.Automation.PSCredential]::new('jdoe', $pass)
             $DebugPreference = 'Continue'
             $records = @(Test-SnipeitLdapCredential -Credential $cred -Session $script:testSession `
-                -Verbose -Confirm:$false *>&1)
+                    -Verbose -Confirm:$false *>&1)
 
             $script:capturedCalls.Count | Should -Be 1
             $script:capturedCalls[0].ldaptest_password | Should -Be $secret

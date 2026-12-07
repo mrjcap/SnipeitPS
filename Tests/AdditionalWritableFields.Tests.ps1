@@ -15,10 +15,10 @@ Describe 'Additional writable resource fields' {
                     return [pscustomobject]@{ id = 1; company = $null }
                 }
                 $script:fieldCalls.Add(@{
-                    Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
-                    Uri = $Uri
-                    Method = $Method
-                })
+                        Json = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
+                        Uri = $Uri
+                        Method = $Method
+                    })
                 [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
             }
         }
@@ -48,7 +48,8 @@ Describe 'Additional writable resource fields' {
                     foreach ($entry in $Create.GetEnumerator()) { $parameters[$entry.Key] = $entry.Value }
                     foreach ($entry in $NewOnly.GetEnumerator()) { $expected[$entry.Key] = $entry.Value }
                     $expectedUri = "https://contract.invalid/api/v1/$Route"
-                } else {
+                }
+                else {
                     $parameters['id'] = 1
                     $parameters['RequestType'] = $Method
                     foreach ($entry in $SetOnly.GetEnumerator()) { $expected[$entry.Key] = $entry.Value }
@@ -77,7 +78,8 @@ Describe 'Additional writable resource fields' {
                 $parameters = @{ Session = $script:fieldSession; Confirm = $false }
                 if ($Verb -eq 'New') {
                     foreach ($entry in $Create.GetEnumerator()) { $parameters[$entry.Key] = $entry.Value }
-                } else {
+                }
+                else {
                     $parameters['id'] = 1
                     if ($Family -eq 'User') { $parameters['first_name'] = 'Updated name' }
                     else { $parameters['name'] = 'Updated name' }
@@ -127,7 +129,8 @@ Describe 'Additional writable resource fields' {
                 $parameters = @{ Session = $script:fieldSession; WhatIf = $true }
                 if ($Verb -eq 'New') {
                     foreach ($entry in $Create.GetEnumerator()) { $parameters[$entry.Key] = $entry.Value }
-                } else { $parameters['id'] = 1 }
+                }
+                else { $parameters['id'] = 1 }
                 foreach ($entry in $Fields.GetEnumerator()) { $parameters[$entry.Key] = $entry.Value }
                 & "$Verb-Snipeit$Family" @parameters
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly -ModuleName SnipeitPS

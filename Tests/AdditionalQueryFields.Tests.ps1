@@ -71,7 +71,8 @@ Describe 'Additional list query fields' {
                     if ($entry.Value -is [bool]) {
                         $expected = if ($entry.Key -in $NumericFlags) { '0' } else { 'false' }
                         $query[$entry.Key] | Should -BeExactly $expected
-                    } elseif ($entry.Value -is [int] -and $entry.Value -eq 0) {
+                    }
+                    elseif ($entry.Value -is [int] -and $entry.Value -eq 0) {
                         $query[$entry.Key] | Should -BeExactly '0'
                     }
                 }

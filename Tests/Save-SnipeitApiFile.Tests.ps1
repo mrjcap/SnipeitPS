@@ -26,10 +26,10 @@ Describe 'Save-SnipeitApiFile Helper' {
 
             $dest = Join-Path $TestDrive 'downloaded.bin'
             $res = Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/10' `
-                                       -OutFile $dest `
-                                       -EntityType 'hardware' `
-                                       -Id 1 `
-                                       -FileId 10
+                -OutFile $dest `
+                -EntityType 'hardware' `
+                -Id 1 `
+                -FileId 10
 
             $res | Should -Not -BeNullOrEmpty
             $res.PSObject.TypeNames | Should -Contain 'SnipeitPS.FileDownload'
@@ -38,7 +38,7 @@ Describe 'Save-SnipeitApiFile Helper' {
 
             $readBytes = [System.IO.File]::ReadAllBytes($dest)
             [System.Convert]::ToBase64String($readBytes) |
-                Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
+            Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
         }
 
         It 'Refuses to overwrite existing file without -Force and preserves original' {
@@ -50,7 +50,7 @@ Describe 'Save-SnipeitApiFile Helper' {
             [System.IO.File]::WriteAllText($dest, 'ORIGINAL_CONTENT')
 
             { Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/10' -OutFile $dest } |
-                Should -Throw -ExpectedMessage '*already exists*'
+            Should -Throw -ExpectedMessage '*already exists*'
 
             (Get-Content $dest -Raw) | Should -Be 'ORIGINAL_CONTENT'
         }
@@ -66,12 +66,12 @@ Describe 'Save-SnipeitApiFile Helper' {
             [System.IO.File]::WriteAllText($dest, 'OLD_DATA')
 
             Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/10' `
-                                -OutFile $dest `
-                                -Force
+                -OutFile $dest `
+                -Force
 
             $readBytes = [System.IO.File]::ReadAllBytes($dest)
             [System.Convert]::ToBase64String($readBytes) |
-                Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
+            Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
         }
 
         It 'Preserves the original when committing the downloaded file fails' {
@@ -90,10 +90,11 @@ Describe 'Save-SnipeitApiFile Helper' {
             $script:lockedTempPath = $null
             try {
                 { Save-SnipeitApiFile -Uri 'https://contract.invalid/download' -OutFile $dest -Force } |
-                    Should -Throw
+                Should -Throw
                 Test-Path -LiteralPath $dest | Should -BeTrue
                 [System.IO.File]::ReadAllText($dest) | Should -Be 'ORIGINAL_DATA'
-            } finally {
+            }
+            finally {
                 if ($null -ne $script:lockedTemp) { $script:lockedTemp.Dispose() }
                 if ($script:lockedTempPath -and (Test-Path -LiteralPath $script:lockedTempPath)) {
                     Remove-Item -LiteralPath $script:lockedTempPath -Force
@@ -112,7 +113,7 @@ Describe 'Save-SnipeitApiFile Helper' {
             }
 
             { Save-SnipeitApiFile -Uri 'https://contract.invalid/download' -OutFile $script:concurrentDest } |
-                Should -Throw
+            Should -Throw
             [System.IO.File]::ReadAllText($script:concurrentDest) | Should -Be 'CONCURRENT_DATA'
             Test-Path -LiteralPath $script:downloadTempPath | Should -BeFalse
         }
@@ -131,7 +132,7 @@ Describe 'Save-SnipeitApiFile Helper' {
             $dest = Join-Path $TestDrive 'not_found.pdf'
 
             { Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/999' -OutFile $dest } |
-                Should -Throw -ExpectedMessage '*File not found*'
+            Should -Throw -ExpectedMessage '*File not found*'
 
             (Test-Path $dest) | Should -BeFalse
         }
@@ -150,7 +151,7 @@ Describe 'Save-SnipeitApiFile Helper' {
             $dest = Join-Path $TestDrive 'config.json'
 
             $res = Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/15' `
-                                       -OutFile $dest
+                -OutFile $dest
 
             $res.Path | Should -Be $dest
             (Test-Path $dest) | Should -BeTrue
@@ -168,7 +169,7 @@ Describe 'Save-SnipeitApiFile Helper' {
             [System.IO.File]::WriteAllText($dest, 'ORIGINAL_DATA')
 
             { Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/hardware/1/files/10' -OutFile $dest -Force } |
-                Should -Throw
+            Should -Throw
 
             (Get-Content $dest -Raw) | Should -Be 'ORIGINAL_DATA'
         }

@@ -102,7 +102,8 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $caught = $null
                 try {
                     Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/settings/backups/download/latest' -OutFile $dest -Session $script:t1Session
-                } catch {
+                }
+                catch {
                     $caught = $_
                 }
                 $caught | Should -Not -BeNullOrEmpty
@@ -135,7 +136,8 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 $caught = $null
                 try {
                     Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/settings/backups/download/latest' -OutFile $dest -Session $script:t1Session
-                } catch {
+                }
+                catch {
                     $caught = $_
                 }
                 $caught | Should -Not -BeNullOrEmpty
@@ -162,7 +164,7 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 [System.IO.File]::WriteAllText($file, 'DATA')
 
                 { New-SnipeitFile -EntityType 'Hardware' -id 1 -File $file -Session $script:t1Session -Confirm:$false -ErrorAction Stop } |
-                    Should -Throw -ErrorId 'SnipeitUploadStorageError*'
+                Should -Throw -ErrorId 'SnipeitUploadStorageError*'
                 Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                     ([string]$Uri) -cmatch '/api/v1/hardware/1/files$'
                 }
@@ -180,7 +182,7 @@ Describe 'Snipe-IT API Tier 1 zero-extra-call mitigations' {
                 [System.IO.File]::WriteAllText($file, 'DATA')
 
                 { New-SnipeitFile -EntityType 'hardware' -id 1 -File $file -Session $script:t1Session -Confirm:$false -ErrorAction Stop } |
-                    Should -Throw -ErrorId 'SnipeitUploadStorageError*'
+                Should -Throw -ErrorId 'SnipeitUploadStorageError*'
             }
 
             It 'Does not fail on exists_on_disk false for EntityType audits' {

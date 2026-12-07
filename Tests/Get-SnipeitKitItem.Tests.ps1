@@ -16,10 +16,10 @@ Describe 'Get-SnipeitKitItem' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Session)
                 $script:capturedCalls.Add(@{
-                    Route   = $Route
-                    Method  = $Method
-                    Session = $Session
-                })
+                        Route   = $Route
+                        Method  = $Method
+                        Session = $Session
+                    })
                 return @(
                     [pscustomobject]@{
                         id                = 10

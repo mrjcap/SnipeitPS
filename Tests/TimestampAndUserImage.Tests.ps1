@@ -43,7 +43,8 @@ Describe 'Timestamp and user image wire contracts' {
                 $call.Form[$Field] | Should -BeOfType ([IO.FileInfo])
                 $call.Form[$Field].FullName | Should -Be $script:imagePath
                 $keys = $call.Form.Keys
-            } else {
+            }
+            else {
                 $call.Method | Should -Be $Method
                 $call.Json.$Field | Should -BeExactly ('data:image/png;base64,' + [Convert]::ToBase64String($script:imageBytes))
                 $keys = $call.Json.PSObject.Properties.Name

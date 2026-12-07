@@ -72,7 +72,8 @@ Describe "Dynamic Argument Completers & TTL Cache" {
                 [SnipeitCache]::Store.ContainsKey("ThirdKey") | Should -BeTrue
                 [SnipeitCache]::Store.ContainsKey("FourthKey") | Should -BeTrue
                 [SnipeitCache]::Store.ContainsKey("FifthKey") | Should -BeTrue
-            } finally {
+            }
+            finally {
                 [SnipeitCache]::MaxCapacity = $savedCapacity
             }
         }
@@ -97,7 +98,8 @@ Describe "Dynamic Argument Completers & TTL Cache" {
                 [SnipeitCache]::Store.ContainsKey("LiveThird") | Should -BeFalse
                 [SnipeitCache]::Store.ContainsKey("livefirst") | Should -BeTrue
                 [SnipeitCache]::Store.ContainsKey("LiveFourth") | Should -BeTrue
-            } finally {
+            }
+            finally {
                 [SnipeitCache]::MaxCapacity = $savedCapacity
             }
         }
@@ -113,7 +115,8 @@ Describe "Dynamic Argument Completers & TTL Cache" {
                 [SnipeitCache]::Store.Count | Should -Be 0
                 [SnipeitCache]::Store.ContainsKey("SeedKey") | Should -BeFalse
                 [SnipeitCache]::Store.ContainsKey("UncachedKey") | Should -BeFalse
-            } finally {
+            }
+            finally {
                 [SnipeitCache]::MaxCapacity = $savedCapacity
             }
         }

@@ -223,7 +223,7 @@ Describe "Save-SnipeitBackup" {
 
             Should -Invoke Save-SnipeitApiFile -Times 1 -ParameterFilter {
                 $Uri -eq "https://snipeit.example.com/api/v1/settings/backups/download/backup%20%231%3F100%25.sql" -and
-                    $OutFile -eq (Join-Path $tempDir $filename)
+                $OutFile -eq (Join-Path $tempDir $filename)
             }
             $result.filename | Should -Be $filename
             $result.path | Should -Be (Join-Path $tempDir $filename)

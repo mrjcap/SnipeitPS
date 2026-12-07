@@ -37,7 +37,7 @@ Describe 'Save-SnipeitFile' {
             $res.Length | Should -Be $script:binaryFixture.Length
 
             [System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($dest)) |
-                Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
+            Should -Be ([System.Convert]::ToBase64String($script:binaryFixture))
         }
 
         It 'Honors -WhatIf with zero HTTP or file operations' {
@@ -47,7 +47,7 @@ Describe 'Save-SnipeitFile' {
 
             $dest = Join-Path $TestDrive 'whatif.bin'
             { Save-SnipeitFile -EntityType 'hardware' -id 1 -file_id 10 -OutFile $dest -WhatIf -Session $script:testSession } |
-                Should -Not -Throw
+            Should -Not -Throw
 
             (Test-Path $dest) | Should -BeFalse
         }

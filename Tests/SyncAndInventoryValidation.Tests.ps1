@@ -55,7 +55,7 @@ Describe 'Sync-SnipeitAsset missing-tag reconciliation, single multipart warning
                 Mock Remove-SnipeitAsset { throw 'Must not delete on permission error' }
 
                 { Sync-SnipeitAsset -asset_tag 'DENIED-TAG' -model_id 1 -status_id 1 -Ensure Present -Session $script:testSession -Confirm:$false } |
-                    Should -Throw '*Insufficient permissions*'
+                Should -Throw '*Insufficient permissions*'
                 Should -Invoke New-SnipeitAsset -Times 0 -Exactly
                 Should -Invoke Set-SnipeitAsset -Times 0 -Exactly
                 Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly
@@ -73,7 +73,7 @@ Describe 'Sync-SnipeitAsset missing-tag reconciliation, single multipart warning
                 Mock Remove-SnipeitAsset { throw 'Must not delete on non-asset not-found error' }
 
                 { Sync-SnipeitAsset -asset_tag 'ROUTE-ERR' -Ensure $Ensure -Session $script:testSession -Confirm:$false } |
-                    Should -Throw '*API endpoint not found*'
+                Should -Throw '*API endpoint not found*'
                 Should -Invoke New-SnipeitAsset -Times 0 -Exactly
                 Should -Invoke Set-SnipeitAsset -Times 0 -Exactly
                 Should -Invoke Remove-SnipeitAsset -Times 0 -Exactly

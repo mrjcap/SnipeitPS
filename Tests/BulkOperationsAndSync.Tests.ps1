@@ -79,7 +79,8 @@ Describe "Bulk Operations & Declarative State Sync" {
                 $lookupError = $null
                 try {
                     Sync-SnipeitAsset -asset_tag "SYNC-FAIL" -model_id 1 -status_id 1 -Ensure Present -Confirm:$false
-                } catch {
+                }
+                catch {
                     $lookupError = $_
                 }
 
@@ -103,7 +104,8 @@ Describe "Bulk Operations & Declarative State Sync" {
                 $lookupError = $null
                 try {
                     Sync-SnipeitAsset -asset_tag "SYNC-FAIL" -Ensure Absent -Confirm:$false
-                } catch {
+                }
+                catch {
                     $lookupError = $_
                 }
 

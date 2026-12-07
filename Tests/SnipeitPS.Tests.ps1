@@ -9,8 +9,8 @@ BeforeDiscovery {
     )
     $ruleData = @(
         $allRules |
-            Select-Object -ExpandProperty RuleName -Unique |
-            ForEach-Object { @{ Rule = $_ } }
+        Select-Object -ExpandProperty RuleName -Unique |
+        ForEach-Object { @{ Rule = $_ } }
     )
 }
 
@@ -30,7 +30,8 @@ Describe "SnipeitPS" {
         Push-Location -LiteralPath $projectRoot
         try {
             $analysis = @(Get-ChildItem -Path $moduleRoot -Recurse -Include *.ps1, *.psm1, *.psd1 | Invoke-ScriptAnalyzer -Settings $settingsPath)
-        } finally {
+        }
+        finally {
             Pop-Location
         }
 
@@ -56,23 +57,19 @@ Describe "SnipeitPS" {
         It 'Source files contain no trailing whitespace' {
             $files | Should -Not -BeNullOrEmpty
             $badLines = @(
-                foreach ($file in $files)
-                {
+                foreach ($file in $files) {
                     $lines = [System.IO.File]::ReadAllLines($file.FullName)
                     $lineCount = $lines.Count
 
-                    for ($i = 0; $i -lt $lineCount; $i++)
-                    {
-                        if ($lines[$i] -match '\s+$')
-                        {
+                    for ($i = 0; $i -lt $lineCount; $i++) {
+                        if ($lines[$i] -match '\s+$') {
                             'File: {0}, Line: {1}' -f $file.FullName, ($i + 1)
                         }
                     }
                 }
             )
 
-            if ($badLines.Count -gt 0)
-            {
+            if ($badLines.Count -gt 0) {
                 throw "The following $($badLines.Count) lines contain trailing whitespace: `r`n`r`n$($badLines -join "`r`n")"
             }
         }
@@ -80,18 +77,15 @@ Describe "SnipeitPS" {
         It 'Source files all end with a newline' {
             $files | Should -Not -BeNullOrEmpty
             $badFiles = @(
-                foreach ($file in $files)
-                {
+                foreach ($file in $files) {
                     $string = [System.IO.File]::ReadAllText($file.FullName)
-                    if ($string.Length -gt 0 -and $string[-1] -ne "`n")
-                    {
+                    if ($string.Length -gt 0 -and $string[-1] -ne "`n") {
                         $file.FullName
                     }
                 }
             )
 
-            if ($badFiles.Count -gt 0)
-            {
+            if ($badFiles.Count -gt 0) {
                 throw "The following files do not end with a newline: `r`n`r`n$($badFiles -join "`r`n")"
             }
         }
@@ -102,16 +96,14 @@ Describe "SnipeitPS" {
             param($Rule)
 
             $failures = @($analysis | Where-Object RuleName -EQ $Rule)
-            if ($failures.Count -gt 0)
-            {
+            if ($failures.Count -gt 0) {
                 $details = $failures | ForEach-Object {
                     "[{0}] {1}:{2} - {3}" -f $_.Severity, $_.ScriptName, $_.Line, $_.Message
                 }
                 $failureSummary = $details -join "`r`n"
                 $failures.Count | Should -Be 0 -Because "Rule '$Rule' failed with:`r`n$failureSummary"
             }
-            else
-            {
+            else {
                 $failures.Count | Should -Be 0
             }
         }
@@ -130,7 +122,8 @@ Describe "SnipeitPS" {
                         Invoke-ScriptAnalyzer -Path $rootItem.FullName -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment' -Severity @('Error', 'Warning')
                     }
                 ) | Where-Object RuleName -EQ 'Measure-NoCodeComment'
-            } finally {
+            }
+            finally {
                 Pop-Location
             }
 
@@ -139,7 +132,8 @@ Describe "SnipeitPS" {
                     "[{0}] {1}:{2} - {3}" -f $_.Severity, $_.ScriptPath, $_.Line, $_.Message
                 }
                 $violations.Count | Should -Be 0 -Because ("Measure-NoCodeComment failed with:`r`n" + ($details -join "`r`n"))
-            } else {
+            }
+            else {
                 $violations.Count | Should -Be 0
             }
         }
@@ -148,7 +142,8 @@ Describe "SnipeitPS" {
             Push-Location -LiteralPath $projectRoot
             try {
                 $ruleModuleViolations = @(Invoke-ScriptAnalyzer -Path $customRulePath -Settings $settingsPath)
-            } finally {
+            }
+            finally {
                 Pop-Location
             }
             $ruleModuleViolations.Count | Should -Be 0
@@ -216,7 +211,8 @@ function Get-SampleBlockDirty {
                 $blockFindings = @(Invoke-ScriptAnalyzer -Path $blockCommentFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
                 $blockFindings.Count | Should -Be 1
                 $blockFindings[0].Severity | Should -Be 'Error'
-            } finally {
+            }
+            finally {
                 $env:SNIPEITPS_COMMENT_RATCHET_PATH = $prevRatchet
             }
         }
@@ -257,7 +253,8 @@ $x = 1
                 $underCeiling = @(Invoke-ScriptAnalyzer -Path $targetFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
                 $underCeiling.Count | Should -Be 1
                 $underCeiling[0].Severity | Should -Be 'Warning'
-            } finally {
+            }
+            finally {
                 $env:SNIPEITPS_COMMENT_RATCHET_PATH = $prevRatchet
             }
         }
@@ -311,7 +308,8 @@ $c = "$("nested # literal")"
 
                 $literalFindings = @(Invoke-ScriptAnalyzer -Path $literalHashFile -CustomRulePath $customRulePath -IncludeRule 'Measure-NoCodeComment')
                 $literalFindings.Count | Should -Be 0
-            } finally {
+            }
+            finally {
                 $env:SNIPEITPS_COMMENT_RATCHET_PATH = $prevRatchet
             }
         }

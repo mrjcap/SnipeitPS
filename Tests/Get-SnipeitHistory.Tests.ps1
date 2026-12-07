@@ -128,11 +128,11 @@ Describe 'Get-SnipeitHistory' {
                 Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                     param($Route, $Method, $GetParameters, $Paginate, $Session)
                     $script:capturedCalls.Add(@{
-                        Route         = $Route
-                        Method        = $Method
-                        GetParameters = $GetParameters
-                        Paginate      = $Paginate
-                    })
+                            Route         = $Route
+                            Method        = $Method
+                            GetParameters = $GetParameters
+                            Paginate      = $Paginate
+                        })
                     return @([pscustomobject]@{ id = 1; action_type = 'upload' })
                 }
 

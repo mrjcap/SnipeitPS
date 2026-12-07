@@ -10,13 +10,13 @@ Describe 'Parameters found during the current API family re-audit' {
             Mock Invoke-RestMethod {
                 param($Uri)
                 $script:reauditCalls.Add(([uri]$Uri).AbsoluteUri)
-                [pscustomobject]@{total=0;rows=@();results=@();pagination=@{more=$false}}
+                [pscustomobject]@{total=0;rows=@();results=@();pagination=@{more=$false } }
             }
         }
         It 'sends explicit past_eol booleans through <Command>' -ForEach @(
-            @{Command='Get-SnipeitAsset';Extra=@{}},
-            @{Command='Get-SnipeitAssetDue';Extra=@{Action='Audit';Status='Due'}},
-            @{Command='Get-SnipeitDepreciationReport';Extra=@{}}
+            @{Command='Get-SnipeitAsset';Extra=@{} },
+            @{Command='Get-SnipeitAssetDue';Extra=@{Action='Audit';Status='Due' } },
+            @{Command='Get-SnipeitDepreciationReport';Extra=@{} }
         ) {
             & $Command @Extra -past_eol $true -Session $script:reauditSession
             $script:reauditCalls[0] | Should -Match 'past_eol=true'
@@ -60,8 +60,8 @@ Describe 'Parameters found during the current API family re-audit' {
             $script:reauditCalls.Count | Should -Be 0
         }
         It 'sends search, sort, and order for <Command>' -ForEach @(
-            @{Command='Get-SnipeitUserAccessory';Leaf='accessories';Sort='created_at';Order='desc'},
-            @{Command='Get-SnipeitUserLicense';Leaf='licenses';Sort='name';Order='asc'}
+            @{Command='Get-SnipeitUserAccessory';Leaf='accessories';Sort='created_at';Order='desc' },
+            @{Command='Get-SnipeitUserLicense';Leaf='licenses';Sort='name';Order='asc' }
         ) {
             & $Command -id 7 -search 'a & b' -sort created_at -order desc -Session $script:reauditSession
             $script:reauditCalls[0] | Should -Match "/users/7/$Leaf\?"

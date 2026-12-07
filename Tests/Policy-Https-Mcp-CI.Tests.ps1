@@ -27,7 +27,8 @@ BeforeAll {
                 Error = $stderr.GetAwaiter().GetResult()
                 ExitCode = $process.ExitCode
             }
-        } finally {
+        }
+        finally {
             $process.Dispose()
         }
     }
@@ -67,10 +68,12 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
                 Import-Module (Join-Path $repositoryRoot 'SnipeitPS/SnipeitPS.psd1') -Force
                 @((Get-Module SnipeitPS).ExportedAliases.Keys).Count | Should -Be 0
             }
-        } finally {
+        }
+        finally {
             if ($null -eq $oldSetting) {
                 Remove-Item Env:SNIPEITPS_DISABLE_LEGACY_ALIASES -ErrorAction SilentlyContinue
-            } else {
+            }
+            else {
                 $env:SNIPEITPS_DISABLE_LEGACY_ALIASES = $oldSetting
             }
             Import-Module (Join-Path $repositoryRoot 'SnipeitPS/SnipeitPS.psd1') -Force
@@ -110,7 +113,8 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
             $processResult.ExitCode | Should -Not -Be 0
             $processResult.Error | Should -Match 'SNIPEIT_MCP_URL and SNIPEIT_MCP_API_KEY must be set'
             $output | Should -Not -Match '"protocolVersion"'
-        } finally {
+        }
+        finally {
             if ($null -eq $oldUrl) { Remove-Item Env:SNIPEIT_MCP_URL -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_URL = $oldUrl }
             if ($null -eq $oldKey) { Remove-Item Env:SNIPEIT_MCP_API_KEY -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_API_KEY = $oldKey }
         }
@@ -128,7 +132,8 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
             $processResult.Error | Should -Match 'SNIPEIT_MCP_URL must be an absolute HTTPS URL'
             $output | Should -Not -Match '"protocolVersion"'
             $output | Should -Not -Match 'mcp-secret-key'
-        } finally {
+        }
+        finally {
             if ($null -eq $oldUrl) { Remove-Item Env:SNIPEIT_MCP_URL -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_URL = $oldUrl }
             if ($null -eq $oldKey) { Remove-Item Env:SNIPEIT_MCP_API_KEY -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_API_KEY = $oldKey }
         }
@@ -166,7 +171,8 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
             $writeList = ('{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{}}' |
                 & $engine -NoProfile -File $mcpPath | ConvertFrom-Json)
             @($writeList.result.tools.name) | Should -Contain 'snipeit_create_asset'
-        } finally {
+        }
+        finally {
             if ($null -eq $oldUrl) { Remove-Item Env:SNIPEIT_MCP_URL -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_URL = $oldUrl }
             if ($null -eq $oldKey) { Remove-Item Env:SNIPEIT_MCP_API_KEY -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_API_KEY = $oldKey }
             if ($null -eq $oldWrites) { Remove-Item Env:SNIPEIT_MCP_ENABLE_WRITES -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_ENABLE_WRITES = $oldWrites }

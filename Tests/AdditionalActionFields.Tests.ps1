@@ -24,10 +24,12 @@ Describe 'Additional action field contracts' {
                 if ($Method -eq 'Get') {
                     if ($parsed.AbsolutePath -match '^/api/v1/hardware/\d+$') {
                         [pscustomobject]@{ id = 1; assigned_to = $null }
-                    } else {
+                    }
+                    else {
                         [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 1 }) }
                     }
-                } else {
+                }
+                else {
                     [pscustomobject]@{ status = 'success'; payload = @{ id = 1 } }
                 }
             }

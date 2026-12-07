@@ -223,7 +223,8 @@ Describe 'Invoke-SnipeitMethod Track 1 Upgrades' {
                                 [PSCustomObject]@{ id = 2; name = 'Asset2' }
                             )
                         }
-                    } else {
+                    }
+                    else {
                         return [PSCustomObject]@{
                             total = 3
                             rows = @(
@@ -295,7 +296,8 @@ Describe 'Invoke-SnipeitMethod Track 1 Upgrades' {
                                 [PSCustomObject]@{ id = 2 }
                             )
                         }
-                    } else {
+                    }
+                    else {
                         throw [System.Net.Http.HttpRequestException]::new('Connection reset')
                     }
                 }
@@ -303,7 +305,8 @@ Describe 'Invoke-SnipeitMethod Track 1 Upgrades' {
                 $err = $null
                 try {
                     Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method 'Get' -GetParameters @{ limit = 2; offset = 0 } -Paginate -ErrorAction Stop
-                } catch {
+                }
+                catch {
                     $err = $_
                 }
                 $err | Should -Not -BeNullOrEmpty

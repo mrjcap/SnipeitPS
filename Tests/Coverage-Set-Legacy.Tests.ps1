@@ -68,7 +68,8 @@ Describe "Set-SnipeitAccessory" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -174,7 +175,8 @@ Describe "Set-SnipeitAsset" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -288,7 +290,8 @@ Describe "Set-SnipeitCompany" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -359,7 +362,8 @@ Describe "Set-SnipeitComponent" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -431,7 +435,8 @@ Describe "Set-SnipeitConsumable" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -485,7 +490,7 @@ Describe "Set-SnipeitCustomField" {
     It "Rejects unsupported custom regex updates before dispatch" {
         InModuleScope 'SnipeitPS' {
             { Set-SnipeitCustomField -id 5 -element 'text' -format 'CUSTOM REGEX' -custom_format 'regex:/^\d+$/' -Confirm:$false } |
-                Should -Throw '*does not support custom regex updates*'
+            Should -Throw '*does not support custom regex updates*'
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly
         }
     }
@@ -554,7 +559,8 @@ Describe "Set-SnipeitDepartment" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -615,7 +621,8 @@ Describe "Set-SnipeitLocation" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -675,7 +682,8 @@ Describe "Set-SnipeitModel" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -810,7 +818,8 @@ Describe "Set-SnipeitUser" {
                 Should -Invoke Invoke-SnipeitMethod -Times 1 -ParameterFilter {
                     $Body.image -eq $tempFile
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }

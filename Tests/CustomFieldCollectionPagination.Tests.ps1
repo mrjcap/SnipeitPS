@@ -73,12 +73,12 @@ Describe 'Custom field collection pagination' {
                 $caller = [powershell]::Create([System.Management.Automation.RunspaceMode]::CurrentRunspace)
                 try {
                     $null = $caller.AddScript({
-                        param($command, $testSession)
-                        $ErrorActionPreference = 'Continue'
-                        $received = [System.Collections.Generic.List[object]]::new()
-                        & $command -Session $testSession | ForEach-Object { $received.Add($_) }
-                        $received.Count
-                    }, $true).AddArgument($Getter).AddArgument($session)
+                            param($command, $testSession)
+                            $ErrorActionPreference = 'Continue'
+                            $received = [System.Collections.Generic.List[object]]::new()
+                            & $command -Session $testSession | ForEach-Object { $received.Add($_) }
+                            $received.Count
+                        }, $true).AddArgument($Getter).AddArgument($session)
                     $observed = $caller.Invoke()
                     $observed.Count | Should -Be 1
                     $observed[0] | Should -Be 0
@@ -86,7 +86,8 @@ Describe 'Custom field collection pagination' {
                     $caller.Streams.Error.Count | Should -Be 1
                     $caller.Streams.Error[0].FullyQualifiedErrorId | Should -BeLike 'SnipeitPaginationError,*'
                     $caller.Streams.Error[0].TargetObject.Offset | Should -Be 1
-                } finally {
+                }
+                finally {
                     $caller.Dispose()
                 }
             }

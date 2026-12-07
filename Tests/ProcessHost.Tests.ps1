@@ -8,11 +8,11 @@ Describe 'Subprocess test host selection' {
                     (Join-Path $PSScriptRoot $name), [ref]$tokens, [ref]$parseErrors)
                 if ($parseErrors.Count) { throw "Cannot parse $name" }
                 $ast.FindAll({
-                    param($node)
-                    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
-                    $node.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and
-                    $node.Left.VariablePath.UserPath -eq 'engine'
-                }, $true)
+                        param($node)
+                        $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+                        $node.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and
+                        $node.Left.VariablePath.UserPath -eq 'engine'
+                    }, $true)
             }
         )
     }

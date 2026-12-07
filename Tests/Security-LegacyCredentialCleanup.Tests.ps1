@@ -50,7 +50,8 @@ Describe 'Legacy credential cleanup and input validation' {
             foreach ($k in $script:sessionKeysToTrack) {
                 if ($script:savedPresence[$k]) {
                     $script:SnipeitPSSession[$k] = $script:savedValues[$k]
-                } elseif ($script:SnipeitPSSession.Contains($k)) {
+                }
+                elseif ($script:SnipeitPSSession.Contains($k)) {
                     $script:SnipeitPSSession.Remove($k)
                 }
             }
@@ -67,7 +68,8 @@ Describe 'Legacy credential cleanup and input validation' {
                 $WhatIfPreference = $true
                 $ConfirmPreference = 'Low'
                 Exit-SnipeitLegacyOverride
-            } finally {
+            }
+            finally {
                 $WhatIfPreference = $prevWhatIf
                 $ConfirmPreference = $prevConfirm
             }
@@ -124,7 +126,7 @@ Describe 'Legacy credential cleanup and input validation' {
         It 'Validates both inputs atomically in Enter-SnipeitLegacyOverride before updating session state' {
             Enter-SnipeitLegacyOverride -Url 'https://original.invalid' -ApiKey 'original-key'
             { Enter-SnipeitLegacyOverride -Url 'https://partial-write.invalid' -ApiKey '   ' } |
-                Should -Throw '*empty or whitespace*'
+            Should -Throw '*empty or whitespace*'
             $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://original.invalid'
         }
 
@@ -133,21 +135,21 @@ Describe 'Legacy credential cleanup and input validation' {
             $explicitSession = [SnipeitSession]::new('https://explicit.invalid', (ConvertTo-TestSecureSecret 'explicit-key'))
 
             { New-SnipeitAsset -status_id 1 -model_id 1 -apiKey '' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*empty or whitespace*'
+            Should -Throw '*empty or whitespace*'
             { New-SnipeitAsset -status_id 1 -model_id 1 -url '' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*absolute HTTPS URL*'
+            Should -Throw '*absolute HTTPS URL*'
             { New-SnipeitAsset -status_id 1 -model_id 1 -url 'https://user:pass@tenant-b.invalid' -apiKey 'k' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*embedded credentials*'
+            Should -Throw '*embedded credentials*'
             { New-SnipeitAsset -status_id 1 -model_id 1 -url 'https://tenant-b.invalid?a=1' -apiKey 'k' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*query string or fragment*'
+            Should -Throw '*query string or fragment*'
             { New-SnipeitAsset -status_id 1 -model_id 1 -Session $explicitSession -url 'https://tenant-b.invalid' -apiKey 'k' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*Cannot combine -Session*'
+            Should -Throw '*Cannot combine -Session*'
             { Set-SnipeitAsset -id 7 -name 'EmptyLegacy' -apiKey '' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*empty or whitespace*'
+            Should -Throw '*empty or whitespace*'
             { Set-SnipeitAsset -id 7 -name 'EmptyLegacy' -url '' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*absolute HTTPS URL*'
+            Should -Throw '*absolute HTTPS URL*'
             { Set-SnipeitAsset -id 7 -name 'ConflictLegacy' -Session $explicitSession -apiKey 'k' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*Cannot combine -Session*'
+            Should -Throw '*Cannot combine -Session*'
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly
             $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
@@ -161,10 +163,10 @@ Describe 'Legacy credential cleanup and input validation' {
                 $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
                 $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
                 $script:captured.Add([pscustomobject]@{
-                    Uri    = [string]$Uri
-                    Method = [string]$Method
-                    Auth   = [string]$Headers['Authorization']
-                })
+                        Uri    = [string]$Uri
+                        Method = [string]$Method
+                        Auth   = [string]$Headers['Authorization']
+                    })
                 if ($Method -eq 'GET' -and [string]$Uri -like '*/api/v1/hardware/99') {
                     return [pscustomobject]@{ id = 99; assigned_to = $null }
                 }
@@ -193,15 +195,15 @@ Describe 'Legacy credential cleanup and input validation' {
             Mock Invoke-RestMethod {
                 param($Uri, $Method, $Headers)
                 $script:captured.Add([pscustomobject]@{
-                    Uri    = [string]$Uri
-                    Method = [string]$Method
-                    Auth   = [string]$Headers['Authorization']
-                })
+                        Uri    = [string]$Uri
+                        Method = [string]$Method
+                        Auth   = [string]$Headers['Authorization']
+                    })
                 return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 42 } }
             }
 
             $null = New-SnipeitAsset -url 'https://tenant-b.invalid' -apiKey 'key-tenant-b' -status_id 1 -model_id 1 -name 'PipeTest' -Confirm:$false -WarningAction SilentlyContinue |
-                ForEach-Object { Invoke-SnipeitMethod -Api '/api/v1/hardware/42' -Method GET }
+            ForEach-Object { Invoke-SnipeitMethod -Api '/api/v1/hardware/42' -Method GET }
 
             $script:captured.Count | Should -Be 2
             $script:captured[0].Uri | Should -Be 'https://tenant-b.invalid/api/v1/hardware'
@@ -221,8 +223,9 @@ Describe 'Legacy credential cleanup and input validation' {
             $prevWhatIf = $script:WhatIfPreference
             try {
                 { Set-SnipeitAsset -id 7 -name 'FailTest' -url 'https://tenant-b.invalid' -apiKey 'temp-secret' -Confirm:$false -WarningAction SilentlyContinue } |
-                    Should -Throw '*Simulated failure*'
-            } finally {
+                Should -Throw '*Simulated failure*'
+            }
+            finally {
                 $script:WhatIfPreference = $prevWhatIf
             }
             $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
@@ -234,16 +237,16 @@ Describe 'Legacy credential cleanup and input validation' {
             Mock Invoke-RestMethod {
                 param($Uri, $Headers)
                 $script:captured.Add([pscustomobject]@{
-                    Uri  = [string]$Uri
-                    Auth = [string]$Headers['Authorization']
-                })
+                        Uri  = [string]$Uri
+                        Auth = [string]$Headers['Authorization']
+                    })
                 return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 11 } }
             }
 
             { New-SnipeitAsset -url 'https://tenant-b.invalid' -status_id 1 -model_id 1 -name 'DiffHost' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*requires -apiKey*'
+            Should -Throw '*requires -apiKey*'
             { New-SnipeitAsset -url 'https://primary.invalid/other-app' -status_id 1 -model_id 1 -name 'DiffPath' -Confirm:$false -WarningAction SilentlyContinue } |
-                Should -Throw '*requires -apiKey*'
+            Should -Throw '*requires -apiKey*'
             $script:captured.Count | Should -Be 0
 
             $null = New-SnipeitAsset -url 'https://PRIMARY.INVALID/' -status_id 1 -model_id 1 -name 'SameBase' -Confirm:$false -WarningAction SilentlyContinue
@@ -261,9 +264,9 @@ Describe 'Legacy credential cleanup and input validation' {
             Mock Invoke-RestMethod {
                 param($Uri, $Headers)
                 $script:captured.Add([pscustomobject]@{
-                    Uri  = [string]$Uri
-                    Auth = [string]$Headers['Authorization']
-                })
+                        Uri  = [string]$Uri
+                        Auth = [string]$Headers['Authorization']
+                    })
                 return [pscustomobject]@{ status = 'success'; payload = [pscustomobject]@{ id = 12 } }
             }
 

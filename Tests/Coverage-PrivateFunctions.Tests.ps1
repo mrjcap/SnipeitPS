@@ -5,7 +5,7 @@ BeforeAll {
 Describe "ConvertTo-GetParameter" {
     It "Converts hashtable to URL query string" {
         InModuleScope 'SnipeitPS' {
-            $result = ConvertTo-GetParameter @{limit=50; search='test'}
+            $result = ConvertTo-GetParameter @{limit=50; search='test' }
             $result | Should -BeLike "?*limit=50*"
             $result | Should -BeLike "*search=test*"
         }
@@ -13,14 +13,14 @@ Describe "ConvertTo-GetParameter" {
 
     It "URL-encodes special characters" {
         InModuleScope 'SnipeitPS' {
-            $result = ConvertTo-GetParameter @{search='hello world'}
+            $result = ConvertTo-GetParameter @{search='hello world' }
             $result | Should -BeLike "*hello+world*"
         }
     }
 
     It "Returns string starting with ? and no trailing &" {
         InModuleScope 'SnipeitPS' {
-            $result = ConvertTo-GetParameter @{offset=0}
+            $result = ConvertTo-GetParameter @{offset=0 }
             $result | Should -BeLike '?offset=0'
             $result | Should -Not -BeLike '*&'
         }
@@ -372,7 +372,7 @@ Describe "Invoke-SnipeitMethod - Response handling" {
 
     It "Returns rows from search response" {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-RestMethod { [PSCustomObject]@{ rows = @([PSCustomObject]@{id=1}, [PSCustomObject]@{id=2}); total = 2 } }
+            Mock Invoke-RestMethod { [PSCustomObject]@{ rows = @([PSCustomObject]@{id=1 }, [PSCustomObject]@{id=2 }); total = 2 } }
             $result = Invoke-SnipeitMethod -Api "/api/v1/hardware"
             $result.Count | Should -Be 2
         }
@@ -381,7 +381,7 @@ Describe "Invoke-SnipeitMethod - Response handling" {
     It "Returns payload for success status (e.g. delete)" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = $null } }
-            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method DELETE -Body @{note='test'}
+            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method DELETE -Body @{note='test' }
             $result | Should -BeNullOrEmpty
         }
     }
@@ -485,7 +485,7 @@ Describe "Invoke-SnipeitMethod - GET with GetParameters" {
     It "Appends GetParameters to URI (covers ConvertTo-GetParameter integration)" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware" -GetParameters @{limit=50; offset=0}
+            Invoke-SnipeitMethod -Api "/api/v1/hardware" -GetParameters @{limit=50; offset=0 }
             Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter { $Uri -like "*limit=50*" }
         }
     }
@@ -523,7 +523,7 @@ Describe "Invoke-SnipeitMethod - POST with Body" {
     It "Sends JSON-encoded body for POST" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{name='test'; status_id=1}
+            Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{name='test'; status_id=1 }
             Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter { $null -ne $Body }
         }
     }
@@ -570,13 +570,15 @@ Describe "Invoke-SnipeitMethod - Image upload (PS7)" {
                     Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                         $Method -eq 'POST' -and $Form.image -is [System.IO.FileInfo] -and $Form._method -eq 'PUT'
                     }
-                } else {
+                }
+                else {
                     Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                         $payload = [System.Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json
                         $Method -eq 'PUT' -and $payload.image -match '^data:[^;]+;base64,iVBORw==$'
                     }
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -621,7 +623,8 @@ Describe "Invoke-SnipeitMethod - Image upload (PS5 base64 path)" {
                 $body = @{ image = $tempFile; name = 'test'; status_id = 1; model_id = 1 }
                 $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Method PUT -Body $body
                 Should -Invoke Invoke-RestMethod -Times 1
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -707,14 +710,16 @@ Describe "Invoke-SnipeitMethod - File upload (PS7)" {
                     Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
                         $Method -eq 'POST' -and $Form['file[]'] -is [System.IO.FileInfo] -and $Form._method -eq 'POST'
                     }
-                } else {
+                }
+                else {
                     $uploadErrors = $null
                     Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body -ErrorVariable uploadErrors -ErrorAction SilentlyContinue
                     $uploadErrors | Should -Not -BeNullOrEmpty
                     $uploadErrors[-1].ToString() | Should -Match 'File uploads require PowerShell 7.0 or later'
                     Should -Invoke Invoke-RestMethod -Times 0 -Exactly
                 }
-            } finally {
+            }
+            finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
             }
         }
@@ -1102,7 +1107,8 @@ Describe "Invoke-SnipeitMethod - Debug preference active" {
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" 5>&1 | Out-Null
                 Should -Invoke Invoke-RestMethod -Times 1
                 $debugMessages.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $DebugPreference = 'SilentlyContinue'
             }
         }
@@ -1220,7 +1226,7 @@ Describe "Invoke-SnipeitMethod - JSON body encoding for PUT" {
     It "Encodes body as UTF-8 JSON bytes for PUT" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 10 } } }
-            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/10" -Method PUT -Body @{name='Updated'; status_id=2}
+            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/10" -Method PUT -Body @{name='Updated'; status_id=2 }
             $result.id | Should -Be 10
             Should -Invoke Invoke-RestMethod -Times 1
         }
@@ -1229,7 +1235,7 @@ Describe "Invoke-SnipeitMethod - JSON body encoding for PUT" {
     It "Encodes body as UTF-8 JSON bytes for PATCH" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 11 } } }
-            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/11" -Method PATCH -Body @{name='Patched'}
+            $result = Invoke-SnipeitMethod -Api "/api/v1/hardware/11" -Method PATCH -Body @{name='Patched' }
             $result.id | Should -Be 11
         }
     }
@@ -1271,10 +1277,11 @@ Describe "Invoke-SnipeitMethod - Debug with body" {
                 Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
                 $debugMessages = [System.Collections.Generic.List[string]]::new()
                 Mock Write-Debug { param($Message) $debugMessages.Add([string]$Message) }
-                Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{name='test'; status_id=1} 5>&1 | Out-Null
+                Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{name='test'; status_id=1 } 5>&1 | Out-Null
                 Should -Invoke Invoke-RestMethod -Times 1
                 ($debugMessages -join "`n") | Should -Match 'status_id'
-            } finally {
+            }
+            finally {
                 $DebugPreference = 'SilentlyContinue'
             }
         }
@@ -1389,7 +1396,8 @@ Describe "Invoke-SnipeitMethod - Throttle with debug output" {
                 Should -Invoke Invoke-RestMethod -Times 1
                 Should -Invoke Start-Sleep -Times 0
                 $debugMessages.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $DebugPreference = 'SilentlyContinue'
             }
         }
@@ -1433,7 +1441,8 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
                 $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware/1" -Verbose 4>&1
                 $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
                 $verboseRecords.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
         }
@@ -1447,7 +1456,8 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
                 $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware/999" -ErrorAction SilentlyContinue -Verbose 4>&1
                 $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
                 $verboseRecords.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
         }
@@ -1461,7 +1471,8 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
                 $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware" -Verbose 4>&1
                 $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
                 $verboseRecords.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
         }
@@ -1475,7 +1486,8 @@ Describe "Invoke-SnipeitMethod - Verbose output" {
                 $stream = Invoke-SnipeitMethod -Api "/api/v1/hardware" -ErrorAction SilentlyContinue -Verbose 4>&1
                 $verboseRecords = @($stream | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] })
                 $verboseRecords.Count | Should -BeGreaterThan 0
-            } finally {
+            }
+            finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
         }
@@ -1535,7 +1547,8 @@ Describe "Invoke-SnipeitMethod - Throttle verbose naptime message" {
                 Mock Start-Sleep {}
                 Invoke-SnipeitMethod -Api "/api/v1/hardware" -Verbose 4>&1 | Out-Null
                 Should -Invoke Start-Sleep -Times 1
-            } finally {
+            }
+            finally {
                 $VerbosePreference = 'SilentlyContinue'
             }
         }
@@ -1579,7 +1592,7 @@ Describe "Invoke-SnipeitMethod - Error response with messages object" {
                     messages = [PSCustomObject]@{ name = @('Name is required'); status_id = @('Status is required') }
                 }
             }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{bad='data'} -ErrorVariable err -ErrorAction SilentlyContinue
+            Invoke-SnipeitMethod -Api "/api/v1/hardware" -Method POST -Body @{bad='data' } -ErrorVariable err -ErrorAction SilentlyContinue
             $err.Count | Should -BeGreaterThan 0
         }
     }
@@ -1617,7 +1630,7 @@ Describe "Invoke-SnipeitMethod - GetParameters skip when ? already in URI" {
     It "Does not append GetParameters when URI already contains ?" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ total = 0 } }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware?existing=param" -GetParameters @{limit=50}
+            Invoke-SnipeitMethod -Api "/api/v1/hardware?existing=param" -GetParameters @{limit=50 }
             Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter { $Uri -like "*existing=param*" }
         }
     }

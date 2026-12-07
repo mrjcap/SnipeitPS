@@ -54,7 +54,8 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
             foreach ($k in $script:sessionKeysToTrack) {
                 if ($script:savedPresence[$k]) {
                     $script:SnipeitPSSession[$k] = $script:savedValues[$k]
-                } elseif ($script:SnipeitPSSession.Contains($k)) {
+                }
+                elseif ($script:SnipeitPSSession.Contains($k)) {
                     $script:SnipeitPSSession.Remove($k)
                 }
             }
@@ -165,7 +166,7 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
             $dest = Join-Path $outDir 'out.zip'
 
             { Save-SnipeitApiFile -Uri 'https://contract.invalid/api/v1/settings/backups/download/a.zip' -OutFile $dest -Session $script:throttledSession -ApiKey $null } |
-                Should -Throw '*Connect-SnipeitPS*'
+            Should -Throw '*Connect-SnipeitPS*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
         }
 
@@ -176,7 +177,7 @@ Describe 'Save-SnipeitBackup session throttling enforcement' {
             New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
             { Save-SnipeitBackup -filename 'x.zip' -path $outDir -Session $emptySession -Confirm:$false } |
-                Should -Throw '*Connect-SnipeitPS*'
+            Should -Throw '*Connect-SnipeitPS*'
             Should -Invoke Invoke-WebRequest -Times 0 -Exactly
             Should -Invoke Invoke-RestMethod -Times 0 -Exactly
         }

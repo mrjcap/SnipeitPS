@@ -2,16 +2,16 @@ BeforeDiscovery {
     Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
     $cases = @(
         @{ Command='Get-SnipeitMaintenanceType'; Inputs=@{}; Method='GET'; Route='maintenance-types'; Fields=@{} },
-        @{ Command='Get-SnipeitMaintenanceType'; Inputs=@{id=2}; Method='GET'; Route='maintenance-types/2'; Fields=@{} },
-        @{ Command='New-SnipeitMaintenanceType'; Inputs=@{name='Inspection'}; Method='POST'; Route='maintenance-types'; Fields=@{name='Inspection'} },
-        @{ Command='Set-SnipeitMaintenanceType'; Inputs=@{id=2;name='Inspection'}; Method='PATCH'; Route='maintenance-types/2'; Fields=@{name='Inspection'} },
-        @{ Command='Remove-SnipeitMaintenanceType'; Inputs=@{id=2}; Method='DELETE'; Route='maintenance-types/2'; Fields=@{} },
-        @{ Command='Complete-SnipeitAssetMaintenance'; Inputs=@{id=2;note='Done'}; Method='POST'; Route='maintenances/2/complete'; Fields=@{note='Done'} },
-        @{ Command='Get-SnipeitAssetMaintenanceNote'; Inputs=@{id=2}; Method='GET'; Route='maintenances/2/notes'; Fields=@{} },
-        @{ Command='New-SnipeitAssetMaintenanceNote'; Inputs=@{id=2;note='Progress'}; Method='POST'; Route='maintenances/2/notes'; Fields=@{note='Progress'} },
-        @{ Command='Set-SnipeitLicenseOwner'; Inputs=@{id=2;assigned_to=3}; Method='POST'; Route='licenses/2/checkout'; Fields=@{target_type='user';assigned_to=3} },
-        @{ Command='Set-SnipeitLicenseOwner'; Inputs=@{id=2;asset_id=4;seat_id=5;notes='Issue'}; Method='POST'; Route='licenses/2/checkout'; Fields=@{target_type='asset';asset_id=4;seat_id=5;notes='Issue'} },
-        @{ Command='Reset-SnipeitLicenseOwner'; Inputs=@{id=2;seat_id=5}; Method='POST'; Route='licenses/2/checkin'; Fields=@{seat_id=5} }
+        @{ Command='Get-SnipeitMaintenanceType'; Inputs=@{id=2 }; Method='GET'; Route='maintenance-types/2'; Fields=@{} },
+        @{ Command='New-SnipeitMaintenanceType'; Inputs=@{name='Inspection' }; Method='POST'; Route='maintenance-types'; Fields=@{name='Inspection' } },
+        @{ Command='Set-SnipeitMaintenanceType'; Inputs=@{id=2;name='Inspection' }; Method='PATCH'; Route='maintenance-types/2'; Fields=@{name='Inspection' } },
+        @{ Command='Remove-SnipeitMaintenanceType'; Inputs=@{id=2 }; Method='DELETE'; Route='maintenance-types/2'; Fields=@{} },
+        @{ Command='Complete-SnipeitAssetMaintenance'; Inputs=@{id=2;note='Done' }; Method='POST'; Route='maintenances/2/complete'; Fields=@{note='Done' } },
+        @{ Command='Get-SnipeitAssetMaintenanceNote'; Inputs=@{id=2 }; Method='GET'; Route='maintenances/2/notes'; Fields=@{} },
+        @{ Command='New-SnipeitAssetMaintenanceNote'; Inputs=@{id=2;note='Progress' }; Method='POST'; Route='maintenances/2/notes'; Fields=@{note='Progress' } },
+        @{ Command='Set-SnipeitLicenseOwner'; Inputs=@{id=2;assigned_to=3 }; Method='POST'; Route='licenses/2/checkout'; Fields=@{target_type='user';assigned_to=3 } },
+        @{ Command='Set-SnipeitLicenseOwner'; Inputs=@{id=2;asset_id=4;seat_id=5;notes='Issue' }; Method='POST'; Route='licenses/2/checkout'; Fields=@{target_type='asset';asset_id=4;seat_id=5;notes='Issue' } },
+        @{ Command='Reset-SnipeitLicenseOwner'; Inputs=@{id=2;seat_id=5 }; Method='POST'; Route='licenses/2/checkin'; Fields=@{seat_id=5 } }
     )
     $mutationCases = @($cases | Where-Object Method -NE 'GET')
 }
@@ -25,14 +25,14 @@ Describe 'Slice A exported HTTP contracts' {
             $script:SnipeitPSSession.apiKey = 'offline-test'
             $script:SnipeitPSSession.throttleLimit = 0
             $script:sliceRequests = [System.Collections.Generic.List[object]]::new()
-        Mock Invoke-RestMethod {
-            $parsed = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json } else { $null }
-            $script:sliceRequests.Add([pscustomobject]@{Uri=$Uri.OriginalString;Method=$Method;Body=$parsed})
-            if ($Method -eq 'GET' -and $Uri.AbsolutePath -match '^/api/v1/maintenance-types/(\d+)$') {
-                return [pscustomobject]@{ id = [int]$Matches[1] }
+            Mock Invoke-RestMethod {
+                $parsed = if ($Body) { [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json } else { $null }
+                $script:sliceRequests.Add([pscustomobject]@{Uri=$Uri.OriginalString;Method=$Method;Body=$parsed })
+                if ($Method -eq 'GET' -and $Uri.AbsolutePath -match '^/api/v1/maintenance-types/(\d+)$') {
+                    return [pscustomobject]@{ id = [int]$Matches[1] }
+                }
+                [pscustomobject]@{status='success';payload=[pscustomobject]@{id=2 };messages='Saved' }
             }
-            [pscustomobject]@{status='success';payload=[pscustomobject]@{id=2};messages='Saved'}
-        }
         }
     }
 
@@ -64,7 +64,7 @@ Describe 'Slice A exported HTTP contracts' {
 
     It '<Command> honors Session' -ForEach $cases {
         $session = InModuleScope SnipeitPS { [SnipeitSession]::new('https://tenant.invalid', (ConvertTo-SecureString 'offline' -AsPlainText -Force)) }
-        $options = @{Session=$session}
+        $options = @{Session=$session }
         if ($Method -ne 'GET') { $options.Confirm = $false }
         & $Command @Inputs @options
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
@@ -93,7 +93,7 @@ Describe 'Slice A exported HTTP contracts' {
                 [pscustomobject]@{ status = 'error'; messages = 'Denied'; payload = $null }
             }
         }
-        $options = @{ErrorAction='Stop'}
+        $options = @{ErrorAction='Stop' }
         if ($Method -ne 'GET') { $options.Confirm = $false }
         { & $Command @Inputs @options } | Should -Throw '*Denied*'
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
@@ -116,7 +116,7 @@ Describe 'Slice A exported HTTP contracts' {
                 throw 'Offline transport failure'
             }
         }
-        $options = @{ErrorAction='Stop'}
+        $options = @{ErrorAction='Stop' }
         if ($Method -ne 'GET') { $options.Confirm = $false }
         { & $Command @Inputs @options } | Should -Throw '*Offline transport failure*'
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
@@ -127,9 +127,9 @@ Describe 'Slice A exported HTTP contracts' {
 
     It 'Get-SnipeitMaintenanceType preserves list filters and paginates rows' {
         InModuleScope SnipeitPS { Mock Invoke-RestMethod {
-            if ($Uri -like '*offset=1*') { [pscustomobject]@{total=2;rows=@(@{id=3})} }
-            else { [pscustomobject]@{total=2;rows=@(@{id=2})} }
-        } }
+                if ($Uri -like '*offset=1*') { [pscustomobject]@{total=2;rows=@(@{id=3 }) } }
+                else { [pscustomobject]@{total=2;rows=@(@{id=2 }) } }
+            } }
         @(Get-SnipeitMaintenanceType -name 'Exact' -search 'Inspect' -deleted $false -sort name -order asc -limit 1 -all).id | Should -Be @(2,3)
         Should -Invoke Invoke-RestMethod -ModuleName SnipeitPS -Times 2 -Exactly -ParameterFilter {
             $Uri -like '*name=Exact*' -and $Uri -like '*deleted=false*' -and $Uri -like '*search=Inspect*'
@@ -138,7 +138,7 @@ Describe 'Slice A exported HTTP contracts' {
 
     It 'Mutation IDs support arrays and property pipelines' {
         Set-SnipeitMaintenanceType -id 2,3 -name 'Updated' -Confirm:$false
-        @([pscustomobject]@{id=4},[pscustomobject]@{id=5}) | Complete-SnipeitAssetMaintenance -Confirm:$false
+        @([pscustomobject]@{id=4 },[pscustomobject]@{id=5 }) | Complete-SnipeitAssetMaintenance -Confirm:$false
         $requests = @(InModuleScope SnipeitPS { $script:sliceRequests.ToArray() })
         $requests.Count | Should -Be 8
         $requests[3].Uri | Should -BeLike '*/maintenance-types/3'
@@ -176,9 +176,9 @@ Describe 'Maintenance relationship semantics' {
         BeforeEach {
             $script:prevRelSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
             $env:SNIPEITPS_SKIP_PREFLIGHT = $null
-            Mock Invoke-SnipeitMethod { [pscustomobject]@{id=2} }
+            Mock Invoke-SnipeitMethod { [pscustomobject]@{id=2 } }
             Mock Resolve-SnipeitMaintenanceTypeId { 9 }
-            $create = @{asset_id=1;supplier_id=2;title='Inspect';start_date='2026-01-01';asset_maintenance_type='9'}
+            $create = @{asset_id=1;supplier_id=2;title='Inspect';start_date='2026-01-01';asset_maintenance_type='9' }
         }
 
         AfterEach {
@@ -203,10 +203,10 @@ Describe 'Maintenance relationship semantics' {
             }
         }
 
-        It 'Set maps canonical server class for <Type>' -TestCases @(@{Type='User'},@{Type='Asset'},@{Type='Location'},@{Type='user'}) {
+        It 'Set maps canonical server class for <Type>' -TestCases @(@{Type='User' },@{Type='Asset' },@{Type='Location' },@{Type='user' }) {
             param($Type)
             Set-SnipeitAssetMaintenance -id 2 -checked_out_to_id 3 -checked_out_to_type $Type -responsible_party_id 4 -Confirm:$false
-            $canonical = @{user='User';asset='Asset';location='Location'}[$Type]
+            $canonical = @{user='User';asset='Asset';location='Location' }[$Type]
             Should -Invoke Invoke-SnipeitMethod -Times 1 -Exactly -ParameterFilter {
                 $Body.checked_out_to_id -eq 3 -and $Body.checked_out_to_type -ceq "App\Models\$canonical" -and $Body.responsible_party_id -eq 4
             }
@@ -221,7 +221,7 @@ Describe 'Maintenance relationship semantics' {
         }
 
         It 'Set rejects incomplete, mismatched or invalid snapshots' {
-            foreach ($pair in @(@{checked_out_to_id=3},@{checked_out_to_type='User'},@{checked_out_to_id=$null;checked_out_to_type='User'},@{checked_out_to_id=3;checked_out_to_type=$null},@{checked_out_to_id=0;checked_out_to_type='User'},@{checked_out_to_id=3;checked_out_to_type='Supplier'})) {
+            foreach ($pair in @(@{checked_out_to_id=3 },@{checked_out_to_type='User' },@{checked_out_to_id=$null;checked_out_to_type='User' },@{checked_out_to_id=3;checked_out_to_type=$null },@{checked_out_to_id=0;checked_out_to_type='User' },@{checked_out_to_id=3;checked_out_to_type='Supplier' })) {
                 { Set-SnipeitAssetMaintenance -id 2 @pair -Confirm:$false } | Should -Throw
             }
             Should -Invoke Invoke-SnipeitMethod -Times 0 -Exactly

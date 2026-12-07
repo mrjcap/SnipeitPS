@@ -16,8 +16,8 @@ Describe 'Restore-SnipeitConsumable public contract' {
         $markdown | Should -Not -Match '\{\{.*?\}\}'
         [xml]$maml = [IO.File]::ReadAllText("$PSScriptRoot/../SnipeitPS/en-US/SnipeitPS-help.xml")
         $nodes = @($maml.SelectNodes('//*[local-name()="command"]') | Where-Object {
-            $_.SelectSingleNode('./*[local-name()="details"]/*[local-name()="name"]').InnerText -eq 'Restore-SnipeitConsumable'
-        })
+                $_.SelectSingleNode('./*[local-name()="details"]/*[local-name()="name"]').InnerText -eq 'Restore-SnipeitConsumable'
+            })
         $nodes.Count | Should -Be 1
         $nodes[0].OuterXml | Should -Not -Match '\{\{.*?\}\}'
         $parameters = @($nodes[0].SelectNodes('./*[local-name()="parameters"]/*[local-name()="parameter"]/*[local-name()="name"]') | ForEach-Object InnerText)
@@ -70,7 +70,7 @@ Describe 'Restore-SnipeitConsumable public contract' {
 
             It 'binds inventory id and consumable_id properties without sending object fields' {
                 @([pscustomobject]@{ id = 7; notes = 'not a request field' }, [pscustomobject]@{ consumable_id = 8 }) |
-                    Restore-SnipeitConsumable -Unarchive:$Unarchive -Session $script:restoreSession -Confirm:$false
+                Restore-SnipeitConsumable -Unarchive:$Unarchive -Session $script:restoreSession -Confirm:$false
                 $script:restoreCalls.Uri | Should -Be @("https://restore.invalid/api/v1/consumables/7/$Mode", "https://restore.invalid/api/v1/consumables/8/$Mode")
                 $script:restoreCalls.Count | Should -Be 2
                 $script:restoreCalls.Json | Should -Be @('{}', '{}')

@@ -16,11 +16,11 @@ Describe 'Add-SnipeitKitItem' {
             Mock Invoke-SnipeitMethod -ModuleName SnipeitPS {
                 param($Route, $Method, $Body, $Session)
                 $script:capturedCalls.Add(@{
-                    Route   = $Route
-                    Method  = $Method
-                    Body    = $Body
-                    Session = $Session
-                })
+                        Route   = $Route
+                        Method  = $Method
+                        Body    = $Body
+                        Session = $Session
+                    })
                 return [pscustomobject]@{ status = 'success'; messages = 'Model added' }
             }
 
