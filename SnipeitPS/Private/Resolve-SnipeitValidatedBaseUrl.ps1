@@ -27,9 +27,11 @@ function Resolve-SnipeitValidatedBaseUrl {
 
     $rawUrl = if ($null -eq $Url) {
         ''
-    } elseif ($Url -is [System.Uri]) {
+    }
+    elseif ($Url -is [System.Uri]) {
         $Url.OriginalString
-    } else {
+    }
+    else {
         [string]$Url
     }
 

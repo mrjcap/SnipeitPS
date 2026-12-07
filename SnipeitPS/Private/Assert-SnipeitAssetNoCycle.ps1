@@ -58,9 +58,11 @@ function Assert-SnipeitAssetNoCycle {
         }
         $assigned = if ($targetAsset -is [System.Collections.IDictionary]) {
             if ($targetAsset.Contains('assigned_to')) { $targetAsset['assigned_to'] } else { $null }
-        } elseif ($null -ne $targetAsset.PSObject.Properties['assigned_to']) {
+        }
+        elseif ($null -ne $targetAsset.PSObject.Properties['assigned_to']) {
             $targetAsset.assigned_to
-        } else {
+        }
+        else {
             $null
         }
         if ($null -eq $assigned) {
@@ -70,16 +72,20 @@ function Assert-SnipeitAssetNoCycle {
         $assignedIsDict = $assigned -is [System.Collections.IDictionary]
         $assignedType = if ($assignedIsDict) {
             if ($assigned.Contains('type')) { [string]$assigned['type'] } else { '' }
-        } elseif ($null -ne $assigned.PSObject.Properties['type']) {
+        }
+        elseif ($null -ne $assigned.PSObject.Properties['type']) {
             [string]$assigned.type
-        } else {
+        }
+        else {
             ''
         }
         $assignedIdRaw = if ($assignedIsDict) {
             if ($assigned.Contains('id')) { $assigned['id'] } else { $null }
-        } elseif ($null -ne $assigned.PSObject.Properties['id']) {
+        }
+        elseif ($null -ne $assigned.PSObject.Properties['id']) {
             $assigned.id
-        } else {
+        }
+        else {
             $null
         }
         if ($assignedType -ne 'asset') {

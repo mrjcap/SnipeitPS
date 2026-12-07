@@ -38,7 +38,8 @@ function Test-SnipeitUploadResult {
         if ($obj -is [System.Collections.IDictionary]) {
             if ($null -ne $obj.PSObject.Methods['ContainsKey']) {
                 if ($obj.ContainsKey($key)) { return @{ Found = $true; Value = $obj[$key] } }
-            } elseif ($obj.Contains($key)) {
+            }
+            elseif ($obj.Contains($key)) {
                 return @{ Found = $true; Value = $obj[$key] }
             }
             return @{ Found = $false; Value = $null }
@@ -71,9 +72,11 @@ function Test-SnipeitUploadResult {
 
     $candidates = if ($null -ne $rows) {
         @($rows)
-    } elseif ($payloadInfo.Found -and $null -ne $payload) {
+    }
+    elseif ($payloadInfo.Found -and $null -ne $payload) {
         @($payload)
-    } else {
+    }
+    else {
         @($Result)
     }
     $missingDisk = [System.Collections.Generic.List[string]]::new()

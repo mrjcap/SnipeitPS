@@ -14,17 +14,20 @@ function ConvertTo-SnipeitResourceIdentity {
     if ($Route -match '/users/[^/]+/(accessories|licenses|consumables)(?:\?|$)') {
         $resourceKey = @{ accessories = 'accessory'; licenses = 'license'; consumables = 'consumable' }[$Matches[1]]
         $relatedIdProperty = if ($resourceKey -eq 'license') { 'seat_id' } else { 'checkout_id' }
-    } elseif ($Route -match '/account/requestable/(models|accessories|consumables|components|licenses)(?:\?|$)') {
+    }
+    elseif ($Route -match '/account/requestable/(models|accessories|consumables|components|licenses)(?:\?|$)') {
         $requestableKey = @{ models = 'model'; accessories = 'accessory'; consumables = 'consumable'; components = 'component'; licenses = 'license' }[$Matches[1]]
         $relatedIdProperty = "${requestableKey}_id"
-    } elseif ($Route -notmatch '/(?:account/)?requests(?:\?|$)') {
+    }
+    elseif ($Route -notmatch '/(?:account/)?requests(?:\?|$)') {
         return $InputObject
     }
     if ($null -eq $InputObject) { return }
 
     $record = if ($InputObject -is [System.Collections.IDictionary]) {
         [pscustomobject]$InputObject
-    } else {
+    }
+    else {
         $InputObject.PSObject.Copy()
     }
     if (-not $record.PSObject.Properties['id']) { return $InputObject }
@@ -50,7 +53,8 @@ function ConvertTo-SnipeitResourceIdentity {
             $record | Add-Member -NotePropertyName $resourceIdProperty -NotePropertyValue $resourceId
         }
         if ($NormalizeIdentity) { $record.id = $resourceId }
-    } elseif ($NormalizeIdentity) {
+    }
+    elseif ($NormalizeIdentity) {
         $record.PSObject.Properties.Remove('id')
     }
     $record

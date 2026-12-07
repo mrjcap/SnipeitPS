@@ -33,7 +33,8 @@ function Invoke-SnipeitSelectListPage {
         $pagination = if ($rawResponse -is [System.Collections.IDictionary]) { $rawResponse['pagination'] } else { $rawResponse.pagination }
         $more = if ($null -ne $pagination) {
             if ($pagination -is [System.Collections.IDictionary]) { [bool]$pagination['more'] } else { [bool]$pagination.more }
-        } else {
+        }
+        else {
             $false
         }
         $resultCount = if ($null -eq $results) { 0 } else { @($results).Count }

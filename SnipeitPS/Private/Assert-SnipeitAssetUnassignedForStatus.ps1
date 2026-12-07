@@ -49,9 +49,11 @@ function Assert-SnipeitAssetUnassignedForStatus {
 
     $statusType = if ($status -is [System.Collections.IDictionary]) {
         if ($status.Contains('type')) { [string]$status['type'] } else { $null }
-    } elseif ($null -ne $status.PSObject.Properties['type']) {
+    }
+    elseif ($null -ne $status.PSObject.Properties['type']) {
         [string]$status.type
-    } else {
+    }
+    else {
         $null
     }
 
@@ -70,9 +72,11 @@ function Assert-SnipeitAssetUnassignedForStatus {
         }
         $assignedTo = if ($asset -is [System.Collections.IDictionary]) {
             if ($asset.Contains('assigned_to')) { $asset['assigned_to'] } else { $null }
-        } elseif ($null -ne $asset.PSObject.Properties['assigned_to']) {
+        }
+        elseif ($null -ne $asset.PSObject.Properties['assigned_to']) {
             $asset.assigned_to
-        } else {
+        }
+        else {
             $null
         }
         if ($null -ne $assignedTo) {

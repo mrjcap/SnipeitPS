@@ -60,18 +60,23 @@ function Expand-SnipeitMethodResponse {
 
     if ($hasPayload) {
         $result = & $getVal 'payload'
-    } elseif ($hasRows) {
+    }
+    elseif ($hasRows) {
         $rows = & $getVal 'rows'
         if ($null -eq $rows -or ($rows -is [System.Collections.ICollection] -and $rows.Count -eq 0)) {
             $result = @()
-        } else {
+        }
+        else {
             $result = $rows
         }
-    } elseif ($statusVal -eq 'success' -and $messagesVal) {
+    }
+    elseif ($statusVal -eq 'success' -and $messagesVal) {
         $result = $null
-    } elseif ($hasTotal -and ((& $getVal 'total') -eq 0)) {
+    }
+    elseif ($hasTotal -and ((& $getVal 'total') -eq 0)) {
         $result = @()
-    } else {
+    }
+    else {
         $result = $Response
     }
 
@@ -82,7 +87,8 @@ function Expand-SnipeitMethodResponse {
                     $item.PSObject.TypeNames.Insert(0, $TypeName)
                 }
             }
-        } elseif ($result -is [System.Management.Automation.PSObject] -and -not $result.PSObject.TypeNames.Contains($TypeName)) {
+        }
+        elseif ($result -is [System.Management.Automation.PSObject] -and -not $result.PSObject.TypeNames.Contains($TypeName)) {
             $result.PSObject.TypeNames.Insert(0, $TypeName)
         }
     }

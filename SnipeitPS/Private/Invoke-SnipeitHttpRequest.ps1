@@ -85,13 +85,16 @@ function Invoke-SnipeitHttpRequest {
         if ($sessApiKey -is [System.Security.SecureString]) {
             if ($script:IsPowerShell7) {
                 $Token = ConvertFrom-SecureString -SecureString $sessApiKey -AsPlainText
-            } else {
+            }
+            else {
                 $Token = (New-Object System.Management.Automation.PSCredential("user", $sessApiKey)).GetNetworkCredential().Password
             }
-        } else {
+        }
+        else {
             $Token = [string]$sessApiKey
         }
-    } else {
+    }
+    else {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
     }
 
@@ -125,13 +128,16 @@ function Invoke-SnipeitHttpRequest {
     if ($Request.ContainsKey('Form') -and $null -ne $Request['Form']) {
         $splatParameters['Form'] = $Request['Form']
         $_headers.Remove('Content-Type')
-    } elseif ($Request.ContainsKey('Body') -and $null -ne $Request['Body']) {
+    }
+    elseif ($Request.ContainsKey('Body') -and $null -ne $Request['Body']) {
         $bodyVal = $Request['Body']
         if ($bodyVal -is [byte[]] -or $bodyVal -is [System.IO.Stream]) {
             $splatParameters['Body'] = $bodyVal
-        } elseif ($bodyVal -is [string]) {
+        }
+        elseif ($bodyVal -is [string]) {
             $splatParameters['Body'] = [System.Text.Encoding]::UTF8.GetBytes($bodyVal)
-        } else {
+        }
+        else {
             $splatParameters['Body'] = [System.Text.Encoding]::UTF8.GetBytes(($bodyVal | ConvertTo-Json -Depth 10 -Compress))
         }
     }
@@ -174,7 +180,8 @@ function Invoke-SnipeitHttpRequest {
             if ($null -ne $httpError.Exception.Response) {
                 $statusCode = [int]$httpError.Exception.Response.StatusCode
             }
-        } catch {
+        }
+        catch {
             Write-Debug "Failed to extract HTTP status code: $_"
         }
 
@@ -182,7 +189,8 @@ function Invoke-SnipeitHttpRequest {
             if ($httpError.ErrorDetails -and $httpError.ErrorDetails.Message) {
                 $responseBody = $httpError.ErrorDetails.Message
             }
-        } else {
+        }
+        else {
             $stream = $null
             $reader = $null
             try {
@@ -194,9 +202,11 @@ function Invoke-SnipeitHttpRequest {
                         $responseBody = $reader.ReadToEnd()
                     }
                 }
-            } catch {
+            }
+            catch {
                 Write-Debug "Could not read error response stream: $_"
-            } finally {
+            }
+            finally {
                 if ($null -ne $reader) { $reader.Dispose() }
                 if ($null -ne $stream) { $stream.Dispose() }
             }
@@ -205,7 +215,8 @@ function Invoke-SnipeitHttpRequest {
         if ($responseBody -match '(?si)<html.*?>.*?<title>(.*?)</title>') {
             $htmlTitle = $matches[1].Trim()
             $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
-        } elseif ($responseBody -match '(?si)<html') {
+        }
+        elseif ($responseBody -match '(?si)<html') {
             $responseBody = "Server returned HTML error response instead of JSON. Please check server availability."
         }
 
@@ -216,10 +227,12 @@ function Invoke-SnipeitHttpRequest {
         if ($statusCode -eq 429) {
             $category = [System.Management.Automation.ErrorCategory]::ResourceUnavailable
             $errorId = 'SnipeitRateLimitError'
-        } elseif ($statusCode -in @(401, 403)) {
+        }
+        elseif ($statusCode -in @(401, 403)) {
             $category = [System.Management.Automation.ErrorCategory]::AuthenticationError
             $errorId = 'SnipeitAuthError'
-        } elseif ($statusCode -eq 422) {
+        }
+        elseif ($statusCode -eq 422) {
             $category = [System.Management.Automation.ErrorCategory]::InvalidData
             $errorId = 'SnipeitValidationError'
         }
@@ -230,7 +243,8 @@ function Invoke-SnipeitHttpRequest {
             try {
                 $jsonObj = $responseBody | ConvertFrom-Json -ErrorAction Stop
                 $responseParsed = $true
-            } catch { Write-Debug "Response body is not valid JSON: $_" }
+            }
+            catch { Write-Debug "Response body is not valid JSON: $_" }
         }
 
         if ($null -ne $jsonObj -and $jsonObj.status -in @('error', 'import-errors')) {
@@ -257,9 +271,11 @@ function Invoke-SnipeitHttpRequest {
 
         $targetPayload = if ($LegacyErrors) {
             $reqUri
-        } elseif ($null -ne $jsonObj -and ($jsonObj.status -eq 'import-errors' -or $jsonObj.status -eq 'error')) {
+        }
+        elseif ($null -ne $jsonObj -and ($jsonObj.status -eq 'import-errors' -or $jsonObj.status -eq 'error')) {
             $jsonObj
-        } else {
+        }
+        else {
             [pscustomobject]@{
                 Uri        = $reqUri
                 Method     = $reqMethod
@@ -271,7 +287,8 @@ function Invoke-SnipeitHttpRequest {
             foreach ($k in @('password', 'password_confirmation', 'ldaptest_password', 'apiKey', 'api_key', 'token', 'secret')) {
                 if ($targetPayload.ContainsKey($k)) { $targetPayload[$k] = '[REDACTED]' }
             }
-        } elseif ($targetPayload -is [System.Management.Automation.PSCustomObject]) {
+        }
+        elseif ($targetPayload -is [System.Management.Automation.PSCustomObject]) {
             $targetPayload = $targetPayload.PSObject.Copy()
             foreach ($k in @('password', 'password_confirmation', 'ldaptest_password', 'apiKey', 'api_key', 'token', 'secret')) {
                 if ($null -ne $targetPayload.PSObject.Properties[$k]) { $targetPayload.$k = '[REDACTED]' }
@@ -280,7 +297,8 @@ function Invoke-SnipeitHttpRequest {
 
         $errMessage = if ($responseBody) {
             "${codeDisplay}error from Snipe-IT API: $responseBody"
-        } else {
+        }
+        else {
             "${codeDisplay}error from Snipe-IT API with no response body: $($httpError.Exception.Message)"
         }
 

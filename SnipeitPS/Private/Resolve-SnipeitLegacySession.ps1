@@ -75,7 +75,8 @@ function Resolve-SnipeitLegacySession {
                 if ($script:SnipeitPSSession.Contains('apiKey')) {
                     $baseApiKeyRaw = $script:SnipeitPSSession['apiKey']
                 }
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
         }
@@ -84,7 +85,8 @@ function Resolve-SnipeitLegacySession {
         if ($null -ne $baseUrlRaw -and -not [string]::IsNullOrWhiteSpace([string]$baseUrlRaw)) {
             try {
                 $validatedBaseUrl = Resolve-SnipeitValidatedBaseUrl -Url $baseUrlRaw -ParameterName 'Session.Url'
-            } catch {
+            }
+            catch {
                 $validatedBaseUrl = $null
             }
         }
@@ -92,14 +94,15 @@ function Resolve-SnipeitLegacySession {
         $hasBaseApiKey = $false
         if ($baseApiKeyRaw -is [System.Security.SecureString]) {
             $hasBaseApiKey = $baseApiKeyRaw.Length -gt 0
-        } elseif ($null -ne $baseApiKeyRaw) {
+        }
+        elseif ($null -ne $baseApiKeyRaw) {
             $hasBaseApiKey = -not [string]::IsNullOrWhiteSpace([string]$baseApiKeyRaw)
         }
 
         $matchesBaseUrl = $false
         if ($null -ne $validatedLegacyUrl -and $null -ne $validatedBaseUrl) {
             $matchesBaseUrl = $validatedLegacyUrl.Origin.Equals($validatedBaseUrl.Origin, [System.StringComparison]::OrdinalIgnoreCase) -and
-                $validatedLegacyUrl.BasePath.Equals($validatedBaseUrl.BasePath, [System.StringComparison]::Ordinal)
+            $validatedLegacyUrl.BasePath.Equals($validatedBaseUrl.BasePath, [System.StringComparison]::Ordinal)
         }
 
         $effectiveUrl = $null
@@ -110,14 +113,16 @@ function Resolve-SnipeitLegacySession {
             $effectiveUrl = $validatedLegacyUrl.Url
             $effectiveKey = $secureApiKey
             $shareBaseThrottle = $matchesBaseUrl
-        } elseif ($hasApiKey) {
+        }
+        elseif ($hasApiKey) {
             if ($null -eq $validatedBaseUrl) {
                 throw [System.InvalidOperationException]::new('Please use Connect-SnipeitPS or supply -url when using -apiKey.')
             }
             $effectiveUrl = $validatedBaseUrl.Url
             $effectiveKey = $secureApiKey
             $shareBaseThrottle = $true
-        } else {
+        }
+        else {
             if (-not $matchesBaseUrl) {
                 if ($hasBaseApiKey) {
                     throw [System.InvalidOperationException]::new('Legacy -url override targeting a different host or base path requires -apiKey to prevent sending the active session API key to another application.')
@@ -130,7 +135,8 @@ function Resolve-SnipeitLegacySession {
             $effectiveUrl = $validatedLegacyUrl.Url
             if ($baseApiKeyRaw -is [System.Security.SecureString]) {
                 $effectiveKey = $baseApiKeyRaw
-            } else {
+            }
+            else {
                 $baseConvertParams = @{
                     Force       = $true
                     AsPlainText = $true
@@ -161,7 +167,8 @@ function Resolve-SnipeitLegacySession {
                 }
                 if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
                     $sharedQueue = $script:SnipeitPSSession['throttledRequests']
-                } else {
+                }
+                else {
                     $sharedQueue = [System.Collections.Generic.Queue[long]]::new()
                     if ($script:SnipeitPSSession.Contains('throttledRequests') -and $null -ne $script:SnipeitPSSession['throttledRequests']) {
                         $existing = [long[]]@($script:SnipeitPSSession['throttledRequests'])
@@ -180,7 +187,8 @@ function Resolve-SnipeitLegacySession {
                 if ($script:SnipeitPSSession.Contains('lastRequestFileTime') -and $null -ne $script:SnipeitPSSession['lastRequestFileTime']) {
                     $resolvedSession.LastRequestFileTime = [long]$script:SnipeitPSSession['lastRequestFileTime']
                 }
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
             $resolvedSession.ThrottledRequests = $sharedQueue

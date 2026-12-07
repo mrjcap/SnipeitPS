@@ -37,9 +37,11 @@ function Save-SnipeitApiFile {
 
     $sessApiKey = if ($PSBoundParameters.ContainsKey('ApiKey')) {
         $ApiKey
-    } elseif ($activeSession -is [System.Collections.IDictionary]) {
+    }
+    elseif ($activeSession -is [System.Collections.IDictionary]) {
         $activeSession['apiKey']
-    } else {
+    }
+    else {
         $activeSession.ApiKey
     }
     if ($null -eq $sessApiKey -or
@@ -51,16 +53,19 @@ function Save-SnipeitApiFile {
     if ($sessApiKey -is [System.Security.SecureString]) {
         if ($script:IsPowerShell7) {
             $Token = ConvertFrom-SecureString -SecureString $sessApiKey -AsPlainText
-        } else {
+        }
+        else {
             $Token = (New-Object System.Management.Automation.PSCredential("user", $sessApiKey)).GetNetworkCredential().Password
         }
-    } else {
+    }
+    else {
         $Token = [string]$sessApiKey
     }
 
     $resolvedOutFile = if ([System.IO.Path]::IsPathRooted($OutFile)) {
         $OutFile
-    } else {
+    }
+    else {
         [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $OutFile))
     }
 
@@ -97,7 +102,8 @@ function Save-SnipeitApiFile {
     try {
         try {
             $response = Invoke-WebRequest @splat
-        } catch {
+        }
+        catch {
             $httpError = $_
             $statusCode = $null
             $contentType = ''
@@ -107,17 +113,20 @@ function Save-SnipeitApiFile {
                 try {
                     if ($errResp.PSObject.Properties['Content'] -and $null -ne $errResp.Content -and $errResp.Content.PSObject.Properties['Headers'] -and $null -ne $errResp.Content.Headers -and $null -ne $errResp.Content.Headers.ContentType) {
                         $contentType = [string]$errResp.Content.Headers.ContentType.MediaType
-                    } elseif ($errResp.PSObject.Properties['ContentType'] -and $null -ne $errResp.ContentType) {
+                    }
+                    elseif ($errResp.PSObject.Properties['ContentType'] -and $null -ne $errResp.ContentType) {
                         $contentType = [string]$errResp.ContentType
                     }
-                } catch { Write-Debug "Could not extract HTTP Content-Type: $_" }
+                }
+                catch { Write-Debug "Could not extract HTTP Content-Type: $_" }
             }
             $responseBody = $null
             if ($script:IsPowerShell7) {
                 if ($httpError.ErrorDetails -and $httpError.ErrorDetails.Message) {
                     $responseBody = $httpError.ErrorDetails.Message
                 }
-            } else {
+            }
+            else {
                 $stream = $null
                 $reader = $null
                 try {
@@ -128,9 +137,11 @@ function Save-SnipeitApiFile {
                             $responseBody = $reader.ReadToEnd()
                         }
                     }
-                } catch {
+                }
+                catch {
                     Write-Debug "Could not read error response stream: $_"
-                } finally {
+                }
+                finally {
                     if ($null -ne $reader) { $reader.Dispose() }
                     if ($null -ne $stream) { $stream.Dispose() }
                 }
@@ -141,7 +152,8 @@ function Save-SnipeitApiFile {
                 $htmlTitle = $matches[1].Trim()
                 $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
                 $isHtml = $true
-            } elseif ($responseBody -match '(?si)<html' -or $isHtml) {
+            }
+            elseif ($responseBody -match '(?si)<html' -or $isHtml) {
                 $responseBody = "Server returned HTML error response instead of file content. Please check server availability."
                 $isHtml = $true
             }
@@ -154,7 +166,8 @@ function Save-SnipeitApiFile {
                 if ($statusCode -eq 429) {
                     $category = [System.Management.Automation.ErrorCategory]::ResourceUnavailable
                     $errorId = 'SnipeitRateLimitError'
-                } elseif ($statusCode -in @(401, 403)) {
+                }
+                elseif ($statusCode -in @(401, 403)) {
                     $category = [System.Management.Automation.ErrorCategory]::AuthenticationError
                     $errorId = 'SnipeitAuthError'
                 }
@@ -186,15 +199,18 @@ function Save-SnipeitApiFile {
                         $errMsg = if ($parsed.messages) {
                             if ($parsed.messages -is [string]) {
                                 $parsed.messages
-                            } else {
+                            }
+                            else {
                                 ($parsed.messages.PSObject.Properties | ForEach-Object { "$($_.Name): $($_.Value)" }) -join '; '
                             }
-                        } else {
+                        }
+                        else {
                             "Snipe-IT API returned error for file download."
                         }
                     }
                 }
-            } catch {
+            }
+            catch {
                 Write-Debug "Binary content that cannot parse as JSON is valid attachment data: $_"
             }
         }
@@ -212,7 +228,8 @@ function Save-SnipeitApiFile {
 
         if ($Force -and (Test-Path -LiteralPath $resolvedOutFile -PathType Leaf)) {
             [System.IO.File]::Replace($tempFile, $resolvedOutFile, [System.Management.Automation.Language.NullString]::Value)
-        } else {
+        }
+        else {
             [System.IO.File]::Move($tempFile, $resolvedOutFile)
         }
 
@@ -220,7 +237,8 @@ function Save-SnipeitApiFile {
         if ($null -ne $response -and $null -ne $response.Headers) {
             if ($response.Headers -is [System.Collections.IDictionary] -and $response.Headers.Contains('Content-Type')) {
                 $contentType = [string]$response.Headers['Content-Type']
-            } elseif ($null -ne $response.Headers['Content-Type']) {
+            }
+            elseif ($null -ne $response.Headers['Content-Type']) {
                 $contentType = [string]$response.Headers['Content-Type']
             }
         }
@@ -236,7 +254,8 @@ function Save-SnipeitApiFile {
             Length      = $downloadLength
             ContentType = $contentType
         }
-    } finally {
+    }
+    finally {
         if (Test-Path -LiteralPath $tempFile) {
             Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
         }

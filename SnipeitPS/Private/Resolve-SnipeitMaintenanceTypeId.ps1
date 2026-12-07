@@ -19,12 +19,15 @@ function Resolve-SnipeitMaintenanceTypeId {
                 $hasContainsKey = $null -ne $_.PSObject.Methods['ContainsKey']
                 if (($hasContainsKey -and $_.ContainsKey('name')) -or (-not $hasContainsKey -and $_.Contains('name'))) {
                     $_['name']
-                } else {
+                }
+                else {
                     ''
                 }
-            } elseif ($_.PSObject.Properties['name']) {
+            }
+            elseif ($_.PSObject.Properties['name']) {
                 $_.name
-            } else {
+            }
+            else {
                 ''
             }
             [System.Net.WebUtility]::HtmlDecode([string]$rawLabel) -ceq $Name

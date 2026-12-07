@@ -52,7 +52,8 @@ function ConvertFrom-SnipeitApiResponse {
         if ($messagesVal -is [System.Management.Automation.PSCustomObject] -or $messagesVal -is [System.Collections.IDictionary]) {
             $msgProps = if ($messagesVal -is [System.Collections.IDictionary]) {
                 $messagesVal.GetEnumerator()
-            } else {
+            }
+            else {
                 $messagesVal.PSObject.Properties
             }
             foreach ($prop in $msgProps) {
@@ -62,18 +63,21 @@ function ConvertFrom-SnipeitApiResponse {
                     foreach ($msg in $fieldErrors) {
                         $formattedParts.Add("Validation failed for '$fieldName': $msg")
                     }
-                } else {
+                }
+                else {
                     $formattedParts.Add("Validation failed for '$fieldName': $fieldErrors")
                 }
             }
             $errMsg = $formattedParts -join [System.Environment]::NewLine
-        } else {
+        }
+        else {
             $errMsg = if ($messagesVal) { ($messagesVal | Out-String).Trim() } else { "Snipe-IT API returned error status: $statusVal." }
         }
 
         $targetPayload = if ($Response -is [System.Management.Automation.PSCustomObject]) {
             $Response.PSObject.Copy()
-        } else {
+        }
+        else {
             $Response
         }
         $errRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -149,7 +153,8 @@ function ConvertFrom-SnipeitApiResponse {
                     }
                     $item
                 }
-            } else {
+            }
+            else {
                 if ($ResultTypeName -and $Response -is [System.Management.Automation.PSObject] -and -not $Response.PSObject.TypeNames.Contains($ResultTypeName)) {
                     $Response.PSObject.TypeNames.Insert(0, $ResultTypeName)
                 }
@@ -181,12 +186,15 @@ function ConvertFrom-SnipeitApiResponse {
 
             if ($hasPayload) {
                 $result = & $getProp $Response 'payload'
-            } elseif ($hasRows) {
+            }
+            elseif ($hasRows) {
                 $rows = & $getProp $Response 'rows'
                 $result = if ($null -eq $rows -or ($rows -is [System.Collections.ICollection] -and $rows.Count -eq 0)) { @() } else { $rows }
-            } elseif ($hasTotal -and ((& $getProp $Response 'total') -eq 0)) {
+            }
+            elseif ($hasTotal -and ((& $getProp $Response 'total') -eq 0)) {
                 $result = @()
-            } else {
+            }
+            else {
                 $result = $Response
             }
 
@@ -197,7 +205,8 @@ function ConvertFrom-SnipeitApiResponse {
                     }
                     $item
                 }
-            } else {
+            }
+            else {
                 if ($ResultTypeName -and $result -is [System.Management.Automation.PSObject] -and -not $result.PSObject.TypeNames.Contains($ResultTypeName)) {
                     $result.PSObject.TypeNames.Insert(0, $ResultTypeName)
                 }

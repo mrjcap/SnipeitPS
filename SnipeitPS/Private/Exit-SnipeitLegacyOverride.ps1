@@ -18,7 +18,8 @@ function Exit-SnipeitLegacyOverride {
             try {
                 $script:SnipeitPSSession['legacyUrl'] = $null
                 $script:SnipeitPSSession['legacyApiKey'] = $null
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
         }

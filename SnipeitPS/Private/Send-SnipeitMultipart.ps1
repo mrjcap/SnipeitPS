@@ -74,7 +74,8 @@ function Send-SnipeitMultipart {
             $fs = [System.IO.File]::OpenRead($file)
             try {
                 $fs.CopyTo($bodyStream)
-            } finally {
+            }
+            finally {
                 $fs.Dispose()
             }
             & $writeString "$crlf"
@@ -101,7 +102,8 @@ function Send-SnipeitMultipart {
             $convertArgs['ResultTypeName'] = $ResultTypeName
         }
         return (ConvertFrom-SnipeitApiResponse @convertArgs)
-    } finally {
+    }
+    finally {
         if ($null -ne $bodyStream) { $bodyStream.Dispose() }
         if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath -Force }
     }

@@ -85,14 +85,18 @@ function Get-ParameterValue {
                 $paramAsts = if ($ast -is [System.Management.Automation.Language.FunctionDefinitionAst]) {
                     if ($null -ne $ast.Body -and $null -ne $ast.Body.ParamBlock) {
                         $ast.Body.ParamBlock.Parameters
-                    } elseif ($null -ne $ast.Parameters) {
+                    }
+                    elseif ($null -ne $ast.Parameters) {
                         $ast.Parameters
-                    } else {
+                    }
+                    else {
                         @()
                     }
-                } elseif ($ast -is [System.Management.Automation.Language.ScriptBlockAst] -and $null -ne $ast.ParamBlock) {
+                }
+                elseif ($ast -is [System.Management.Automation.Language.ScriptBlockAst] -and $null -ne $ast.ParamBlock) {
                     $ast.ParamBlock.Parameters
-                } else {
+                }
+                else {
                     @()
                 }
 
@@ -106,7 +110,8 @@ function Get-ParameterValue {
                         if ($null -ne $defaultVal) {
                             $computed[$paramName] = $defaultVal
                         }
-                    } catch {
+                    }
+                    catch {
                         Write-Debug "Skipping non-constant default for parameter '$paramName': $_"
                     }
                 }
@@ -117,7 +122,8 @@ function Get-ParameterValue {
                         $script:SnipeitParameterDefaultCache.Add($commandScriptBlock, $computed)
                         $cached = $computed
                     }
-                } finally {
+                }
+                finally {
                     [System.Threading.Monitor]::Exit($script:SnipeitParameterDefaultCacheSyncRoot)
                 }
             }
@@ -158,7 +164,8 @@ function Get-ParameterValue {
             if (-not $excludeLookup.Contains($key)) {
                 $inBoundParameters = if ($null -ne $BoundParameters) {
                     if ($boundHasContainsKey) { $BoundParameters.ContainsKey($key) } else { $BoundParameters.Contains($key) }
-                } else {
+                }
+                else {
                     $false
                 }
                 if ($inBoundParameters) {
@@ -171,14 +178,16 @@ function Get-ParameterValue {
                 $defaultCandidate = $null
                 $inDefaultValues = if ($null -ne $DefaultValues) {
                     if ($defaultHasContainsKey) { $DefaultValues.ContainsKey($key) } else { $DefaultValues.Contains($key) }
-                } else {
+                }
+                else {
                     $false
                 }
 
                 if ($inDefaultValues) {
                     $hasDefault = $true
                     $defaultCandidate = $DefaultValues[$key]
-                } elseif ($declaredDefaults.ContainsKey($key)) {
+                }
+                elseif ($declaredDefaults.ContainsKey($key)) {
                     $hasDefault = $true
                     $fromCache = $true
                     $defaultCandidate = $declaredDefaults[$key]
@@ -191,24 +200,29 @@ function Get-ParameterValue {
 
                     $paramType = if ($null -ne $parameter.Value -and $parameter.Value.PSObject.Properties['ParameterType']) {
                         $parameter.Value.ParameterType
-                    } else {
+                    }
+                    else {
                         $null
                     }
                     if ($null -ne $paramType -and -not ($defaultCandidate -is $paramType)) {
                         try {
                             $defaultCandidate = [System.Management.Automation.LanguagePrimitives]::ConvertTo($defaultCandidate, $paramType)
-                        } catch {
+                        }
+                        catch {
                             Write-Debug "Could not coerce default for parameter '$key' to $($paramType.FullName): $_"
                         }
                     }
 
                     $isImpliedDefault = if ($null -eq $defaultCandidate) {
                         $true
-                    } elseif ($defaultCandidate -is [array]) {
+                    }
+                    elseif ($defaultCandidate -is [array]) {
                         $defaultCandidate.Count -eq 0
-                    } elseif ($null -ne $paramType) {
+                    }
+                    elseif ($null -ne $paramType) {
                         $defaultCandidate -eq ($null -as $paramType)
-                    } else {
+                    }
+                    else {
                         $false
                     }
                     if (-not $isImpliedDefault) {

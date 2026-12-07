@@ -26,9 +26,11 @@ function ConvertTo-GetParameter {
                         $queryParts.Add("${encodedKey}%5B%5D=$encodedItem")
                     }
                 }
-            } elseif ($val -is [bool]) {
+            }
+            elseif ($val -is [bool]) {
                 $queryParts.Add("$encodedKey=$(if ($val) { 'true' } else { 'false' })")
-            } else {
+            }
+            else {
                 $queryParts.Add("$encodedKey=$([System.Net.WebUtility]::UrlEncode([string]$val))")
             }
         }

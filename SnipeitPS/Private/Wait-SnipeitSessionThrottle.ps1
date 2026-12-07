@@ -30,7 +30,8 @@ function Wait-SnipeitSessionThrottle {
 
     $sessionLock = if ($Session -is [System.Collections.IDictionary] -and $null -ne $Session.SyncRoot) {
         $Session.SyncRoot
-    } else {
+    }
+    else {
         $Session
     }
 
@@ -41,7 +42,8 @@ function Wait-SnipeitSessionThrottle {
         $cutoff = $nowFileTime - $periodTicks
         if ($Session -is [System.Collections.IDictionary]) {
             $queue = $Session['throttledRequests']
-        } else {
+        }
+        else {
             $queue = $Session.ThrottledRequests
         }
 
@@ -58,7 +60,8 @@ function Wait-SnipeitSessionThrottle {
             }
             if ($Session -is [System.Collections.IDictionary]) {
                 $Session['throttledRequests'] = $queue
-            } else {
+            }
+            else {
                 $Session.ThrottledRequests = $queue
             }
         }
@@ -113,7 +116,8 @@ function Wait-SnipeitSessionThrottle {
                         if ($targetTime -gt $nowFileTime) {
                             $naptime = [Math]::Max(1L, [long][Math]::Ceiling(($targetTime - $nowFileTime) / 10000.0))
                         }
-                    } elseif ($reqCount -ge $unThrottledRequests -and $reqCount -gt 0) {
+                    }
+                    elseif ($reqCount -ge $unThrottledRequests -and $reqCount -gt 0) {
                         $oldest = $queue.Peek()
                         $elapsedMs = [Math]::Round(($nowFileTime - $oldest) / 10000.0)
                         $remainingPeriodMs = [Math]::Max(0.0, ($tPeriod - $elapsedMs))
@@ -127,13 +131,16 @@ function Wait-SnipeitSessionThrottle {
             $queue.Enqueue($scheduledTime)
             if ($Session -is [System.Collections.IDictionary]) {
                 $Session['lastRequestFileTime'] = $scheduledTime
-            } else {
+            }
+            else {
                 $Session.LastRequestFileTime = $scheduledTime
             }
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit($queue)
         }
-    } finally {
+    }
+    finally {
         [System.Threading.Monitor]::Exit($sessionLock)
     }
 

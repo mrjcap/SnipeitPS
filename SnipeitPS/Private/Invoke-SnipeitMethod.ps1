@@ -108,7 +108,8 @@ function Invoke-SnipeitMethod {
             }
             $normalizedRoute = if ($resolvedRoute.StartsWith('/')) { $resolvedRoute } else { "/$resolvedRoute" }
             $apiUri = "$Url$normalizedRoute"
-        } else {
+        }
+        else {
             $normalizedApi = if ($Api.StartsWith('/')) { $Api } else { "/$Api" }
             $apiUri = "$Url$normalizedApi"
         }
@@ -130,18 +131,20 @@ function Invoke-SnipeitMethod {
                 if ($apiUri -like "*[?]*") {
                     $uriParts = $apiUri -split '\?', 2
                     $existingPairs = @($uriParts[1] -split '&' | Where-Object {
-                        if ([string]::IsNullOrEmpty($_)) { return $false }
-                        $pairKey = [System.Net.WebUtility]::UrlDecode(($_ -split '=', 2)[0])
-                        -not $GetParameters.ContainsKey($pairKey)
-                    })
+                            if ([string]::IsNullOrEmpty($_)) { return $false }
+                            $pairKey = [System.Net.WebUtility]::UrlDecode(($_ -split '=', 2)[0])
+                            -not $GetParameters.ContainsKey($pairKey)
+                        })
                     $newQuery = $querySuffix.TrimStart('?')
                     $combinedQuery = if ($existingPairs.Count -gt 0) {
                         ($existingPairs -join '&') + '&' + $newQuery
-                    } else {
+                    }
+                    else {
                         $newQuery
                     }
                     [string]$apiUri = "$($uriParts[0])?$combinedQuery"
-                } else {
+                }
+                else {
                     [string]$apiUri = $apiUri + $querySuffix
                 }
             }
@@ -162,12 +165,14 @@ function Invoke-SnipeitMethod {
                     $effectiveBody['_method'] = $Method
                     $splatParameters["Method"] = 'POST'
                     $splatParameters["Form"] = $effectiveBody
-                } else {
+                }
+                else {
                     $mimetype = 'application/octet-stream'
                     try {
                         Add-Type -AssemblyName "System.Web"
                         $mimetype = [System.Web.MimeMapping]::GetMimeMapping($effectiveBody['image'])
-                    } catch {
+                    }
+                    catch {
                         Write-Debug "MimeMapping resolution failed for '$($effectiveBody['image'])', defaulting to $($mimetype). Error: $_"
                     }
                     $effectiveBody['image'] = 'data:' + $mimetype + ';base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($effectiveBody['image']))
@@ -176,7 +181,8 @@ function Invoke-SnipeitMethod {
                     $effectiveBody[$ImageFieldName] = $effectiveBody['image']
                     $effectiveBody.Remove('image')
                 }
-            } catch {
+            }
+            catch {
                 Write-Error "Failed to process image file '$($effectiveBody['image'])': $_"
                 return
             }
@@ -190,10 +196,12 @@ function Invoke-SnipeitMethod {
                     $effectiveBody['_method'] = $Method
                     $splatParameters["Method"] = 'POST'
                     $splatParameters["Form"] = $effectiveBody
-                } else {
+                }
+                else {
                     throw "File uploads require PowerShell 7.0 or later."
                 }
-            } catch {
+            }
+            catch {
                 Write-Error "Failed to process file '$($effectiveBody['file'])': $_"
                 return
             }
@@ -285,7 +293,8 @@ function Invoke-SnipeitMethod {
                         $formattedParts = [System.Collections.Generic.List[string]]::new()
                         $msgProps = if ($messagesVal -is [System.Collections.IDictionary]) {
                             $messagesVal.GetEnumerator()
-                        } else {
+                        }
+                        else {
                             $messagesVal.PSObject.Properties
                         }
                         foreach ($prop in $msgProps) {
@@ -295,30 +304,36 @@ function Invoke-SnipeitMethod {
                                 foreach ($msg in $fieldErrors) {
                                     $formattedParts.Add("Validation failed for '$fieldName': $msg")
                                 }
-                            } else {
+                            }
+                            else {
                                 $formattedParts.Add("Validation failed for '$fieldName': $fieldErrors")
                             }
                         }
                         $errMsg = $formattedParts -join [System.Environment]::NewLine
-                    } else {
+                    }
+                    else {
                         $payloadString = if ($hasPayload -and $webResponse -is [System.Collections.IDictionary]) { $webResponse['payload'] } elseif ($hasPayload) { $webResponse.payload } else { $null }
                         if ($messagesVal) {
                             $errMsg = ($messagesVal | Out-String).Trim()
-                        } elseif ($payloadString -is [string] -and -not [string]::IsNullOrWhiteSpace($payloadString)) {
+                        }
+                        elseif ($payloadString -is [string] -and -not [string]::IsNullOrWhiteSpace($payloadString)) {
                             $errMsg = $payloadString.Trim()
-                        } else {
+                        }
+                        else {
                             $errMsg = "Snipe-IT API returned error status."
                         }
                     }
                     $targetPayload = if ($webResponse -is [System.Management.Automation.PSCustomObject]) {
                         $webResponse.PSObject.Copy()
-                    } else {
+                    }
+                    else {
                         $webResponse
                     }
                     if ($null -ne $targetPayload -and $targetPayload.PSObject.Properties['payload']) {
                         $payloadCopy = if ($targetPayload.payload -is [System.Management.Automation.PSCustomObject]) {
                             $targetPayload.payload.PSObject.Copy()
-                        } else {
+                        }
+                        else {
                             $targetPayload.payload
                         }
                         foreach ($k in @('password', 'password_confirmation', 'apiKey', 'api_key', 'token', 'secret')) {
@@ -335,27 +350,32 @@ function Invoke-SnipeitMethod {
                         $targetPayload
                     )
                     Write-Error -ErrorRecord $errRecord
-                } elseif ($statusCodeVal -eq 'Unauthorized' -or $statusCodeVal -eq 401) {
+                }
+                elseif ($statusCodeVal -eq 'Unauthorized' -or $statusCodeVal -eq 401) {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] An Unauthorized response was received"
                     Write-Error "Cannot connect to Snipe-IT: Unauthorized."
                     return
-                } else {
+                }
+                else {
                     Write-Verbose "Status: $statusVal"
                     Write-Verbose "Messages: $messagesVal"
 
                     $hasResults = if ($webResponse -is [System.Collections.IDictionary]) {
                         $webResponse.Contains('results')
-                    } else {
+                    }
+                    else {
                         $null -ne $webResponse.PSObject.Properties['results']
                     }
                     if ($hasResults -or $PreserveResponse) {
                         $webResponse
-                    } elseif ($Paginate -and $hasRows -and $hasTotal) {
+                    }
+                    elseif ($Paginate -and $hasRows -and $hasTotal) {
                         $totalRecords = if ($webResponse -is [System.Collections.IDictionary]) { [int]$webResponse['total'] } else { [int]$webResponse.total }
                         [array]$pageRows = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['rows'] } else { $webResponse.rows }
                         $pageLimit = if ($GetParameters_Original -and $GetParameters_Original.ContainsKey('limit')) {
                             [int]$GetParameters_Original['limit']
-                        } else { 50 }
+                        }
+                        else { 50 }
 
                         if ($null -ne $pageRows -and $pageRows.Count -gt 0) {
                             foreach ($row in $pageRows) {
@@ -368,7 +388,8 @@ function Invoke-SnipeitMethod {
 
                         $offset = if ($GetParameters_Original -and $GetParameters_Original.ContainsKey('offset')) {
                             [int]$GetParameters_Original['offset'] + $pageRows.Count
-                        } else { $pageRows.Count }
+                        }
+                        else { $pageRows.Count }
                         $maxOffset = [Math]::Min($totalRecords, 10000000)
 
                         while ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
@@ -400,9 +421,11 @@ function Invoke-SnipeitMethod {
                                 $nextResponse = Invoke-SnipeitMethod @nextRequest
                                 if ($nextResponse -is [System.Collections.IDictionary]) {
                                     $nextRows = $nextResponse['rows']
-                                } elseif ($nextResponse -is [System.Management.Automation.PSCustomObject]) {
+                                }
+                                elseif ($nextResponse -is [System.Management.Automation.PSCustomObject]) {
                                     $nextRows = $nextResponse.rows
-                                } else {
+                                }
+                                else {
                                     $nextRows = $null
                                 }
                                 if ($null -eq $nextRows) {
@@ -414,7 +437,8 @@ function Invoke-SnipeitMethod {
                                         throw [System.IO.InvalidDataException]::new('Continuation response contains a row that is not an object.')
                                     }
                                 }
-                            } catch {
+                            }
+                            catch {
                                 $paginationError = [System.Management.Automation.ErrorRecord]::new(
                                     $_.Exception,
                                     'SnipeitPaginationError',
@@ -432,25 +456,32 @@ function Invoke-SnipeitMethod {
                                     ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
                                 }
                                 $offset += $pageRows.Count
-                            } else {
+                            }
+                            else {
                                 break
                             }
                         }
-                    } else {
+                    }
+                    else {
                         if ($hasPayload) {
                             $result = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['payload'] } else { $webResponse.payload }
-                        } elseif ($hasRows) {
+                        }
+                        elseif ($hasRows) {
                             $rows = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['rows'] } else { $webResponse.rows }
                             if ($null -eq $rows -or ($rows -is [System.Collections.ICollection] -and $rows.Count -eq 0)) {
                                 $result = @()
-                            } else {
+                            }
+                            else {
                                 $result = $rows
                             }
-                        } elseif ($statusVal -eq 'success' -and $messagesVal) {
+                        }
+                        elseif ($statusVal -eq 'success' -and $messagesVal) {
                             $result = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['payload'] } else { $webResponse.payload }
-                        } elseif ($hasTotal -and ((if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['total'] } else { $webResponse.total }) -eq 0)) {
+                        }
+                        elseif ($hasTotal -and ((if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['total'] } else { $webResponse.total }) -eq 0)) {
                             $result = @()
-                        } else {
+                        }
+                        else {
                             $result = $webResponse
                         }
 
@@ -461,7 +492,8 @@ function Invoke-SnipeitMethod {
                                 }
                                 ConvertTo-SnipeitResourceIdentity -InputObject $item -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
                             }
-                        } else {
+                        }
+                        else {
                             if ($targetTypeName -and $result -is [System.Management.Automation.PSObject] -and -not $result.PSObject.TypeNames.Contains($targetTypeName)) {
                                 $result.PSObject.TypeNames.Insert(0, $targetTypeName)
                             }

@@ -52,7 +52,8 @@ function Resolve-SnipeitSessionEndpoint {
             if (($hasContainsKey -and $activeSession.ContainsKey('legacyApiKey')) -or (-not $hasContainsKey -and $activeSession.Contains('legacyApiKey'))) {
                 $legacyApiKey = $activeSession['legacyApiKey']
             }
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit($sessionLock)
         }
 
@@ -71,8 +72,9 @@ function Resolve-SnipeitSessionEndpoint {
                 $validatedLegacy = Resolve-SnipeitValidatedBaseUrl -Url $legacyUrl -ParameterName 'Session.Url'
                 $validatedBase = Resolve-SnipeitValidatedBaseUrl -Url $baseUrl -ParameterName 'Session.Url'
                 $matchesBaseUrl = $validatedLegacy.Origin.Equals($validatedBase.Origin, [System.StringComparison]::OrdinalIgnoreCase) -and
-                    $validatedLegacy.BasePath.Equals($validatedBase.BasePath, [System.StringComparison]::Ordinal)
-            } catch {
+                $validatedLegacy.BasePath.Equals($validatedBase.BasePath, [System.StringComparison]::Ordinal)
+            }
+            catch {
                 $matchesBaseUrl = $false
             }
         }
@@ -84,19 +86,24 @@ function Resolve-SnipeitSessionEndpoint {
         if ($RequireCredentials) {
             if ($hasLegacyApiKey) {
                 $effectiveApiKey = $legacyApiKey
-            } elseif ($hasLegacyUrl) {
+            }
+            elseif ($hasLegacyUrl) {
                 if ($matchesBaseUrl) {
                     $effectiveApiKey = $baseApiKey
-                } elseif ($null -ne $baseApiKey) {
+                }
+                elseif ($null -ne $baseApiKey) {
                     throw [System.InvalidOperationException]::new('Legacy -url override targeting a different host or base path requires -apiKey to prevent sending the active session API key to another application.')
                 }
-            } else {
+            }
+            else {
                 $effectiveApiKey = $baseApiKey
             }
-        } else {
+        }
+        else {
             $effectiveApiKey = if ($hasLegacyApiKey) { $legacyApiKey } else { $baseApiKey }
         }
-    } elseif ($null -ne $activeSession) {
+    }
+    elseif ($null -ne $activeSession) {
         $effectiveUrl = $activeSession.Url
         $baseUrl = $activeSession.Url
         $effectiveApiKey = $activeSession.ApiKey

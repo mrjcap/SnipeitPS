@@ -58,7 +58,8 @@ function Enter-SnipeitLegacyOverride {
                 if ($hasApiKey) {
                     $script:SnipeitPSSession['legacyApiKey'] = $secureApiKey
                 }
-            } finally {
+            }
+            finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
         }
