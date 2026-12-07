@@ -69,7 +69,8 @@ class SnipeitCache {
                     if ([SnipeitCache]::Store.ContainsKey($oldestKey)) {
                         [SnipeitCache]::Store.Remove($oldestKey)
                     }
-                } else {
+                }
+                else {
                     $fallbackKey = $null
                     foreach ($k in [SnipeitCache]::Store.Keys) {
                         $fallbackKey = $k
@@ -81,7 +82,8 @@ class SnipeitCache {
                     [SnipeitCache]::RemoveKeyUnsafe($fallbackKey)
                 }
             }
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
         }
     }
@@ -120,7 +122,8 @@ class SnipeitCache {
             }
             [SnipeitCache]::SetEntryUnsafe($key, [SnipeitCacheEntry]::new($val, $ttlSeconds))
             return $val
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
         }
     }
@@ -129,7 +132,8 @@ class SnipeitCache {
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
             [SnipeitCache]::RemoveKeyUnsafe($key)
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
         }
     }
@@ -140,7 +144,8 @@ class SnipeitCache {
             [SnipeitCache]::Store.Clear()
             [SnipeitCache]::InsertionOrder.Clear()
             [SnipeitCache]::OrderNodes.Clear()
-        } finally {
+        }
+        finally {
             [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
         }
     }
