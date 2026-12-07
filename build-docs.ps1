@@ -63,8 +63,8 @@ foreach ($docFile in Get-ChildItem $docsRoot -Filter '*.md' -File) {
     if ($UpdateMarkdown -and (Test-Path $sourcePath)) {
         $sourceAst = [System.Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$null, [ref]$null)
         $functionAst = $sourceAst.Find({ param($node)
-            $node -is [System.Management.Automation.Language.FunctionDefinitionAst]
-        }, $false)
+                $node -is [System.Management.Automation.Language.FunctionDefinitionAst]
+            }, $false)
         $commentHelp = $functionAst.GetHelpContent()
         if ($commentHelp) {
             foreach ($parameter in $commentHelp.Parameters.GetEnumerator()) {
@@ -72,16 +72,16 @@ foreach ($docFile in Get-ChildItem $docsRoot -Filter '*.md' -File) {
                 $pattern = '(?ims)(^### -' + [regex]::Escape($parameter.Key) + '\r?\n).*?(?=^```yaml)'
                 $description = $parameter.Value.Trim()
                 $updated = [regex]::Replace($updated, $pattern, {
-                    param($match)
-                    $match.Groups[1].Value + "`n$description`n`n"
-                })
+                        param($match)
+                        $match.Groups[1].Value + "`n$description`n`n"
+                    })
             }
             if (-not [string]::IsNullOrWhiteSpace($commentHelp.Notes)) {
                 $notes = $commentHelp.Notes.Trim()
                 $updated = [regex]::Replace($updated, '(?ms)(^## NOTES\r?\n).*?(?=^## |\z)', {
-                    param($match)
-                    $match.Groups[1].Value + "`n$notes`n`n"
-                })
+                        param($match)
+                        $match.Groups[1].Value + "`n$notes`n`n"
+                    })
             }
         }
     }
