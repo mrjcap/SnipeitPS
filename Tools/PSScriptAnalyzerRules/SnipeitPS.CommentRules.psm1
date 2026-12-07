@@ -174,7 +174,8 @@ function Measure-NoCodeComment {
     $parseErrors = $null
     if (-not [string]::IsNullOrWhiteSpace($filePath) -and (Test-Path -LiteralPath $filePath -PathType Leaf)) {
         $null = [System.Management.Automation.Language.Parser]::ParseFile($filePath, [ref]$tokens, [ref]$parseErrors)
-    } else {
+    }
+    else {
         $null = [System.Management.Automation.Language.Parser]::ParseInput($ScriptBlockAst.Extent.Text, [ref]$tokens, [ref]$parseErrors)
     }
 
@@ -209,7 +210,8 @@ function Measure-NoCodeComment {
             $offendingToken = $prohibited[$i]
             $message = if ($allowed -eq 0) {
                 "Code comments are banned ($actual found, ratchet ceiling 0). Delete tautologies/stale comments, move decision records to docs/adr/, or file an issue for excuses."
-            } else {
+            }
+            else {
                 "Code comment count ($actual) exceeds ratchet ceiling ($allowed) for '$displayPath' by $excessCount. Remove excess comments or run /delete-comment."
             }
 
@@ -229,7 +231,8 @@ function Measure-NoCodeComment {
     if ($actual -lt $allowed) {
         $guidance = if ($actual -eq 0) {
             "remove '$displayPath' from .comment-ratchet.json"
-        } else {
+        }
+        else {
             "lower '$displayPath' in .comment-ratchet.json to $actual"
         }
         $message = "Comment ratchet ceiling for '$displayPath' is stale ($allowed allowed, $actual found). Tighten the ratchet: $guidance."
