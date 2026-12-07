@@ -21,7 +21,8 @@ Restore-SnipeitConsumable [-id] <Int32[]> [[-Session] <SnipeitSession>] [-Unarch
 ## DESCRIPTION
 
 By default, posts an empty JSON object to /api/v1/consumables/{id}/restore.
-Restore requires delete permission (note: upstream Snipe-IT 8986cbdbff additionally requires an admin or superuser token because its delete policy checks empty deleted_at before allowing non-admin delete). Use Unarchive to post to
+Restore requires delete permission (note: upstream Snipe-IT 8986cbdbff additionally requires an admin or superuser token
+because its delete policy checks empty deleted_at before allowing non-admin delete). Use Unarchive to post to
 /api/v1/consumables/{id}/unarchive instead; this requires update permission.
 Restoring a soft-deleted item does not clear its archive flag. Unarchive does
 not restore soft-deleted items. Server errors remain on the error stream;
@@ -142,13 +143,17 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction,
+-InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For
+more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSObject
+
 ## NOTES
 
 ## RELATED LINKS
