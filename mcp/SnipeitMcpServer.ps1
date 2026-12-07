@@ -104,7 +104,8 @@ $allTools = @(
 
 $tools = if ($writeToolsEnabled) {
     $allTools
-} else {
+}
+else {
     @($allTools | Where-Object { $writeToolNames -notcontains $_.name })
 }
 
@@ -115,7 +116,8 @@ while ($true) {
 
     try {
         $req = $line | ConvertFrom-Json
-    } catch {
+    }
+    catch {
         continue
     }
 
@@ -163,63 +165,65 @@ while ($true) {
             if ($writeToolNames -contains $toolName -and -not $writeToolsEnabled) {
                 $isError = $true
                 $content = "Mutation tool '$toolName' is disabled. Set SNIPEIT_MCP_ENABLE_WRITES=true to enable it."
-            } else {
+            }
+            else {
                 try {
                     Initialize-McpConnection
 
-                switch ($toolName) {
-                    'snipeit_get_asset' {
-                        $p = @{}
-                        if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
-                        if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
-                        if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
-                        if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
-                        if ($toolArgs.limit) { $p['limit'] = [int]$toolArgs.limit }
-                        $res = Get-SnipeitAsset @p
-                        $content = ($res | ConvertTo-Json -Depth 6)
-                    }
-
-                    'snipeit_get_user' {
-                        $p = @{}
-                        if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
-                        if ($toolArgs.username) { $p['username'] = [string]$toolArgs.username }
-                        if ($toolArgs.email) { $p['email'] = [string]$toolArgs.email }
-                        if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
-                        $res = Get-SnipeitUser @p
-                        $content = ($res | ConvertTo-Json -Depth 6)
-                    }
-
-                    'snipeit_create_asset' {
-                        $p = @{
-                            status_id = [int]$toolArgs.status_id
-                            model_id = [int]$toolArgs.model_id
+                    switch ($toolName) {
+                        'snipeit_get_asset' {
+                            $p = @{}
+                            if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
+                            if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
+                            if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
+                            if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
+                            if ($toolArgs.limit) { $p['limit'] = [int]$toolArgs.limit }
+                            $res = Get-SnipeitAsset @p
+                            $content = ($res | ConvertTo-Json -Depth 6)
                         }
-                        if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
-                        if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
-                        if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
-                        if ($toolArgs.notes) { $p['notes'] = [string]$toolArgs.notes }
-                        $res = New-SnipeitAsset @p
-                        $content = ($res | ConvertTo-Json -Depth 6)
-                    }
 
-                    'snipeit_sync_asset' {
-                        $p = @{
-                            asset_tag = [string]$toolArgs.asset_tag
+                        'snipeit_get_user' {
+                            $p = @{}
+                            if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
+                            if ($toolArgs.username) { $p['username'] = [string]$toolArgs.username }
+                            if ($toolArgs.email) { $p['email'] = [string]$toolArgs.email }
+                            if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
+                            $res = Get-SnipeitUser @p
+                            $content = ($res | ConvertTo-Json -Depth 6)
                         }
-                        if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
-                        if ($toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
-                        if ($toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
-                        if ($toolArgs.Ensure) { $p['Ensure'] = [string]$toolArgs.Ensure }
-                        $res = Sync-SnipeitAsset @p
-                        $content = ($res | ConvertTo-Json -Depth 6)
-                    }
 
-                    default {
-                        $isError = $true
-                        $content = "Unknown tool '$toolName'"
+                        'snipeit_create_asset' {
+                            $p = @{
+                                status_id = [int]$toolArgs.status_id
+                                model_id = [int]$toolArgs.model_id
+                            }
+                            if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
+                            if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
+                            if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
+                            if ($toolArgs.notes) { $p['notes'] = [string]$toolArgs.notes }
+                            $res = New-SnipeitAsset @p
+                            $content = ($res | ConvertTo-Json -Depth 6)
+                        }
+
+                        'snipeit_sync_asset' {
+                            $p = @{
+                                asset_tag = [string]$toolArgs.asset_tag
+                            }
+                            if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
+                            if ($toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
+                            if ($toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
+                            if ($toolArgs.Ensure) { $p['Ensure'] = [string]$toolArgs.Ensure }
+                            $res = Sync-SnipeitAsset @p
+                            $content = ($res | ConvertTo-Json -Depth 6)
+                        }
+
+                        default {
+                            $isError = $true
+                            $content = "Unknown tool '$toolName'"
+                        }
                     }
                 }
-                } catch {
+                catch {
                     $isError = $true
                     $content = "Execution error: $($_.Exception.Message)"
                 }
