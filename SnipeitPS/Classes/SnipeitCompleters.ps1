@@ -165,7 +165,8 @@ class SnipeitCompleterHelper {
             $effectiveFetcher = { & $localFetcher $boundSession }.GetNewClosure()
         }
 
-        $items = [SnipeitCache]::GetOrAdd($scopedCacheKey, $ttl, $effectiveFetcher)
+        $cacheType = [type]'SnipeitCache'
+        $items = $cacheType::GetOrAdd($scopedCacheKey, $ttl, $effectiveFetcher)
         $results = [System.Collections.Generic.List[System.Management.Automation.CompletionResult]]::new()
         if ($null -ne $items) {
             foreach ($item in $items) {
