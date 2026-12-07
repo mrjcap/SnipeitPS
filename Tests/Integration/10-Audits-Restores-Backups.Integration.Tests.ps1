@@ -11,7 +11,8 @@ BeforeAll {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try {
         $rng.GetBytes($passwordBytes)
-    } finally {
+    }
+    finally {
         $rng.Dispose()
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)

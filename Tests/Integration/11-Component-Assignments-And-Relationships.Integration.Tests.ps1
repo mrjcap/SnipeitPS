@@ -11,7 +11,8 @@ BeforeAll {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try {
         $rng.GetBytes($passwordBytes)
-    } finally {
+    }
+    finally {
         $rng.Dispose()
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)
@@ -100,7 +101,8 @@ Describe "Live Snipe-IT Integration: Component Assignments & Relationships" -Tag
                             Reset-SnipeitComponentOwner -id $ca.assigned_pivot_id -checkin_qty $ca.assigned_qty -Confirm:$false
                         }
                     }
-                } catch {}
+                }
+                catch {}
                 Remove-SnipeitComponent -id $script:cmp.id -Confirm:$false
             }
         }

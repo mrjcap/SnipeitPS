@@ -11,7 +11,8 @@ BeforeAll {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try {
         $rng.GetBytes($passwordBytes)
-    } finally {
+    }
+    finally {
         $rng.Dispose()
     }
     $script:testPassword = [Convert]::ToBase64String($passwordBytes)
@@ -74,7 +75,8 @@ Describe "Live Snipe-IT Integration: Licenses and Seats" -Tag "Integration" {
                             Set-SnipeitLicenseSeat -id $script:createdLicense.id -seat_id $s.id -assigned_to $null -asset_id $null -Confirm:$false
                         }
                     }
-                } catch {}
+                }
+                catch {}
                 Remove-SnipeitLicense -id $script:createdLicense.id -Confirm:$false
             }
         }

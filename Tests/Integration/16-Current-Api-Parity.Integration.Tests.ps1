@@ -6,22 +6,22 @@ Describe 'Live current API routes and re-audited collection parameters' -Tag 'In
         $script:parityCurrentUser = Get-SnipeitCurrentUser -ErrorAction Stop
     }
     It 'reads the dedicated <Command> collection' -ForEach @(
-        @{Command='Get-SnipeitCheckoutRequest';Collection='rows'}, @{Command='Get-SnipeitDashboardActivity';Collection='rows'},
-        @{Command='Get-SnipeitLowStockItem';Collection='rows'}, @{Command='Get-SnipeitCalendarEvent';Collection='events'}
+        @{Command='Get-SnipeitCheckoutRequest';Collection='rows' }, @{Command='Get-SnipeitDashboardActivity';Collection='rows' },
+        @{Command='Get-SnipeitLowStockItem';Collection='rows' }, @{Command='Get-SnipeitCalendarEvent';Collection='events' }
     ) {
         $response = & $Command -PreserveResponse -ErrorAction Stop
         $response.PSObject.Properties.Name | Should -Contain 'total'
         [int]$response.total | Should -BeGreaterOrEqual 0
         $response.PSObject.Properties.Name | Should -Contain $Collection
     }
-    It 'reads the <By> dashboard summary' -ForEach @(@{By='Category'},@{By='Company'},@{By='Location'}) {
+    It 'reads the <By> dashboard summary' -ForEach @(@{By='Category' },@{By='Company' },@{By='Location' }) {
         $response = Get-SnipeitDashboardSummary -By $By -PreserveResponse -ErrorAction Stop
         $response.PSObject.Properties.Name | Should -Contain 'total'
         [int]$response.total | Should -BeGreaterOrEqual 0
         $response.PSObject.Properties.Name | Should -Contain 'rows'
     }
     It 'reads requestable <Type> inventory' -ForEach @(
-        @{Type='Model'},@{Type='Accessory'},@{Type='Consumable'},@{Type='Component'},@{Type='License'}
+        @{Type='Model' },@{Type='Accessory' },@{Type='Consumable' },@{Type='Component' },@{Type='License' }
     ) {
         $response = Get-SnipeitRequestableItem -Type $Type -PreserveResponse -ErrorAction Stop
         $response.PSObject.Properties.Name | Should -Contain 'total'
@@ -45,7 +45,8 @@ Describe 'Live current API routes and re-audited collection parameters' -Tag 'In
             $ids = @($before.results | ForEach-Object { [int]$_.id })
             $after = Get-SnipeitSelectList -EntityType Location -excludeIds $ids -preserveResponse -ErrorAction Stop
             foreach ($row in $after.results) { [int]$row.id | Should -Not -BeIn $ids }
-        } else {
+        }
+        else {
             $after = Get-SnipeitSelectList -EntityType Location -excludeIds ([int]::MaxValue) -preserveResponse -ErrorAction Stop
             $after.PSObject.Properties.Name | Should -Contain 'results'
         }
