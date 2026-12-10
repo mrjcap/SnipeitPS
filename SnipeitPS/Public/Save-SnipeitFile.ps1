@@ -80,7 +80,8 @@ function Save-SnipeitFile {
                 -Id $id `
                 -FileId $file_id `
                 -Force:$Force `
-                -Session $Session
+                -Session $endpoint.Session `
+                -ApiKey $endpoint.ApiKey
         }
     }
 

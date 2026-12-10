@@ -7,11 +7,17 @@ Queries GET /api/v1/statuslabels?limit=1 with -PreserveResponse and verifies tha
 server returns a structured Snipe-IT listing envelope containing a non-negative integer
 total and an enumerable rows collection, rejecting HTML login pages, non-JSON strings,
 and error envelopes while accepting valid empty instances with zero status labels.
+
+.PARAMETER Session
+Optional SnipeitSession or session dictionary to probe instead of the module session.
 #>
 function Test-SnipeitPSConnection {
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        [Parameter(Mandatory = $false)]
+        [object]$Session
+    )
 
     $Parameters = @{
         Api              = "$script:SnipeitApiPrefix/statuslabels"
@@ -19,7 +25,16 @@ function Test-SnipeitPSConnection {
         GetParameters    = @{ 'limit' = 1 }
         PreserveResponse = $true
     }
-    Write-Verbose "Testing connection to $($SnipeitPSSession.url)."
+    $probeUrl = if ($null -ne $Session) {
+        if ($Session -is [System.Collections.IDictionary]) { $Session['url'] } else { $Session.Url }
+    }
+    else {
+        $SnipeitPSSession.url
+    }
+    if ($PSBoundParameters.ContainsKey('Session') -and $null -ne $Session) {
+        $Parameters['Session'] = $Session
+    }
+    Write-Verbose "Testing connection to $probeUrl."
 
     $result = Invoke-SnipeitMethod @Parameters
     if ($null -eq $result -or $result -is [string] -or $result -is [ValueType]) {
@@ -74,6 +89,6 @@ function Test-SnipeitPSConnection {
         return $false
     }
 
-    Write-Verbose "Connection to $($SnipeitPSSession.url) tested successfully."
+    Write-Verbose "Connection to $probeUrl tested successfully."
     return $true
 }
