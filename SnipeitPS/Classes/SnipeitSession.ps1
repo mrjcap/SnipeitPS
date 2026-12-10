@@ -16,6 +16,9 @@ class SnipeitSession {
             -not [string]::Equals($parsedUrl.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
         }
+        if ($null -eq $apiKey -or $apiKey.Length -eq 0) {
+            throw [System.ArgumentException]::new('Snipe-IT API key must not be null or empty.', 'apiKey')
+        }
 
         $this.Url = $url.TrimEnd('/')
         $this.ApiKey = $apiKey

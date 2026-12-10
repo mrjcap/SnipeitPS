@@ -7,13 +7,15 @@ Reads url, apiKey, legacyUrl, and legacyApiKey from an IDictionary session under
 using ContainsKey or Contains (compatible with Hashtable, OrderedDictionary, and generic
 Dictionary[string,object]), or reads Url and ApiKey from a typed SnipeitSession. When
 RequireCredentials is set, enforces exact normalized base-URL matching before reusing the primary
-API key for a URL-only legacy override.
+API key for a URL-only legacy override, and throws if either the effective URL or API key is missing
+or empty.
 
 .PARAMETER Session
 Optional SnipeitSession or IDictionary session; defaults to $script:SnipeitPSSession.
 
 .PARAMETER RequireCredentials
-When specified, resolves and validates credential pairing rules for legacy overrides.
+When specified, enforces legacy credential pairing rules and requires both a non-empty effective URL
+and a non-empty effective API key.
 #>
 function Resolve-SnipeitSessionEndpoint {
     [CmdletBinding()]
@@ -107,6 +109,17 @@ function Resolve-SnipeitSessionEndpoint {
         $effectiveUrl = $activeSession.Url
         $baseUrl = $activeSession.Url
         $effectiveApiKey = $activeSession.ApiKey
+    }
+
+    if ($RequireCredentials) {
+        $hasEffectiveUrl = $null -ne $effectiveUrl -and -not [string]::IsNullOrWhiteSpace([string]$effectiveUrl)
+        $hasEffectiveApiKey = $null -ne $effectiveApiKey -and (
+            ($effectiveApiKey -is [System.Security.SecureString] -and $effectiveApiKey.Length -gt 0) -or
+            ($effectiveApiKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$effectiveApiKey))
+        )
+        if (-not $hasEffectiveUrl -or -not $hasEffectiveApiKey) {
+            throw 'Please use Connect-SnipeitPS to set up a connection before any other commands.'
+        }
     }
 
     return [pscustomobject]@{

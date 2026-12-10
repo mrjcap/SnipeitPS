@@ -43,12 +43,8 @@ function New-SnipeitImport {
             $resolvedPath = (Resolve-Path -LiteralPath $path).Path
 
             if ($PSCmdlet.ShouldProcess("Upload import file '$resolvedPath'", "Upload import file")) {
-                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
-                $sessUrl = $endpoint.Url
-                if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
-                    throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
-                }
-                $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+                $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
                 $uploadUri = "$baseUri$script:SnipeitApiPrefix/imports"
 
                 Send-SnipeitMultipart -Uri $uploadUri `

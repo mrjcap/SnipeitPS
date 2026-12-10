@@ -68,11 +68,8 @@ function New-SnipeitFile {
         }
 
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
             $sessUrl = $endpoint.Url
-            if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
-                throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
-            }
             $canonicalEntityType = $EntityType.ToLowerInvariant()
             if ($canonicalEntityType -eq 'users' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 $userTrashedOrMissing = $false

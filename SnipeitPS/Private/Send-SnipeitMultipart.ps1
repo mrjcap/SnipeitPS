@@ -38,6 +38,8 @@ function Send-SnipeitMultipart {
         }
     }
 
+    $null = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+
     $boundary = "---------------------------$([System.Guid]::NewGuid().ToString('N'))"
     $crlf = "`r`n"
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
