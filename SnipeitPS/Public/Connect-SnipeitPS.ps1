@@ -143,6 +143,16 @@ function Connect-SnipeitPS {
         }
 
         $candidateSession = [SnipeitSession]::new($newUrl, $newApiKey)
+        $candidateSession.ThrottleLimit = $throttleLimit
+        if ($throttleThreshold -ge 1) {
+            $candidateSession.ThrottleThreshold = $throttleThreshold
+        }
+        if ($throttleMode) {
+            $candidateSession.ThrottleMode = $throttleMode
+        }
+        if ($PSBoundParameters.ContainsKey('throttlePeriod')) {
+            $candidateSession.ThrottlePeriod = $throttlePeriod
+        }
 
         Write-Debug "Site-url $newUrl"
         Write-Debug "Site apikey: [REDACTED]"
@@ -164,14 +174,14 @@ function Connect-SnipeitPS {
             $SnipeitPSSession.apiKey = $newApiKey
             $SnipeitPSSession['legacyUrl'] = $null
             $SnipeitPSSession['legacyApiKey'] = $null
-            $SnipeitPSSession.throttleLimit = $throttleLimit
-            $SnipeitPSSession.throttleThreshold = if ($throttleThreshold -ge 1) { $throttleThreshold } else { 90 }
-            $SnipeitPSSession.throttleMode = if ($throttleMode) { $throttleMode } else { "Burst" }
-            $SnipeitPSSession['lastRequestFileTime'] = 0L
+            $SnipeitPSSession.throttleLimit = $candidateSession.ThrottleLimit
+            $SnipeitPSSession.throttleThreshold = $candidateSession.ThrottleThreshold
+            $SnipeitPSSession.throttleMode = $candidateSession.ThrottleMode
+            $SnipeitPSSession['lastRequestFileTime'] = $candidateSession.LastRequestFileTime
 
-            if ($SnipeitPSSession.throttleLimit -gt 0) {
-                $SnipeitPSSession.throttlePeriod = if ($PSBoundParameters.ContainsKey('throttlePeriod')) { $throttlePeriod } else { 60000 }
-                $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
+            if ($candidateSession.ThrottleLimit -gt 0) {
+                $SnipeitPSSession.throttlePeriod = $candidateSession.ThrottlePeriod
+                $SnipeitPSSession.throttledRequests = $candidateSession.ThrottledRequests
             }
         }
         finally {

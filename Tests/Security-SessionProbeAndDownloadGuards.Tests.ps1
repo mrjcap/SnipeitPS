@@ -26,6 +26,8 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
             $script:savedThrottleMode = $script:SnipeitPSSession['throttleMode']
             $script:savedThrottleThreshold = $script:SnipeitPSSession['throttleThreshold']
             $script:savedThrottledRequests = $script:SnipeitPSSession['throttledRequests']
+            $script:savedHadLastRequestFileTime = $script:SnipeitPSSession.Contains('lastRequestFileTime')
+            $script:savedLastRequestFileTime = $script:SnipeitPSSession['lastRequestFileTime']
 
             $script:SnipeitPSSession['url'] = 'https://tenant-a.invalid'
             $script:SnipeitPSSession['apiKey'] = ConvertTo-TestSecureSecret 'secret-key-a'
@@ -58,9 +60,51 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
             $script:SnipeitPSSession['throttleMode'] = $script:savedThrottleMode
             $script:SnipeitPSSession['throttleThreshold'] = $script:savedThrottleThreshold
             $script:SnipeitPSSession['throttledRequests'] = $script:savedThrottledRequests
+            if ($script:savedHadLastRequestFileTime) {
+                $script:SnipeitPSSession['lastRequestFileTime'] = $script:savedLastRequestFileTime
+            }
+            elseif ($script:SnipeitPSSession.Contains('lastRequestFileTime')) {
+                $script:SnipeitPSSession.Remove('lastRequestFileTime')
+            }
         }
 
         Context 'Connect-SnipeitPS isolated candidate probing' {
+            It 'Counts the verified probe toward the next request throttle limit' {
+                $script:probeTime = [datetime]::new(2026, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+                Mock Get-Date { $script:probeTime }
+                Mock Start-Sleep {}
+                Mock Invoke-RestMethod { [pscustomobject]@{ total = 0; rows = @() } }
+
+                Connect-SnipeitPS -url 'https://tenant-b.invalid' -apiKey 'verified-key-b' -throttleLimit 1 -throttlePeriod 5000 -throttleMode Constant
+
+                $queue = $script:SnipeitPSSession['throttledRequests']
+                $queue.Count | Should -Be 1
+                $queue.Peek() | Should -Be ($script:probeTime.ToFileTime())
+                $script:SnipeitPSSession['lastRequestFileTime'] | Should -Be ($queue.Peek())
+                Should -Invoke Start-Sleep -Times 0 -Exactly
+
+                $null = Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET
+                Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 5000 }
+            }
+
+            It 'Leaves the active throttle history intact after a failed throttled probe' {
+                $queue = $script:SnipeitPSSession['throttledRequests']
+                $lastRequest = (Get-Date).ToFileTime()
+                $queue.Enqueue($lastRequest)
+                $script:SnipeitPSSession['lastRequestFileTime'] = $lastRequest
+                $script:SnipeitPSSession['throttleLimit'] = 5
+                Mock Invoke-RestMethod { [pscustomobject]@{ status = 'error'; messages = 'Unauthorized' } }
+
+                { Connect-SnipeitPS -url 'https://tenant-b-bad.invalid' -apiKey 'bad-key-b' -throttleLimit 1 } |
+                    Should -Throw '*Cannot verify connection*'
+
+                $script:SnipeitPSSession['throttleLimit'] | Should -Be 5
+                $script:SnipeitPSSession['lastRequestFileTime'] | Should -Be $lastRequest
+                [object]::ReferenceEquals($script:SnipeitPSSession['throttledRequests'], $queue) | Should -BeTrue
+                $queue.Count | Should -Be 1
+                $queue.Peek() | Should -Be $lastRequest
+            }
+
             It 'Never exposes unverified candidate credentials to concurrent callers during Test-SnipeitPSConnection' {
                 $script:concurrentSeen = $null
                 Mock Invoke-RestMethod {
