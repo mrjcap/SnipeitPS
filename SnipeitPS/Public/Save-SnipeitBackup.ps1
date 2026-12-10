@@ -61,27 +61,10 @@ function Save-SnipeitBackup {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-        $activeSession = if ($null -ne $Session) { $Session } else { $SnipeitPSSession }
-
-        if ($activeSession -is [System.Collections.IDictionary]) {
-            $sessionUrl = if ($activeSession.Contains('url')) { $activeSession['url'] } else { $null }
-            $sessionApiKey = if ($activeSession.Contains('apiKey')) { $activeSession['apiKey'] } else { $null }
-        }
-        elseif ($null -ne $activeSession) {
-            $sessionUrl = $activeSession.Url
-            $sessionApiKey = $activeSession.ApiKey
-        }
-        else {
-            $sessionUrl = $null
-            $sessionApiKey = $null
-        }
-
-        if (-not [string]::IsNullOrWhiteSpace([string]$sessionUrl) -and $null -ne $sessionApiKey) {
-            [string]$Url = ([string]$sessionUrl).Trim().TrimEnd('/')
-        }
-        else {
-            throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
-        }
+        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+        $activeSession = $endpoint.Session
+        $sessionApiKey = $endpoint.ApiKey
+        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
     }
 
     process {

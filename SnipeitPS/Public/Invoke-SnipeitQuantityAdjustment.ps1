@@ -116,6 +116,7 @@ function Invoke-SnipeitQuantityAdjustment {
         }
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
             $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
             if (-not $skipPreflight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {
                 $current = Get-SnipeitPreservedRecord -Api "$script:SnipeitApiPrefix/$route/$resourceId" -ResourceLabel "$EntityType $resourceId" -Session $Session
@@ -130,12 +131,7 @@ function Invoke-SnipeitQuantityAdjustment {
                 }
             }
             if ($PSBoundParameters.ContainsKey('File')) {
-                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
-                $sessionUrl = $endpoint.Url
-                if ([string]::IsNullOrWhiteSpace([string]$sessionUrl)) {
-                    throw [InvalidOperationException]::new('Use Connect-SnipeitPS or supply Session before adjusting quantity.')
-                }
-                $uri = ([string]$sessionUrl).Trim().TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
+                $uri = ([string]$endpoint.Url).Trim().TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
                 $fields = $body.Clone()
                 if ($null -ne $fields['unit_cost']) {
                     $fields['unit_cost'] = $unit_cost.ToString([Globalization.CultureInfo]::InvariantCulture)

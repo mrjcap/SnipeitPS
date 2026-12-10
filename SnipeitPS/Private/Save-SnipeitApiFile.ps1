@@ -33,21 +33,19 @@ function Save-SnipeitApiFile {
         throw [System.ArgumentException]::new('Download URI must be an absolute HTTPS URL.', 'Uri')
     }
 
-    $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-
-    $sessApiKey = if ($PSBoundParameters.ContainsKey('ApiKey')) {
-        $ApiKey
-    }
-    elseif ($activeSession -is [System.Collections.IDictionary]) {
-        $activeSession['apiKey']
+    if ($PSBoundParameters.ContainsKey('ApiKey')) {
+        $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
+        $sessApiKey = $ApiKey
+        if ($null -eq $sessApiKey -or
+            ($sessApiKey -is [string] -and [string]::IsNullOrWhiteSpace($sessApiKey)) -or
+            ($sessApiKey -is [System.Security.SecureString] -and $sessApiKey.Length -eq 0)) {
+            throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
+        }
     }
     else {
-        $activeSession.ApiKey
-    }
-    if ($null -eq $sessApiKey -or
-        ($sessApiKey -is [string] -and [string]::IsNullOrWhiteSpace($sessApiKey)) -or
-        ($sessApiKey -is [System.Security.SecureString] -and $sessApiKey.Length -eq 0)) {
-        throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
+        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+        $activeSession = $endpoint.Session
+        $sessApiKey = $endpoint.ApiKey
     }
 
     if ($sessApiKey -is [System.Security.SecureString]) {

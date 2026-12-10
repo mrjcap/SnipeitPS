@@ -36,12 +36,8 @@ function Remove-SnipeitImport {
     process {
         foreach ($import_id in $id) {
             if ($PSCmdlet.ShouldProcess("Import ID $import_id", "Remove import")) {
-                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
-                $sessUrl = $endpoint.Url
-                if ([string]::IsNullOrWhiteSpace([string]$sessUrl)) {
-                    throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
-                }
-                $baseUri = ([string]$sessUrl).Trim().TrimEnd('/')
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+                $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
                 $deleteUri = "$baseUri$script:SnipeitApiPrefix/imports/$import_id"
 
                 $req = @{

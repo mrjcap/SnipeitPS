@@ -79,10 +79,6 @@ function Invoke-SnipeitMethod {
     )
 
     BEGIN {
-        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session
-        $activeSession = $endpoint.Session
-        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
-
         if (($Method -in ("POST", "PUT", "PATCH")) -and (-not $Body)) {
             $message = "The following parameters are required when using the ${Method} parameter: Body."
             throw [System.ArgumentException]::new($message)
@@ -92,6 +88,7 @@ function Invoke-SnipeitMethod {
             throw [System.ArgumentException]::new("Either -Api or -Route must be specified.")
         }
 
+        $resolvedRoute = $null
         if ($Route) {
             $resolvedRoute = $Route
             if ($PathParameter) {
@@ -106,6 +103,13 @@ function Invoke-SnipeitMethod {
                     $resolvedRoute = $resolvedRoute -replace "\{$escapedKey\}", $escapedValue
                 }
             }
+        }
+
+        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+        $activeSession = $endpoint.Session
+        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
+
+        if ($Route) {
             $normalizedRoute = if ($resolvedRoute.StartsWith('/')) { $resolvedRoute } else { "/$resolvedRoute" }
             $apiUri = "$Url$normalizedRoute"
         }

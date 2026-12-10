@@ -67,12 +67,8 @@ function Save-SnipeitFile {
 
     process {
         if ($PSCmdlet.ShouldProcess("Save file $file_id from $EntityType $id to $OutFile", "Save file")) {
-            $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
-            $sessUrl = if ($activeSession -is [System.Collections.IDictionary]) { $activeSession['url'] } else { $activeSession.Url }
-            if ($null -eq $sessUrl) {
-                throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
-            }
-            $baseUri = ([string]$sessUrl).TrimEnd('/')
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+            $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
             $fileUri = "$baseUri$script:SnipeitApiPrefix/$EntityType/$id/files/$file_id"
             if ($PSBoundParameters.ContainsKey('inline')) {
                 $fileUri += ConvertTo-GetParameter -InputObject @{ inline = [bool]$inline }
