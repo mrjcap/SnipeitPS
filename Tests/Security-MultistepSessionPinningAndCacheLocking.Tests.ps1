@@ -79,6 +79,25 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
             }
         }
 
+        It 'Holds the throttle monitor while resolving the endpoint and releases it after capture' {
+            InModuleScope 'SnipeitPS' {
+                Mock Resolve-SnipeitSessionEndpoint {
+                    [System.Threading.Monitor]::IsEntered($Session.SyncRoot) | Should -BeTrue
+                    [pscustomobject]@{
+                        Session = $Session
+                        Url = $Session['url']
+                        ApiKey = $Session['apiKey']
+                        ShareThrottle = $true
+                    }
+                }
+
+                $pinned = Resolve-SnipeitPinnedSession -RequireCredentials
+                $pinned.Url | Should -Be 'https://tenant-a.invalid'
+                [object]::ReferenceEquals($pinned.ThrottledRequests, $script:SnipeitPSSession['throttledRequests']) | Should -BeTrue
+                [System.Threading.Monitor]::IsEntered($script:SnipeitPSSession.SyncRoot) | Should -BeFalse
+            }
+        }
+
         It 'Rejects cross-host URL-only legacy overrides and fails closed when RequireCredentials is set on disconnected state' {
             InModuleScope 'SnipeitPS' {
                 $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-b.invalid'
@@ -151,6 +170,61 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
     }
 
     Context 'Pre-flight and mutation tenant consistency' {
+        It 'Uses the preflight tenant for <Command> after the global connection changes' -ForEach @(
+            @{ Command = 'New-SnipeitFieldset'; Arguments = @{ name = 'Example' }; Mutation = 'POST'; Route = 'fieldsets' }
+            @{ Command = 'Remove-SnipeitAssetFile'; Arguments = @{ id = 7; file_id = 8 }; Mutation = 'DELETE'; Route = 'hardware/7/files/8/delete' }
+            @{ Command = 'Remove-SnipeitModelFile'; Arguments = @{ id = 7; file_id = 8 }; Mutation = 'DELETE'; Route = 'models/7/files/8/delete' }
+        ) {
+            InModuleScope 'SnipeitPS' -Parameters @{ Command = $Command; Arguments = $Arguments; Mutation = $Mutation; Route = $Route } {
+                param($Command, $Arguments, $Mutation, $Route)
+                Mock Invoke-RestMethod {
+                    Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                    [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 8; filename = 'example.pdf' }) }
+                } -ParameterFilter { $Method -eq 'GET' }
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{ status = 'success'; payload = $null }
+                } -ParameterFilter { $Method -in @('POST', 'DELETE') }
+
+                $null = & $Command @Arguments -Confirm:$false
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'GET' -and $Uri.Host -eq 'tenant-a.invalid'
+                }
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq $Mutation -and [string]$Uri -eq "https://tenant-a.invalid/api/v1/$Route" -and $Headers['Authorization'] -eq 'Bearer secret-key-a'
+                }
+            }
+        }
+
+        It 'Keeps quantity adjustments on the first approved tenant across pipeline input' {
+            InModuleScope 'SnipeitPS' {
+                Mock Invoke-RestMethod {
+                    if ([string]$Uri -like '*/components/7/adjust-quantity') {
+                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                    }
+                    if ($Method -eq 'GET') { return [pscustomobject]@{ id = 7; qty = 5 } }
+                    [pscustomobject]@{ status = 'success'; payload = $null }
+                }
+
+                $null = @([pscustomobject]@{ resource_id = @(7, 8) }, [pscustomobject]@{ resource_id = 9 }) |
+                    Invoke-SnipeitQuantityAdjustment -EntityType Component -amount -1 -note 'Count' -Confirm:$false
+                Should -Invoke Invoke-RestMethod -Times 3 -Exactly -ParameterFilter {
+                    $Method -eq 'GET' -and $Uri.Host -eq 'tenant-a.invalid'
+                }
+                Should -Invoke Invoke-RestMethod -Times 3 -Exactly -ParameterFilter {
+                    $Method -eq 'POST' -and $Uri.Host -eq 'tenant-a.invalid' -and $Headers['Authorization'] -eq 'Bearer secret-key-a'
+                }
+            }
+        }
+
+        It 'Accepts quantity adjustment WhatIf without a connection' {
+            InModuleScope 'SnipeitPS' {
+                $script:SnipeitPSSession['url'] = $null
+                $script:SnipeitPSSession['apiKey'] = $null
+                { Invoke-SnipeitQuantityAdjustment -EntityType Component -resource_id 7, 8 -amount -1 -note 'Count' -WhatIf } | Should -Not -Throw
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+            }
+        }
+
         It 'Keeps Sync-SnipeitAsset -Ensure Absent lookup and delete on Tenant A when shared session switches mid-operation' {
             InModuleScope 'SnipeitPS' {
                 $script:syncCalls = [System.Collections.Generic.List[string]]::new()

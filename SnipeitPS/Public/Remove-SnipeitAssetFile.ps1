@@ -44,13 +44,13 @@ function Remove-SnipeitAssetFile () {
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/hardware/$id/files/$file_id/delete"
             Method = 'Delete'
-            Session = $Session
         }
     }
 
     process {
 
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Asset ID $id file ID $file_id", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 $activeFiles = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}/files" -PathParameter @{ id = $id } -Method GET -Paginate -Session $effectiveSession -ErrorAction Stop)

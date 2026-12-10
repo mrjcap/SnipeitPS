@@ -94,6 +94,10 @@ function Invoke-SnipeitQuantityAdjustment {
         [SnipeitSession]$Session
     )
 
+    begin {
+        $effectiveSession = $null
+    }
+
     process {
         if ($null -ne $unit_cost -and ($unit_cost -lt 0 -or $unit_cost -gt 9999999999999999.9999d)) {
             throw [ArgumentOutOfRangeException]::new('unit_cost', 'Use a cost between zero and 9999999999999999.9999, or null.')
@@ -116,7 +120,9 @@ function Invoke-SnipeitQuantityAdjustment {
         }
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
-            $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            if ($null -eq $effectiveSession) {
+                $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            }
             $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
             if (-not $skipPreflight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {
                 $current = Get-SnipeitPreservedRecord -Api "$script:SnipeitApiPrefix/$route/$resourceId" -ResourceLabel "$EntityType $resourceId" -Session $effectiveSession

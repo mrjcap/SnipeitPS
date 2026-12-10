@@ -3,9 +3,9 @@
 Captures a request-scoped immutable SnipeitSession snapshot for multi-step operations.
 
 .DESCRIPTION
-When an explicit SnipeitSession is supplied, returns it directly (validating credentials
-if RequireCredentials is set). When Session is omitted or references a mutable session
-dictionary such as $script:SnipeitPSSession, atomically resolves the active endpoint and
+When an explicit session other than the module session is supplied, returns it directly
+(validating credentials if RequireCredentials is set). When Session is omitted or is the
+module session, captures the active endpoint and throttle state under the same lock and
 constructs a request-scoped SnipeitSession so subsequent pre-flight, pagination, cycle-walk,
 or mutation steps stay bound to the same tenant even if the global session changes mid-operation.
 Preserves shared throttle settings and Queue[long] when ShareThrottle is true.
@@ -33,59 +33,63 @@ function Resolve-SnipeitPinnedSession {
         return $Session
     }
 
-    $endpoint = $null
-    if ($RequireCredentials) {
-        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-    }
-    else {
-        $probe = Resolve-SnipeitSessionEndpoint -Session $Session
-        $hasProbeUrl = $null -ne $probe.Url -and -not [string]::IsNullOrWhiteSpace([string]$probe.Url)
-        $hasProbeKey = $null -ne $probe.ApiKey -and (
-            ($probe.ApiKey -is [System.Security.SecureString] -and $probe.ApiKey.Length -gt 0) -or
-            ($probe.ApiKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$probe.ApiKey))
-        )
-        if (-not $hasProbeUrl -or -not $hasProbeKey) {
-            return $Session
-        }
-        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-    }
-
-    $trimmedUrl = ([string]$endpoint.Url).Trim().TrimEnd('/')
-    $parsedUrl = $null
-    if (-not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUrl) -or
-        -not [string]::Equals($parsedUrl.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
-        if ($RequireCredentials) {
-            throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
-        }
-        return $Session
-    }
-
-    $rawKey = $endpoint.ApiKey
-    $secureKey = if ($rawKey -is [System.Security.SecureString]) {
-        $rawKey
-    }
-    else {
-        $sec = [System.Security.SecureString]::new()
-        foreach ($ch in ([string]$rawKey).ToCharArray()) {
-            $sec.AppendChar($ch)
-        }
-        $sec.MakeReadOnly()
-        $sec
-    }
-
-    $pinned = [SnipeitSession]::new($trimmedUrl, $secureKey)
-    $sourceSession = $endpoint.Session
-    if ($endpoint.ShareThrottle -and $sourceSession -is [System.Collections.IDictionary]) {
-        $hasContainsKey = $null -ne $sourceSession.PSObject.Methods['ContainsKey']
-        $sessionLock = if ($null -ne $sourceSession.PSObject.Properties['SyncRoot'] -and $null -ne $sourceSession.SyncRoot) {
-            $sourceSession.SyncRoot
+    $activeSession = $script:SnipeitPSSession
+    $sessionLock = $null
+    if ($activeSession -is [System.Collections.IDictionary]) {
+        $sessionLock = if ($null -ne $activeSession.PSObject.Properties['SyncRoot'] -and $null -ne $activeSession.SyncRoot) {
+            $activeSession.SyncRoot
         }
         else {
-            $sourceSession
+            $activeSession
         }
-        $sharedQueue = $null
         [System.Threading.Monitor]::Enter($sessionLock)
-        try {
+    }
+
+    try {
+        $endpoint = $null
+        if ($RequireCredentials) {
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $activeSession -RequireCredentials
+        }
+        else {
+            $probe = Resolve-SnipeitSessionEndpoint -Session $activeSession
+            $hasProbeUrl = $null -ne $probe.Url -and -not [string]::IsNullOrWhiteSpace([string]$probe.Url)
+            $hasProbeKey = $null -ne $probe.ApiKey -and (
+                ($probe.ApiKey -is [System.Security.SecureString] -and $probe.ApiKey.Length -gt 0) -or
+                ($probe.ApiKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$probe.ApiKey))
+            )
+            if (-not $hasProbeUrl -or -not $hasProbeKey) {
+                return $Session
+            }
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $activeSession -RequireCredentials
+        }
+
+        $trimmedUrl = ([string]$endpoint.Url).Trim().TrimEnd('/')
+        $parsedUrl = $null
+        if (-not [System.Uri]::TryCreate($trimmedUrl, [System.UriKind]::Absolute, [ref]$parsedUrl) -or
+            -not [string]::Equals($parsedUrl.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
+            if ($RequireCredentials) {
+                throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
+            }
+            return $Session
+        }
+
+        $rawKey = $endpoint.ApiKey
+        $secureKey = if ($rawKey -is [System.Security.SecureString]) {
+            $rawKey
+        }
+        else {
+            $sec = [System.Security.SecureString]::new()
+            foreach ($ch in ([string]$rawKey).ToCharArray()) {
+                $sec.AppendChar($ch)
+            }
+            $sec.MakeReadOnly()
+            $sec
+        }
+
+        $pinned = [SnipeitSession]::new($trimmedUrl, $secureKey)
+        $sourceSession = $endpoint.Session
+        if ($endpoint.ShareThrottle -and $sourceSession -is [System.Collections.IDictionary]) {
+            $hasContainsKey = $null -ne $sourceSession.PSObject.Methods['ContainsKey']
             $hasKey = {
                 param([string]$k)
                 if ($hasContainsKey) { $sourceSession.ContainsKey($k) } else { $sourceSession.Contains($k) }
@@ -124,12 +128,14 @@ function Resolve-SnipeitPinnedSession {
             if ((& $hasKey 'lastRequestFileTime') -and $null -ne $sourceSession['lastRequestFileTime']) {
                 $pinned.LastRequestFileTime = [long]$sourceSession['lastRequestFileTime']
             }
+            $pinned.ThrottledRequests = $sharedQueue
         }
-        finally {
+
+        return $pinned
+    }
+    finally {
+        if ($null -ne $sessionLock) {
             [System.Threading.Monitor]::Exit($sessionLock)
         }
-        $pinned.ThrottledRequests = $sharedQueue
     }
-
-    return $pinned
 }

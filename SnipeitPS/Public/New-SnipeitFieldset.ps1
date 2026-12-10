@@ -42,7 +42,6 @@ function New-SnipeitFieldset() {
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/fieldsets"
             Method = 'Post'
-            Session = $Session
             Body   = $Values
         }
     }
@@ -50,6 +49,7 @@ function New-SnipeitFieldset() {
     process {
 
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Fieldset '$name'", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 $fields = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/fields" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $effectiveSession -ErrorAction Stop)
