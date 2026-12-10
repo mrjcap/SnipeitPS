@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Removes Asset from Snipe-IT asset system
     .DESCRIPTION
@@ -37,16 +37,18 @@ function Remove-SnipeitAsset () {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($asset_id in $id) {
             $Parameters = @{
                 Api     = "$script:SnipeitApiPrefix/hardware/$asset_id"
                 Method  = 'Delete'
-                Session = $Session
+                Session = $effectiveSession
             }
 
             if ($PSCmdlet.ShouldProcess("Asset ID $asset_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $asset_id } -Method GET -GetParameters @{ components = 'true' } -Session $Session -ErrorAction Stop
+                    $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $asset_id } -Method GET -GetParameters @{ components = 'true' } -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $existing) {
                         throw [System.InvalidOperationException]::new("Cannot verify asset $asset_id before deletion because its pre-flight lookup returned no record.")
                     }

@@ -57,6 +57,8 @@ function Get-SnipeitCheckoutRequest {
     )
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $query = @{ limit = $limit; offset = $offset }
         if ($PSBoundParameters.ContainsKey('requestable_type')) { $query['requestable_type'] = "App\Models\$requestable_type" }
         $query['sort'] = $sort
@@ -68,7 +70,7 @@ function Get-SnipeitCheckoutRequest {
             $streamErrors = [System.Collections.Generic.List[System.Management.Automation.ErrorRecord]]::new()
             $streamState = @{ EmittedAny = $false }
             try {
-                Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $Session -Paginate:$all -ErrorAction Continue 2>&1 | ForEach-Object {
+                Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $effectiveSession -Paginate:$all -ErrorAction Continue 2>&1 | ForEach-Object {
                     if ($_ -is [System.Management.Automation.ErrorRecord]) {
                         $streamErrors.Add($_)
                     }
@@ -112,7 +114,7 @@ function Get-SnipeitCheckoutRequest {
                     $fallbackQuery['sort'] = 'requested_at'
                     $fallbackQuery['offset'] = 0
                     $fallbackQuery['limit'] = 500
-                    $rows = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $fallbackQuery -Session $Session -Paginate -ErrorAction Stop)
+                    $rows = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $fallbackQuery -Session $effectiveSession -Paginate -ErrorAction Stop)
                     $sortedRows = @($rows | Sort-Object -Property {
                             $reqObj = if ($_ -is [System.Collections.IDictionary] -and $_.Contains('requestable')) { $_['requestable'] }
                             elseif ($null -ne $_ -and $null -ne $_.PSObject.Properties['requestable']) { $_.requestable }
@@ -152,7 +154,7 @@ function Get-SnipeitCheckoutRequest {
             }
         }
         else {
-            Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $Session -Paginate:$all -PreserveResponse:$PreserveResponse
+            Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/requests" -Method Get -GetParameters $query -Session $effectiveSession -Paginate:$all -PreserveResponse:$PreserveResponse
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Updates a user on Snipe-IT system
 
@@ -271,6 +271,8 @@ function Set-SnipeitUser() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($user_id in $id) {
             if ($PSBoundParameters.ContainsKey('manager_id') -and $null -ne $manager_id -and [int]$manager_id -eq [int]$user_id) {
                 throw [System.ArgumentException]::new("User ID $user_id cannot be set as its own manager.", 'manager_id')
@@ -278,14 +280,14 @@ function Set-SnipeitUser() {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
                 ImageFieldName = 'avatar'
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and -not $groupsValidated -and $PSBoundParameters.ContainsKey('groups') -and $null -ne $groups -and $groups.Count -gt 0) {
-                    $existingGroups = @(Get-SnipeitGroup -all -Session $Session -ErrorAction Stop)
+                    $existingGroups = @(Get-SnipeitGroup -all -Session $effectiveSession -ErrorAction Stop)
                     $validGroupIds = [System.Collections.Generic.HashSet[int]]::new()
                     foreach ($grp in $existingGroups) {
                         if ($null -eq $grp) { continue }
@@ -314,7 +316,7 @@ function Set-SnipeitUser() {
                     if ($null -ne $companies) {
                         foreach ($cid in $companies) { [void]$allowedCompanies.Add($cid) }
                     }
-                    $assignedAssets = @(Get-SnipeitAsset -user_id $user_id -all -Session $Session -ErrorAction Stop)
+                    $assignedAssets = @(Get-SnipeitAsset -user_id $user_id -all -Session $effectiveSession -ErrorAction Stop)
                     $conflictingCompanies = [System.Collections.Generic.HashSet[int]]::new()
                     foreach ($asset in $assignedAssets) {
                         if ($null -eq $asset) { continue }

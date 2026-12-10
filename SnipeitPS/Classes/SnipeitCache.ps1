@@ -16,6 +16,7 @@ class SnipeitCache {
     static [hashtable]$Store = [hashtable]::Synchronized(@{})
     hidden static [System.Collections.Generic.LinkedList[string]]$InsertionOrder = [System.Collections.Generic.LinkedList[string]]::new()
     hidden static [System.Collections.Generic.Dictionary[string, System.Collections.Generic.LinkedListNode[string]]]$OrderNodes = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.LinkedListNode[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    hidden static [long]$Generation = 0
     static [int]$MaxCapacity = 500
 
     hidden static [void] RemoveKeyUnsafe([string]$key) {
@@ -89,30 +90,53 @@ class SnipeitCache {
     }
 
     static [object] GetOrAdd([string]$key, [int]$ttlSeconds, [scriptblock]$factory) {
+        $startGeneration = 0L
+        $bypassCache = $false
+
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
+            $startGeneration = [SnipeitCache]::Generation
             if ([SnipeitCache]::MaxCapacity -le 0) {
                 [SnipeitCache]::Store.Clear()
                 [SnipeitCache]::InsertionOrder.Clear()
                 [SnipeitCache]::OrderNodes.Clear()
-                $val = & $factory
-                if ($null -eq $val) {
-                    return $null
-                }
-                return $val
+                $bypassCache = $true
             }
-
-            if ([SnipeitCache]::Store.ContainsKey($key)) {
+            elseif ([SnipeitCache]::Store.ContainsKey($key)) {
                 $entry = [SnipeitCache]::Store[$key]
                 if ($null -ne $entry -and ([DateTime]::UtcNow -lt $entry.ExpiresAt)) {
                     return $entry.Value
                 }
             }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
+        }
 
-            $val = & $factory
+        $val = & $factory
+        if ($bypassCache) {
             if ($null -eq $val) {
-                [SnipeitCache]::RemoveKeyUnsafe($key)
                 return $null
+            }
+            return $val
+        }
+
+        [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
+        try {
+            if ($null -eq $val) {
+                if ([SnipeitCache]::Generation -eq $startGeneration) {
+                    [SnipeitCache]::RemoveKeyUnsafe($key)
+                }
+                return $null
+            }
+            if ([SnipeitCache]::MaxCapacity -le 0) {
+                [SnipeitCache]::Store.Clear()
+                [SnipeitCache]::InsertionOrder.Clear()
+                [SnipeitCache]::OrderNodes.Clear()
+                return $val
+            }
+            if ([SnipeitCache]::Generation -ne $startGeneration) {
+                return $val
             }
             if ([SnipeitCache]::Store.ContainsKey($key)) {
                 [SnipeitCache]::RemoveKeyUnsafe($key)
@@ -141,6 +165,7 @@ class SnipeitCache {
     static [void] Clear() {
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
+            [SnipeitCache]::Generation++
             [SnipeitCache]::Store.Clear()
             [SnipeitCache]::InsertionOrder.Clear()
             [SnipeitCache]::OrderNodes.Clear()

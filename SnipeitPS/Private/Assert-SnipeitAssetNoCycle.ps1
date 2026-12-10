@@ -42,6 +42,7 @@ function Assert-SnipeitAssetNoCycle {
         throw [System.InvalidOperationException]::new("Cannot check out asset $TargetAssetId to itself.")
     }
 
+    $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     $visited = [System.Collections.Generic.HashSet[int]]::new()
     $cursorId = $TargetAssetId
     $maxDepth = 100
@@ -52,7 +53,7 @@ function Assert-SnipeitAssetNoCycle {
         if (-not $visited.Add($cursorId)) {
             throw [System.InvalidOperationException]::new("Detected an existing circular asset assignment chain involving asset $cursorId.")
         }
-        $targetAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $cursorId } -Method GET -Session $Session -ErrorAction Stop
+        $targetAsset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $cursorId } -Method GET -Session $effectiveSession -ErrorAction Stop
         if ($null -eq $targetAsset) {
             throw [System.InvalidOperationException]::new("Could not read asset $cursorId while checking the assignment chain.")
         }

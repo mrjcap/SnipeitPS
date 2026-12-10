@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Updates a department
 
@@ -102,18 +102,20 @@ function Set-SnipeitDepartment() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($department_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/departments/$department_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("Department ID $department_id", $MyInvocation.MyCommand.Name)) {
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight -and -not $PSBoundParameters.ContainsKey('company_id')) {
-                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Department $department_id" -Session $Session
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Department $department_id" -Session $effectiveSession
                     if (-not $current.PSObject.Properties['company']) {
                         Write-Error "Department $department_id response is missing 'company'; update cancelled to avoid clearing company_id."
                         continue

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Updates component
 
@@ -193,11 +193,13 @@ function Set-SnipeitComponent() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($component_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/components/$component_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
@@ -206,7 +208,7 @@ function Set-SnipeitComponent() {
                 $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
                 $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
                 if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
-                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Component $component_id" -Session $Session
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Component $component_id" -Session $effectiveSession
                     if ($needCompany) {
                         if (-not $current.PSObject.Properties['company']) {
                             Write-Error "Component $component_id response is missing 'company'; update cancelled to avoid clearing company_id."

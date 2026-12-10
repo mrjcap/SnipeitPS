@@ -93,7 +93,8 @@ function Sync-SnipeitAsset {
     process {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Reconciling state for AssetTag '$asset_tag' (Ensure: $Ensure)"
 
-        $sessionArgs = if ($PSBoundParameters.ContainsKey('Session')) { @{ Session = $Session } } else { @{} }
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        $sessionArgs = if ($null -ne $effectiveSession) { @{ Session = $effectiveSession } } else { @{} }
 
         $existing = $null
         try {

@@ -33,6 +33,8 @@ function Remove-SnipeitAssetBulk {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $accumulatedIds = [System.Collections.Generic.List[int]]::new()
         $seenIds = [System.Collections.Generic.HashSet[int]]::new()
@@ -59,7 +61,7 @@ function Remove-SnipeitAssetBulk {
                     $existing = $null
                     $preflightError = $null
                     try {
-                        $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -GetParameters @{ components = 'true' } -Session $Session -ErrorAction Stop
+                        $existing = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -GetParameters @{ components = 'true' } -Session $effectiveSession -ErrorAction Stop
                     }
                     catch {
                         $preflightError = $_.Exception.Message
@@ -91,7 +93,7 @@ function Remove-SnipeitAssetBulk {
                 $params = @{
                     Api              = "$script:SnipeitApiPrefix/hardware/$assetId"
                     Method           = 'DELETE'
-                    Session          = $Session
+                    Session          = $effectiveSession
                     PreserveResponse = $true
                 }
                 $requestErrors = @()

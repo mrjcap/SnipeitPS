@@ -106,7 +106,12 @@ function Invoke-SnipeitMethod {
         }
 
         $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-        $activeSession = $endpoint.Session
+        $activeSession = if ($Paginate) {
+            Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+        }
+        else {
+            $endpoint.Session
+        }
         [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
 
         if ($Route) {
@@ -408,17 +413,17 @@ function Invoke-SnipeitMethod {
                             $nextUri = $baseUri + (ConvertTo-GetParameter $nextParams)
 
                             $nextRequest = @{
-                                Api              = $Api
-                                Route            = $Route
-                                PathParameter    = $PathParameter
-                                Method           = $Method
-                                Body             = $Body
-                                ImageFieldName   = $ImageFieldName
-                                GetParameters    = $nextParams
-                                Session          = $activeSession
-                                PreserveResponse = $true
+                                Api                    = $Api
+                                Route                  = $Route
+                                PathParameter          = $PathParameter
+                                Method                 = $Method
+                                Body                   = $Body
+                                ImageFieldName         = $ImageFieldName
+                                GetParameters          = $nextParams
+                                Session                = $activeSession
+                                PreserveResponse       = $true
                                 PaginationContinuation = $true
-                                ErrorAction      = 'Stop'
+                                ErrorAction            = 'Stop'
                             }
 
                             try {

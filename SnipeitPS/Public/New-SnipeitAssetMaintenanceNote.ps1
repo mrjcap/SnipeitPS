@@ -14,12 +14,13 @@ function New-SnipeitAssetMaintenanceNote {
         [SnipeitSession]$Session
     )
     process {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $body = @{ note = $note }
         foreach ($itemId in $id) {
             if ($PSCmdlet.ShouldProcess("maintenances/$itemId/notes", $MyInvocation.MyCommand.Name)) {
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight) {
-                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $itemId } -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $itemId } -Method GET -Session $effectiveSession
                     if ($null -eq $current) {
                         Write-Error "Cannot verify maintenance $itemId before posting a note because its pre-flight lookup failed."
                         continue
@@ -30,7 +31,7 @@ function New-SnipeitAssetMaintenanceNote {
                         throw [System.InvalidOperationException]::new("Maintenance $itemId belongs to a soft-deleted asset and cannot accept notes.")
                     }
                 }
-                Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenances/$itemId/notes" -Method POST -Body $body -Session $Session
+                Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenances/$itemId/notes" -Method POST -Body $body -Session $effectiveSession
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Removes a file from an asset in Snipe-IT
 
@@ -49,9 +49,11 @@ function Remove-SnipeitAssetFile () {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         if ($PSCmdlet.ShouldProcess("Asset ID $id file ID $file_id", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $activeFiles = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}/files" -PathParameter @{ id = $id } -Method GET -Paginate -Session $Session -ErrorAction Stop)
+                $activeFiles = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}/files" -PathParameter @{ id = $id } -Method GET -Paginate -Session $effectiveSession -ErrorAction Stop)
                 $matchedRow = $activeFiles | Where-Object { $null -ne $_ -and $_.PSObject.Properties['id'] -and [int]$_.id -eq $file_id } | Select-Object -First 1
                 if ($null -eq $matchedRow) {
                     throw [System.InvalidOperationException]::new("File ID $file_id is not an active attachment on hardware $id; aborting delete to prevent duplicate upload-deleted logs.")

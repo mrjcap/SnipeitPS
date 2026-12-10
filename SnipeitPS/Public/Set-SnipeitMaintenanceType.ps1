@@ -45,6 +45,7 @@ function Set-SnipeitMaintenanceType {
         [object]$tag_color
     )
     process {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         if ($null -ne $tag_color -and $tag_color -isnot [string]) {
             throw [ArgumentException]::new('tag_color must be a string or null.', 'tag_color')
         }
@@ -55,7 +56,7 @@ function Set-SnipeitMaintenanceType {
                 $body['tag_color'] = $PSBoundParameters['tag_color']
             }
             else {
-                $rows = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method GET -Session $Session -ErrorAction Stop)
+                $rows = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method GET -Session $effectiveSession -ErrorAction Stop)
                 $currentId = 0L
                 if ($rows.Count -ne 1 -or -not [long]::TryParse([string]$rows[0].id, [ref]$currentId) -or $currentId -ne $itemId) {
                     throw [InvalidOperationException]::new("Cannot preserve maintenance-type color: lookup did not return exactly ID $itemId.")
@@ -70,7 +71,7 @@ function Set-SnipeitMaintenanceType {
                     $body['tag_color'] = if ($null -eq $color) { $null } else { [Net.WebUtility]::HtmlDecode($color) }
                 }
             }
-            Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method PATCH -Body $body -Session $Session
+            Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types/$itemId" -Method PATCH -Body $body -Session $effectiveSession
         }
     }
 }

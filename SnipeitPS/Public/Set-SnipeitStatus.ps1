@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Sets Snipe-IT Status Labels
 
@@ -80,11 +80,13 @@ function Set-SnipeitStatus() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($status_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/statuslabels/$status_id"
                 Method        = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body          = $Values.Clone()
             }
 
@@ -92,7 +94,7 @@ function Set-SnipeitStatus() {
                 $preservedFields = @('type', 'color', 'show_in_nav', 'default_label')
                 $missingFields = @($preservedFields | Where-Object { -not $Values.ContainsKey($_) })
                 if ($missingFields.Count -gt 0) {
-                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $effectiveSession
                     if ($null -eq $current) {
                         Write-Error "Cannot preserve settings for status label $status_id because its lookup failed."
                         continue
@@ -113,7 +115,7 @@ function Set-SnipeitStatus() {
                     }
                 }
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('type') -and $type -in @('archived', 'undeployable')) {
-                    $labelAssets = @(Get-SnipeitStatusAsset -id $status_id -all -Session $Session -ErrorAction Stop)
+                    $labelAssets = @(Get-SnipeitStatusAsset -id $status_id -all -Session $effectiveSession -ErrorAction Stop)
                     foreach ($labelAsset in $labelAssets) {
                         if ($null -eq $labelAsset) { continue }
                         $assignedTo = if ($labelAsset -is [System.Collections.IDictionary]) {

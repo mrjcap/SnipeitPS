@@ -67,6 +67,8 @@ function Set-SnipeitAssetCheckoutBulk {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $accumulatedIds = [System.Collections.Generic.List[int]]::new()
         $seenIds = [System.Collections.Generic.HashSet[int]]::new()
@@ -109,17 +111,17 @@ function Set-SnipeitAssetCheckoutBulk {
 
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Checkout to $checkout_to_type ID $assigned_id")) {
             if ($PSBoundParameters.ContainsKey('status_id') -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                Assert-SnipeitAssetUnassignedForStatus -StatusId $status_id -AssigningInRequest -Session $Session
+                Assert-SnipeitAssetUnassignedForStatus -StatusId $status_id -AssigningInRequest -Session $effectiveSession
             }
             if ($checkout_to_type -eq 'asset' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $assigned_id -Session $Session
+                Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $assigned_id -Session $effectiveSession
             }
             foreach ($singleId in $accumulatedIds) {
                 $params = @{
                     Api     = "$script:SnipeitApiPrefix/hardware/$singleId/checkout"
                     Method  = "POST"
                     Body    = $body
-                    Session = $Session
+                    Session = $effectiveSession
                 }
                 $result = Invoke-SnipeitMethod @params
                 $result

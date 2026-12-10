@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Updates Location in Snipe-IT asset system
 
@@ -143,17 +143,19 @@ function Set-SnipeitLocation() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($location_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/locations/$location_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("Location ID $location_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('company_id') -and $null -eq $company_id) {
-                    $currentLocation = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/locations/{id}" -PathParameter @{ id = $location_id } -Method GET -Session $Session -ErrorAction Stop
+                    $currentLocation = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/locations/{id}" -PathParameter @{ id = $location_id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $currentLocation) {
                         throw [System.InvalidOperationException]::new("Could not read location $location_id before clearing company_id. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }

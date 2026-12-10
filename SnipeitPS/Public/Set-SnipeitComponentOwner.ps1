@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Checkout a component to an asset in Snipe-IT
 
@@ -55,17 +55,19 @@ function Set-SnipeitComponentOwner() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($component_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/components/$component_id/checkout"
                 Method = 'POST'
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values
             }
 
             if ($PSCmdlet.ShouldProcess("Component ID $component_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/components/{id}" -PathParameter @{ id = $component_id } -Method GET -Session $Session -ErrorAction Stop
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/components/{id}" -PathParameter @{ id = $component_id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $current) {
                         throw [System.InvalidOperationException]::new("Could not read component $component_id during checkout pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }

@@ -68,14 +68,14 @@ function New-SnipeitFile {
         }
 
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-            $sessUrl = $endpoint.Url
+            $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            $sessUrl = $effectiveSession.Url
             $canonicalEntityType = $EntityType.ToLowerInvariant()
             if ($canonicalEntityType -eq 'users' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 $userTrashedOrMissing = $false
                 $userCheckDetail = $null
                 try {
-                    $targetUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $id } -Method GET -Session $Session -ErrorAction Stop
+                    $targetUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $targetUser) {
                         $userTrashedOrMissing = $true
                         $userCheckDetail = "User ID $id could not be found."
@@ -138,7 +138,7 @@ function New-SnipeitFile {
                 -Files $resolvedFiles.ToArray() `
                 -Fields $fields `
                 -FileFieldName 'file[]' `
-                -Session $Session
+                -Session $effectiveSession
             Test-SnipeitUploadResult -Result $uploadResult -EntityType $canonicalEntityType -ExpectedCount $resolvedFiles.Count
             $uploadResult
         }

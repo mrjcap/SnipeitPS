@@ -62,6 +62,8 @@ function New-SnipeitAccountRequest {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $heldAssetIds = $null
     }
@@ -98,7 +100,7 @@ function New-SnipeitAccountRequest {
                 if ($null -eq $heldAssetIds) {
                     $heldAssetIds = [System.Collections.Generic.HashSet[int]]::new()
                     try {
-                        $heldAssets = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session -ErrorAction Stop)
+                        $heldAssets = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/account/assets" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $effectiveSession -ErrorAction Stop)
                         foreach ($held in $heldAssets) {
                             if ($null -ne $held -and $held.PSObject.Properties['id'] -and $null -ne $held.id) {
                                 [void]$heldAssetIds.Add([int]$held.id)
@@ -159,7 +161,7 @@ function New-SnipeitAccountRequest {
             if ($requestType -eq 'license' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 $licenseDisabled = $false
                 try {
-                    $licenseInfo = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $requestId } -Method GET -Session $Session -ErrorAction Stop
+                    $licenseInfo = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses/{id}" -PathParameter @{ id = $requestId } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -ne $licenseInfo) {
                         $isDisabled = if ($licenseInfo -is [System.Collections.IDictionary] -and $licenseInfo.Contains('disabled')) { $licenseInfo['disabled'] }
                         elseif ($null -ne $licenseInfo.PSObject.Properties['disabled']) { $licenseInfo.disabled }
@@ -206,7 +208,7 @@ function New-SnipeitAccountRequest {
                 Route       = $route
                 RouteTokens = $tokens
                 Method      = 'Post'
-                Session     = $Session
+                Session     = $effectiveSession
                 Body        = @{}
             }
 
