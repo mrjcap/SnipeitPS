@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Create a new fieldset in Snipe-IT
 
@@ -42,15 +42,17 @@ function New-SnipeitFieldset() {
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/fieldsets"
             Method = 'Post'
-            Session = $Session
             Body   = $Values
         }
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Fieldset '$name'", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $fields = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/fields" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $Session -ErrorAction Stop)
+                $fields = @(Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/fields" -Method GET -GetParameters @{ limit = 500 } -Paginate -Session $effectiveSession -ErrorAction Stop)
                 $autoAddFields = @($fields | Where-Object { $null -ne $_ -and $_.PSObject.Properties['auto_add_to_fieldsets'] -and $_.auto_add_to_fieldsets -eq $true })
                 if ($autoAddFields.Count -gt 0) {
                     $labels = ($autoAddFields | ForEach-Object { "id=$($_.id) ($($_.name))" }) -join ', '

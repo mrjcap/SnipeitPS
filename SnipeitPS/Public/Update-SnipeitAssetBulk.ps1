@@ -99,6 +99,8 @@ function Update-SnipeitAssetBulk {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         if ($PSBoundParameters.ContainsKey('status_id')) {
             $status_id = ConvertTo-SnipeitPositiveInt -Value $status_id -ParameterName 'status_id'
@@ -162,10 +164,10 @@ function Update-SnipeitAssetBulk {
         if ($PSCmdlet.ShouldProcess($totalSummary, "Bulk Update Hardware Assets")) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                 if ($parsedAssignedAssetId -gt 0) {
-                    Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $parsedAssignedAssetId -Session $Session
+                    Assert-SnipeitAssetNoCycle -SourceAssetIds $accumulatedIds.ToArray() -TargetAssetId $parsedAssignedAssetId -Session $effectiveSession
                 }
                 if ($parsedStatusId -gt 0) {
-                    Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -AssigningInRequest:$hasAssignmentInRequest -Session $Session
+                    Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $accumulatedIds.ToArray() -AssigningInRequest:$hasAssignmentInRequest -Session $effectiveSession
                 }
             }
             $chunkSize = 100
@@ -179,7 +181,7 @@ function Update-SnipeitAssetBulk {
                     Api     = "$script:SnipeitApiPrefix/hardware/bulk"
                     Method  = "PATCH"
                     Body    = $requestBody
-                    Session = $Session
+                    Session = $effectiveSession
                 }
                 $result = Invoke-SnipeitMethod @params
                 $result

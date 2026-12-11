@@ -172,15 +172,15 @@ function Invoke-SnipeitImport {
         }
 
         if ($PSCmdlet.ShouldProcess("Process import $import_id ($canonicalImportType)", "Process import")) {
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+            $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
             if ($RunBackup -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $existingImports = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/imports" -Method GET -Session $Session)
+                $existingImports = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/imports" -Method GET -Session $effectiveSession)
                 $matchedImport = $existingImports | Where-Object { $null -ne $_ -and $_.PSObject.Properties['id'] -and [int]$_.id -eq $import_id } | Select-Object -First 1
                 if ($null -eq $matchedImport) {
                     throw [System.InvalidOperationException]::new("Import ID $import_id was not found among imports accessible to the current user; aborting before run-backup triggers a full server backup.")
                 }
             }
-            $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
+            $baseUri = ([string]$effectiveSession.Url).Trim().TrimEnd('/')
             $processUri = "$baseUri$script:SnipeitApiPrefix/imports/process/$import_id"
 
             $req = @{
@@ -189,7 +189,7 @@ function Invoke-SnipeitImport {
                 Body   = $body
             }
 
-            $raw = Invoke-SnipeitHttpRequest -Request $req -Session $Session
+            $raw = Invoke-SnipeitHttpRequest -Request $req -Session $effectiveSession
             ConvertFrom-SnipeitApiResponse -Response $raw -ResponseKind 'ImportResult'
         }
     }

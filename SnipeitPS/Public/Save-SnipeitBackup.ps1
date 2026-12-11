@@ -61,10 +61,10 @@ function Save-SnipeitBackup {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
-        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-        $activeSession = $endpoint.Session
-        $sessionApiKey = $endpoint.ApiKey
-        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
+        $pinnedSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+        $activeSession = $pinnedSession
+        $sessionApiKey = $pinnedSession.ApiKey
+        [string]$Url = ([string]$pinnedSession.Url).Trim().TrimEnd('/')
     }
 
     process {
@@ -83,7 +83,7 @@ function Save-SnipeitBackup {
         if ($PSCmdlet.ShouldProcess($targetName, "Download backup")) {
             try {
                 if ($PSCmdlet.ParameterSetName -eq 'Latest' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $Session)
+                    $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $pinnedSession)
                     $zipBackups = @($backups | Where-Object {
                             $null -ne $_ -and (
                                 ($_.PSObject.Properties['filename'] -and [string]$_.filename -match '\.zip$') -or

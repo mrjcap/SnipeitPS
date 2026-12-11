@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Update a Consumable on Snipe-IT asset system
 
@@ -204,11 +204,13 @@ function Set-SnipeitConsumable() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($consumable_id in $id ) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
@@ -217,7 +219,7 @@ function Set-SnipeitConsumable() {
                 $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
                 $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
                 if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
-                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Consumable $consumable_id" -Session $Session
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Consumable $consumable_id" -Session $effectiveSession
                     if ($needCompany) {
                         if (-not $current.PSObject.Properties['company']) {
                             Write-Error "Consumable $consumable_id response is missing 'company'; update cancelled to avoid clearing company_id."

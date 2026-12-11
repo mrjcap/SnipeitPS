@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Updates accessory on Snipe-IT system
 
@@ -182,11 +182,13 @@ function Set-SnipeitAccessory() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($accessory_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/accessories/$accessory_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
@@ -195,7 +197,7 @@ function Set-SnipeitAccessory() {
                 $needCompany = -not $PSBoundParameters.ContainsKey('company_id')
                 $needQtyCheck = $PSBoundParameters.ContainsKey('qty')
                 if (-not $skipPreflight -and ($needCompany -or $needQtyCheck)) {
-                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Accessory $accessory_id" -Session $Session
+                    $current = Get-SnipeitPreservedRecord -Api $Parameters.Api -ResourceLabel "Accessory $accessory_id" -Session $effectiveSession
                     if ($needCompany) {
                         if (-not $current.PSObject.Properties['company']) {
                             Write-Error "Accessory $accessory_id response is missing 'company'; update cancelled to avoid clearing company_id."

@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Checkout a consumable to a user in Snipe-IT
 
@@ -54,17 +54,19 @@ function Set-SnipeitConsumableOwner() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($consumable_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id/checkout"
                 Method = 'POST'
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values
             }
 
             if ($PSCmdlet.ShouldProcess("Consumable ID $consumable_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/consumables/{id}" -PathParameter @{ id = $consumable_id } -Method GET -Session $Session -ErrorAction Stop
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/consumables/{id}" -PathParameter @{ id = $consumable_id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $current) {
                         throw [System.InvalidOperationException]::new("Could not read consumable $consumable_id during checkout pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }

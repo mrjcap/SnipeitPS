@@ -262,6 +262,9 @@ function Set-SnipeitAsset() {
             if ($null -ne $Session) { $resolveParams['Session'] = $Session }
             $effectiveSession = Resolve-SnipeitLegacySession @resolveParams
         }
+        else {
+            $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        }
 
     }
 

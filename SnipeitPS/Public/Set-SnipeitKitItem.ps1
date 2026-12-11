@@ -51,13 +51,15 @@ function Set-SnipeitKitItem {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
         if ($PSCmdlet.ShouldProcess("Update $ItemType ID $child_id (Qty: $quantity) on kit ID $kit_id", "Update kit item")) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $attachedItems = @(Get-SnipeitKitItem -kit_id $kit_id -ItemType $ItemType -Session $Session -ErrorAction Stop)
+                $attachedItems = @(Get-SnipeitKitItem -kit_id $kit_id -ItemType $ItemType -Session $effectiveSession -ErrorAction Stop)
                 $isAttached = $false
                 foreach ($attached in $attachedItems) {
                     if ($null -eq $attached) { continue }
@@ -90,7 +92,7 @@ function Set-SnipeitKitItem {
                 Route   = "/api/v1/kits/$kit_id/$segment/$child_id"
                 Method  = 'PUT'
                 Body    = $body
-                Session = $Session
+                Session = $effectiveSession
             }
 
             Invoke-SnipeitMethod @params

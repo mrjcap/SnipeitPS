@@ -15,6 +15,7 @@ function Complete-SnipeitAssetMaintenance {
         $seenIds = [System.Collections.Generic.HashSet[int]]::new()
     }
     process {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $body = @{}
         if ($PSBoundParameters.ContainsKey('note')) { $body.note = $PSBoundParameters['note'] }
         foreach ($itemId in $id) {
@@ -22,7 +23,7 @@ function Complete-SnipeitAssetMaintenance {
             if ($PSCmdlet.ShouldProcess("maintenances/$itemId/complete", $MyInvocation.MyCommand.Name)) {
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight) {
-                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $itemId } -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/maintenances/{id}" -PathParameter @{ id = $itemId } -Method GET -Session $effectiveSession
                     if ($null -eq $current) {
                         Write-Error "Cannot verify maintenance $itemId before completion because its pre-flight lookup failed."
                         continue
@@ -44,7 +45,7 @@ function Complete-SnipeitAssetMaintenance {
                         throw [System.InvalidOperationException]::new("Maintenance $itemId has future start_date '$startRaw'; completing before start_date bypasses server validation via saveQuietly() and breaks future edits. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
                     }
                 }
-                Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenances/$itemId/complete" -Method POST -Body $body -Session $Session
+                Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenances/$itemId/complete" -Method POST -Body $body -Session $effectiveSession
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Set license seat or checkout license seat
     .DESCRIPTION
@@ -89,18 +89,20 @@ function Set-SnipeitLicenseSeat() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id/seats/$seat_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("License ID $license_id seat $seat_id", $MyInvocation.MyCommand.Name)) {
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight -and ($null -ne $assigned_to -or $null -ne $asset_id)) {
-                    $seat = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    $seat = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $effectiveSession
                     if ($null -eq $seat) {
                         Write-Error "Cannot verify license $license_id seat $seat_id before update because its pre-flight lookup failed."
                         continue

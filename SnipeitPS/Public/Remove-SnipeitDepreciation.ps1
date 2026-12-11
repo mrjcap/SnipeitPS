@@ -38,10 +38,12 @@ function Remove-SnipeitDepreciation {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($dep_id in $id) {
             if ($PSCmdlet.ShouldProcess("Depreciation ID $dep_id", "Remove depreciation")) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/depreciations/{id}" -PathParameter @{ id = $dep_id } -Method GET -Session $Session -ErrorAction Stop
+                    $current = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/depreciations/{id}" -PathParameter @{ id = $dep_id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $current) {
                         throw [System.InvalidOperationException]::new("Cannot verify depreciation $dep_id before deletion because its pre-flight lookup returned no record.")
                     }
@@ -59,7 +61,7 @@ function Remove-SnipeitDepreciation {
                         $rawCount = $current.licenses_count
                     }
                     if (-not $hasCount) {
-                        $licensePage = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; limit = 1 } -PreserveResponse -Session $Session -ErrorAction Stop
+                        $licensePage = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/licenses" -Method GET -GetParameters @{ depreciation_id = $dep_id; limit = 1 } -PreserveResponse -Session $effectiveSession -ErrorAction Stop
                         if ($null -ne $licensePage) {
                             if ($licensePage -is [System.Collections.IDictionary]) {
                                 $hasTotal = if ($null -ne $licensePage.PSObject.Methods['ContainsKey']) { $licensePage.ContainsKey('total') } else { $licensePage.Contains('total') }
@@ -97,7 +99,7 @@ function Remove-SnipeitDepreciation {
                 $params = @{
                     Route   = "/api/v1/depreciations/$dep_id"
                     Method  = 'DELETE'
-                    Session = $Session
+                    Session = $effectiveSession
                 }
                 Invoke-SnipeitMethod @params
             }

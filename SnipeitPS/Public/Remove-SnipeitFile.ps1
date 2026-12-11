@@ -45,6 +45,8 @@ function Remove-SnipeitFile {
     )
 
     begin {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $seenPairs = [System.Collections.Generic.HashSet[string]]::new()
     }
@@ -60,7 +62,7 @@ function Remove-SnipeitFile {
                 if ($PSCmdlet.ShouldProcess("Remove file $singleFileId from $canonicalEntityType $singleId", "Remove file")) {
                     if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                         if (-not $loadedActiveFiles) {
-                            $activeFiles = @(Invoke-SnipeitMethod -Route '/api/v1/{object_type}/{id}/files' -PathParameter @{ object_type = $canonicalEntityType; id = $singleId } -Method GET -Paginate -Session $Session)
+                            $activeFiles = @(Invoke-SnipeitMethod -Route '/api/v1/{object_type}/{id}/files' -PathParameter @{ object_type = $canonicalEntityType; id = $singleId } -Method GET -Paginate -Session $effectiveSession)
                             $loadedActiveFiles = $true
                         }
                         $matchedRow = $activeFiles | Where-Object { $null -ne $_ -and $_.PSObject.Properties['id'] -and [int]$_.id -eq $singleFileId } | Select-Object -First 1
@@ -79,7 +81,7 @@ function Remove-SnipeitFile {
                             file_id     = $singleFileId
                         }
                         Method        = 'DELETE'
-                        Session       = $Session
+                        Session       = $effectiveSession
                     }
                     Invoke-SnipeitMethod @params
                 }

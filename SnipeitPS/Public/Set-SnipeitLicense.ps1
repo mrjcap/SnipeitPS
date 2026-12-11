@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Updates a license
 
@@ -177,11 +177,13 @@ function Set-SnipeitLicense() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
                 Method = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body   = $Values.Clone()
             }
 
@@ -198,7 +200,7 @@ function Set-SnipeitLicense() {
                 }
 
                 if (-not $skipPreflight -and ($needCompany -or $needSeatGuard)) {
-                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $effectiveSession
                     if ($null -eq $current) {
                         Write-Error "Cannot preserve settings for License $license_id because its pre-flight lookup failed."
                         continue
@@ -293,7 +295,7 @@ function Set-SnipeitLicense() {
                             }
                             if ($changingSeats -and $null -ne $currentSeats -and $seats -lt [int]$currentSeats -and
                                 $retiredCount -eq 0 -and $currentReassignable -eq $true) {
-                                $seatRows = @(Get-SnipeitLicenseSeat -id $license_id -all -Session $Session -ErrorAction Stop)
+                                $seatRows = @(Get-SnipeitLicenseSeat -id $license_id -all -Session $effectiveSession -ErrorAction Stop)
                                 foreach ($seatRow in $seatRows) {
                                     if ($null -eq $seatRow) { continue }
                                     $seatIsDict = $seatRow -is [System.Collections.IDictionary]

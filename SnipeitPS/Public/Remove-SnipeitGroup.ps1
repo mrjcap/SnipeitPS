@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Removes a group from Snipe-IT
 
@@ -38,16 +38,18 @@ function Remove-SnipeitGroup () {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($group_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/groups/$group_id"
                 Method = 'Delete'
-                Session = $Session
+                Session = $effectiveSession
             }
 
             if ($PSCmdlet.ShouldProcess("Group ID $group_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $trashedMembers = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users" -Method GET -GetParameters @{ group_id = $group_id; deleted = 'true'; limit = 1 } -PreserveResponse -Session $Session -ErrorAction Stop
+                    $trashedMembers = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users" -Method GET -GetParameters @{ group_id = $group_id; deleted = 'true'; limit = 1 } -PreserveResponse -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $trashedMembers -or -not $trashedMembers.PSObject.Properties['total'] -or $null -eq $trashedMembers.total) {
                         throw [System.InvalidOperationException]::new("Cannot verify soft-deleted members for group $group_id before deletion because the pre-flight member lookup returned no total count.")
                     }

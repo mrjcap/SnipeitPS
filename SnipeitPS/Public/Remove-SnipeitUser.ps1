@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Removes User from Snipe-IT asset system
     .DESCRIPTION
@@ -39,16 +39,18 @@ function Remove-SnipeitUser () {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($user_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id"
                 Method = 'Delete'
-                Session = $Session
+                Session = $effectiveSession
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $currentUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $user_id } -Method GET -Session $Session -ErrorAction Stop
+                    $currentUser = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/users/{id}" -PathParameter @{ id = $user_id } -Method GET -Session $effectiveSession -ErrorAction Stop
                     if ($null -eq $currentUser) {
                         throw [System.InvalidOperationException]::new("Could not read user $user_id during delete pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }

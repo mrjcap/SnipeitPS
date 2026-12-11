@@ -93,7 +93,29 @@ class SnipeitCompleterHelper {
                 ($legKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$legKey))
             )
             $resolvedUrl = if ($hasLegUrl) { $legUrl } else { $baseUrl }
-            $resolvedToken = if ($hasLegKey) { $legKey } else { $baseKey }
+            if ($hasLegKey) {
+                $resolvedToken = $legKey
+            }
+            elseif ($hasLegUrl) {
+                $matchesBase = $false
+                if ($null -ne $baseUrl -and -not [string]::IsNullOrWhiteSpace([string]$baseUrl)) {
+                    $parsedLeg = $null
+                    $parsedBase = $null
+                    if ([System.Uri]::TryCreate(([string]$legUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedLeg) -and
+                        [System.Uri]::TryCreate(([string]$baseUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedBase)) {
+                        $legOrigin = "$($parsedLeg.Scheme.ToLowerInvariant())://$($parsedLeg.Authority.ToLowerInvariant())"
+                        $baseOrigin = "$($parsedBase.Scheme.ToLowerInvariant())://$($parsedBase.Authority.ToLowerInvariant())"
+                        $legPath = $parsedLeg.AbsolutePath.TrimEnd('/')
+                        $basePath = $parsedBase.AbsolutePath.TrimEnd('/')
+                        $matchesBase = $legOrigin.Equals($baseOrigin, [System.StringComparison]::OrdinalIgnoreCase) -and
+                            $legPath.Equals($basePath, [System.StringComparison]::Ordinal)
+                    }
+                }
+                $resolvedToken = if ($matchesBase) { $baseKey } else { $null }
+            }
+            else {
+                $resolvedToken = $baseKey
+            }
         }
         elseif ($null -ne $sessionObj) {
             $resolvedUrl = $sessionObj.Url
@@ -152,17 +174,26 @@ class SnipeitCompleterHelper {
         [System.Collections.IDictionary]$fakeBoundParameters) {
         $module = Get-Module -Name SnipeitPS
         $boundSession = [SnipeitCompleterHelper]::ResolveBoundSession($fakeBoundParameters)
-        $scope = [SnipeitCompleterHelper]::ResolveCacheScope($boundSession, $module)
+        $pinnedSession = $boundSession
+        if ($null -eq $pinnedSession -and $null -ne $module) {
+            try {
+                $pinnedSession = & $module { Resolve-SnipeitPinnedSession }
+            }
+            catch {
+                return [System.Collections.Generic.List[System.Management.Automation.CompletionResult]]::new()
+            }
+        }
+        $scope = [SnipeitCompleterHelper]::ResolveCacheScope($pinnedSession, $module)
         $scopedCacheKey = "$scope|$cacheKey"
 
         $effectiveFetcher = $fetcher
         if ($null -ne $module) {
             $moduleBound = $module.NewBoundScriptBlock($fetcher)
-            $effectiveFetcher = { & $moduleBound $boundSession }.GetNewClosure()
+            $effectiveFetcher = { & $moduleBound $pinnedSession }.GetNewClosure()
         }
-        elseif ($null -ne $boundSession) {
+        elseif ($null -ne $pinnedSession) {
             $localFetcher = $fetcher
-            $effectiveFetcher = { & $localFetcher $boundSession }.GetNewClosure()
+            $effectiveFetcher = { & $localFetcher $pinnedSession }.GetNewClosure()
         }
 
         $cacheType = [type]'SnipeitCache'

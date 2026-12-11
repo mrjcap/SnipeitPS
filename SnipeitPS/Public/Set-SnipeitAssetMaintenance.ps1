@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Set properties of a Snipe-IT Asset Maintenance
 
@@ -192,24 +192,26 @@ function Set-SnipeitAssetMaintenance() {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach($maintenance_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/maintenances/$maintenance_id"
                 Method        = $RequestType
-                Session = $Session
+                Session = $effectiveSession
                 Body          = $Values.Clone()
             }
 
             if ($PSCmdlet.ShouldProcess("Maintenance ID $maintenance_id", $MyInvocation.MyCommand.Name)) {
                 if ($PSBoundParameters.ContainsKey('asset_maintenance_type')) {
                     if ($null -eq $resolvedMaintenanceTypeId) {
-                        $resolvedMaintenanceTypeId = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
+                        $resolvedMaintenanceTypeId = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $effectiveSession
                     }
                     $Parameters.Body['maintenance_type_id'] = $resolvedMaintenanceTypeId
                 }
                 $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
                 if (-not $skipPreflight) {
-                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $Session
+                    $current = Invoke-SnipeitMethod -Api $Parameters.Api -Method GET -Session $effectiveSession
                     if ($null -eq $current) {
                         Write-Error "Cannot verify maintenance $maintenance_id before update because its pre-flight lookup failed."
                         continue

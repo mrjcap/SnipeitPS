@@ -38,9 +38,11 @@ function Remove-SnipeitPersonalAccessToken {
     }
 
     process {
+
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         if ($PSCmdlet.ShouldProcess("Personal Access Token ID $tokenId", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                $activeTokens = @(Get-SnipeitPersonalAccessToken -Session $Session -ErrorAction Stop)
+                $activeTokens = @(Get-SnipeitPersonalAccessToken -Session $effectiveSession -ErrorAction Stop)
                 $foundPat = $false
                 foreach ($token in $activeTokens) {
                     if ($null -eq $token) { continue }
@@ -66,7 +68,7 @@ function Remove-SnipeitPersonalAccessToken {
                 Route       = "$script:SnipeitApiPrefix/account/personal-access-tokens/{tokenId}"
                 RouteTokens = @{ tokenId = $tokenId }
                 Method      = 'Delete'
-                Session     = $Session
+                Session     = $effectiveSession
             }
 
             $null = Invoke-SnipeitMethod @Parameters

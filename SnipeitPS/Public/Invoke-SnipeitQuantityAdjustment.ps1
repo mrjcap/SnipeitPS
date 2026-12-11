@@ -94,6 +94,10 @@ function Invoke-SnipeitQuantityAdjustment {
         [SnipeitSession]$Session
     )
 
+    begin {
+        $effectiveSession = $null
+    }
+
     process {
         if ($null -ne $unit_cost -and ($unit_cost -lt 0 -or $unit_cost -gt 9999999999999999.9999d)) {
             throw [ArgumentOutOfRangeException]::new('unit_cost', 'Use a cost between zero and 9999999999999999.9999, or null.')
@@ -116,10 +120,12 @@ function Invoke-SnipeitQuantityAdjustment {
         }
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+            if ($null -eq $effectiveSession) {
+                $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            }
             $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
             if (-not $skipPreflight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {
-                $current = Get-SnipeitPreservedRecord -Api "$script:SnipeitApiPrefix/$route/$resourceId" -ResourceLabel "$EntityType $resourceId" -Session $Session
+                $current = Get-SnipeitPreservedRecord -Api "$script:SnipeitApiPrefix/$route/$resourceId" -ResourceLabel "$EntityType $resourceId" -Session $effectiveSession
                 if ($current.PSObject.Properties['qty'] -and $null -ne $current.qty) {
                     $projectedQty = [int]$current.qty + $amount
                     if ($EntityType -eq 'Component' -and $projectedQty -lt 1) {
@@ -131,15 +137,15 @@ function Invoke-SnipeitQuantityAdjustment {
                 }
             }
             if ($PSBoundParameters.ContainsKey('File')) {
-                $uri = ([string]$endpoint.Url).Trim().TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
+                $uri = ([string]$effectiveSession.Url).Trim().TrimEnd('/') + "$script:SnipeitApiPrefix/$route/$resourceId/adjust-quantity"
                 $fields = $body.Clone()
                 if ($null -ne $fields['unit_cost']) {
                     $fields['unit_cost'] = $unit_cost.ToString([Globalization.CultureInfo]::InvariantCulture)
                 }
-                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $endpoint.Session -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
+                Send-SnipeitMultipart -Uri $uri -Files @($File) -Fields $fields -FileFieldName 'file' -Session $effectiveSession -ResponseKind StandardEnvelope -ResultTypeName $types[$EntityType]
             }
             else {
-                Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/$route/{id}/adjust-quantity" -RouteTokens @{ id = $resourceId } -Method Post -Body $body -Session $Session
+                Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/$route/{id}/adjust-quantity" -RouteTokens @{ id = $resourceId } -Method Post -Body $body -Session $effectiveSession
             }
         }
     }

@@ -15,6 +15,7 @@ function Invoke-SnipeitSelectListPage {
         [switch]$PreserveResponse
     )
 
+    $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     $currentPage = if ($GetParameters -and $GetParameters.ContainsKey('page')) { [int]$GetParameters['page'] } else { 1 }
     $pageParams = if ($GetParameters) { $GetParameters.Clone() } else { @{} }
     $seenPages = [System.Collections.Generic.HashSet[string]]::new()
@@ -23,7 +24,7 @@ function Invoke-SnipeitSelectListPage {
 
     while ($true) {
         $pageParams['page'] = $currentPage
-        $rawResponse = Invoke-SnipeitMethod -Route $Route -GetParameters $pageParams -Session $Session -PreserveResponse
+        $rawResponse = Invoke-SnipeitMethod -Route $Route -GetParameters $pageParams -Session $effectiveSession -PreserveResponse
 
         if ($PreserveResponse -and -not $All) {
             return $rawResponse

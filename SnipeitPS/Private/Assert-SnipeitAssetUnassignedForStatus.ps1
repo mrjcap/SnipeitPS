@@ -42,7 +42,8 @@ function Assert-SnipeitAssetUnassignedForStatus {
         throw [System.ArgumentOutOfRangeException]::new('StatusId', 'StatusId must be a positive integer.')
     }
 
-    $status = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/statuslabels/{id}" -PathParameter @{ id = $StatusId } -Method GET -Session $Session -ErrorAction Stop
+    $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+    $status = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/statuslabels/{id}" -PathParameter @{ id = $StatusId } -Method GET -Session $effectiveSession -ErrorAction Stop
     if ($null -eq $status) {
         throw [System.InvalidOperationException]::new("Could not read status label $StatusId during pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
     }
@@ -66,7 +67,7 @@ function Assert-SnipeitAssetUnassignedForStatus {
     }
 
     foreach ($assetId in $AssetIds) {
-        $asset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -Session $Session -ErrorAction Stop
+        $asset = Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/hardware/{id}" -PathParameter @{ id = $assetId } -Method GET -Session $effectiveSession -ErrorAction Stop
         if ($null -eq $asset) {
             throw [System.InvalidOperationException]::new("Could not read asset $assetId during status pre-flight verification. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
         }
