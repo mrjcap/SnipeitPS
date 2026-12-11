@@ -27,12 +27,57 @@ function Save-SnipeitApiFile {
         [object]$ApiKey
     )
 
+    $trimmedUri = ([string]$Uri).Trim()
     $parsedUri = $null
-    if (-not [System.Uri]::TryCreate($Uri, [System.UriKind]::Absolute, [ref]$parsedUri) -or
-        $parsedUri.Scheme -ne 'https') {
+    if ([string]::IsNullOrWhiteSpace($trimmedUri) -or
+        -not [System.Uri]::TryCreate($trimmedUri, [System.UriKind]::Absolute, [ref]$parsedUri) -or
+        -not [string]::Equals($parsedUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
         throw [System.ArgumentException]::new('Download URI must be an absolute HTTPS URL.', 'Uri')
     }
+    $reqSchemeSep = $trimmedUri.IndexOf('://', [System.StringComparison]::Ordinal)
+    if ($reqSchemeSep -lt 0) {
+        throw [System.ArgumentException]::new('Download URI must be an absolute HTTPS URL.', 'Uri')
+    }
+    $reqAfterScheme = $trimmedUri.Substring($reqSchemeSep + 3)
+    $reqDelim = $reqAfterScheme.IndexOfAny([char[]]@('/', '\', '?', '#'))
+    $reqAuthority = if ($reqDelim -ge 0) { $reqAfterScheme.Substring(0, $reqDelim) } else { $reqAfterScheme }
+    $reqRest = if ($reqDelim -ge 0) { $reqAfterScheme.Substring($reqDelim) } else { '' }
+    $reqQueryOrFrag = $reqRest.IndexOfAny([char[]]@('?', '#'))
+    $rawReqPath = if ($reqQueryOrFrag -ge 0) { $reqRest.Substring(0, $reqQueryOrFrag) } else { $reqRest }
 
+    if (-not [string]::IsNullOrEmpty($parsedUri.UserInfo) -or $reqAuthority.Contains('@')) {
+        throw [System.ArgumentException]::new('Download URI must not include embedded credentials.', 'Uri')
+    }
+    $decodedReqPath = $rawReqPath
+    for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+        if ($decodedReqPath.Contains('\')) {
+            throw [System.ArgumentException]::new('Download URI path must not contain backslashes.', 'Uri')
+        }
+        if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+            foreach ($segment in ($decodedReqPath -split '/')) {
+                if ($segment -eq '.' -or $segment -eq '..') {
+                    throw [System.ArgumentException]::new('Download URI path must not contain dot-segment traversal.', 'Uri')
+                }
+            }
+        }
+        $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
+        if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
+            break
+        }
+        $decodedReqPath = $nextDecoded
+    }
+    if ($decodedReqPath.Contains('\')) {
+        throw [System.ArgumentException]::new('Download URI path must not contain backslashes.', 'Uri')
+    }
+    if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+        foreach ($segment in ($decodedReqPath -split '/')) {
+            if ($segment -eq '.' -or $segment -eq '..') {
+                throw [System.ArgumentException]::new('Download URI path must not contain dot-segment traversal.', 'Uri')
+            }
+        }
+    }
+
+    $shouldThrottle = $true
     if ($PSBoundParameters.ContainsKey('ApiKey')) {
         $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
         $sessApiKey = $ApiKey
@@ -46,6 +91,20 @@ function Save-SnipeitApiFile {
         $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
         $activeSession = $endpoint.Session
         $sessApiKey = $endpoint.ApiKey
+        $shouldThrottle = $endpoint.ShareThrottle
+        $validatedSession = Resolve-SnipeitValidatedBaseUrl -Url $endpoint.Url -ParameterName 'Session.Url'
+        $sessionOrigin = $validatedSession.Origin
+        $requestOrigin = $parsedUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+        if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw [System.InvalidOperationException]::new("Download URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
+        }
+        $sessionBasePath = $validatedSession.BasePath
+        $requestPath = $parsedUri.AbsolutePath
+        if (-not [string]::IsNullOrEmpty($sessionBasePath) -and
+            -not $requestPath.Equals($sessionBasePath, [System.StringComparison]::Ordinal) -and
+            -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
+            throw [System.InvalidOperationException]::new("Download URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
+        }
     }
 
     if ($sessApiKey -is [System.Security.SecureString]) {
@@ -85,7 +144,7 @@ function Save-SnipeitApiFile {
     }
 
     $splat = @{
-        Uri                = $Uri
+        Uri                = $trimmedUri
         Method             = 'GET'
         Headers            = $headers
         OutFile            = $tempFile
@@ -94,7 +153,9 @@ function Save-SnipeitApiFile {
         ErrorAction        = 'Stop'
     }
 
-    Wait-SnipeitSessionThrottle -Session $activeSession
+    if ($shouldThrottle) {
+        Wait-SnipeitSessionThrottle -Session $activeSession
+    }
 
     $response = $null
     try {

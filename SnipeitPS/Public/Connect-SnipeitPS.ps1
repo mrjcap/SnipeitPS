@@ -131,33 +131,6 @@ function Connect-SnipeitPS {
             throw [System.ArgumentException]::new('Snipe-IT URL must be an absolute HTTPS URL.', 'url')
         }
 
-        $sessionLock = if ($SnipeitPSSession -is [System.Collections.IDictionary] -and $null -ne $SnipeitPSSession.SyncRoot) {
-            $SnipeitPSSession.SyncRoot
-        }
-        else {
-            $SnipeitPSSession
-        }
-
-        [System.Threading.Monitor]::Enter($sessionLock)
-        try {
-            $previousUrl = $SnipeitPSSession['url']
-            $previousApiKey = $SnipeitPSSession['apiKey']
-            $hadLegacyUrl = $SnipeitPSSession.Contains('legacyUrl')
-            $previousLegacyUrl = if ($hadLegacyUrl) { $SnipeitPSSession['legacyUrl'] } else { $null }
-            $hadLegacyApiKey = $SnipeitPSSession.Contains('legacyApiKey')
-            $previousLegacyApiKey = if ($hadLegacyApiKey) { $SnipeitPSSession['legacyApiKey'] } else { $null }
-            $previousThrottleLimit = $SnipeitPSSession['throttleLimit']
-            $previousThrottleThreshold = $SnipeitPSSession['throttleThreshold']
-            $previousThrottleMode = $SnipeitPSSession['throttleMode']
-            $previousThrottlePeriod = $SnipeitPSSession['throttlePeriod']
-            $previousThrottledRequests = $SnipeitPSSession['throttledRequests']
-            $hadLastRequestFileTime = $SnipeitPSSession.Contains('lastRequestFileTime')
-            $previousLastRequestFileTime = if ($hadLastRequestFileTime) { $SnipeitPSSession['lastRequestFileTime'] } else { $null }
-        }
-        finally {
-            [System.Threading.Monitor]::Exit($sessionLock)
-        }
-
         $newUrl = $resolvedUrl.TrimEnd('/')
         $newApiKey = if ($siteCred) {
             $siteCred.GetNetworkCredential().SecurePassword
@@ -169,70 +142,53 @@ function Connect-SnipeitPS {
             ConvertTo-SecureString -String $apiKey -AsPlainText -Force
         }
 
+        $candidateSession = [SnipeitSession]::new($newUrl, $newApiKey)
+        $candidateSession.ThrottleLimit = $throttleLimit
+        if ($throttleThreshold -ge 1) {
+            $candidateSession.ThrottleThreshold = $throttleThreshold
+        }
+        if ($throttleMode) {
+            $candidateSession.ThrottleMode = $throttleMode
+        }
+        if ($PSBoundParameters.ContainsKey('throttlePeriod')) {
+            $candidateSession.ThrottlePeriod = $throttlePeriod
+        }
+
+        Write-Debug "Site-url $newUrl"
+        Write-Debug "Site apikey: [REDACTED]"
+
+        if (-not (Test-SnipeitPSConnection -Session $candidateSession)) {
+            throw "Cannot verify connection to Snipe-IT. Try checking the URL and provided API key or credential parameters."
+        }
+
+        $sessionLock = if ($SnipeitPSSession -is [System.Collections.IDictionary] -and $null -ne $SnipeitPSSession.SyncRoot) {
+            $SnipeitPSSession.SyncRoot
+        }
+        else {
+            $SnipeitPSSession
+        }
+
+        [System.Threading.Monitor]::Enter($sessionLock)
         try {
-            [System.Threading.Monitor]::Enter($sessionLock)
-            try {
-                $SnipeitPSSession.url = $newUrl
-                $SnipeitPSSession.apiKey = $newApiKey
-                $SnipeitPSSession['legacyUrl'] = $null
-                $SnipeitPSSession['legacyApiKey'] = $null
-                $SnipeitPSSession.throttleLimit = $throttleLimit
-                $SnipeitPSSession.throttleThreshold = if ($throttleThreshold -ge 1) { $throttleThreshold } else { 90 }
-                $SnipeitPSSession.throttleMode = if ($throttleMode) { $throttleMode } else { "Burst" }
-                $SnipeitPSSession['lastRequestFileTime'] = 0L
+            $SnipeitPSSession.url = $newUrl
+            $SnipeitPSSession.apiKey = $newApiKey
+            $SnipeitPSSession['legacyUrl'] = $null
+            $SnipeitPSSession['legacyApiKey'] = $null
+            $SnipeitPSSession.throttleLimit = $candidateSession.ThrottleLimit
+            $SnipeitPSSession.throttleThreshold = $candidateSession.ThrottleThreshold
+            $SnipeitPSSession.throttleMode = $candidateSession.ThrottleMode
+            $SnipeitPSSession['lastRequestFileTime'] = $candidateSession.LastRequestFileTime
 
-                if ($SnipeitPSSession.throttleLimit -gt 0) {
-                    $SnipeitPSSession.throttlePeriod = if ($PSBoundParameters.ContainsKey('throttlePeriod')) { $throttlePeriod } else { 60000 }
-                    $SnipeitPSSession.throttledRequests = [System.Collections.Generic.Queue[long]]::new()
-                }
+            if ($candidateSession.ThrottleLimit -gt 0) {
+                $SnipeitPSSession.throttlePeriod = $candidateSession.ThrottlePeriod
+                $SnipeitPSSession.throttledRequests = $candidateSession.ThrottledRequests
             }
-            finally {
-                [System.Threading.Monitor]::Exit($sessionLock)
-            }
-
-            Write-Debug "Site-url $newUrl"
-            Write-Debug "Site apikey: [REDACTED]"
-
-            if (-not (Test-SnipeitPSConnection)) {
-                throw "Cannot verify connection to Snipe-IT. Try checking the URL and provided API key or credential parameters."
-            }
-
-            [SnipeitCache]::Clear()
         }
-        catch {
-            [System.Threading.Monitor]::Enter($sessionLock)
-            try {
-                $SnipeitPSSession['url'] = $previousUrl
-                $SnipeitPSSession['apiKey'] = $previousApiKey
-                if ($hadLegacyUrl) {
-                    $SnipeitPSSession['legacyUrl'] = $previousLegacyUrl
-                }
-                elseif ($SnipeitPSSession.Contains('legacyUrl')) {
-                    $SnipeitPSSession.Remove('legacyUrl')
-                }
-                if ($hadLegacyApiKey) {
-                    $SnipeitPSSession['legacyApiKey'] = $previousLegacyApiKey
-                }
-                elseif ($SnipeitPSSession.Contains('legacyApiKey')) {
-                    $SnipeitPSSession.Remove('legacyApiKey')
-                }
-                $SnipeitPSSession['throttleLimit'] = $previousThrottleLimit
-                $SnipeitPSSession['throttleThreshold'] = $previousThrottleThreshold
-                $SnipeitPSSession['throttleMode'] = $previousThrottleMode
-                $SnipeitPSSession['throttlePeriod'] = $previousThrottlePeriod
-                $SnipeitPSSession['throttledRequests'] = $previousThrottledRequests
-                if ($hadLastRequestFileTime) {
-                    $SnipeitPSSession['lastRequestFileTime'] = $previousLastRequestFileTime
-                }
-                elseif ($SnipeitPSSession.Contains('lastRequestFileTime')) {
-                    $SnipeitPSSession.Remove('lastRequestFileTime')
-                }
-            }
-            finally {
-                [System.Threading.Monitor]::Exit($sessionLock)
-            }
-            throw
+        finally {
+            [System.Threading.Monitor]::Exit($sessionLock)
         }
+
+        [SnipeitCache]::Clear()
     }
 
     end {

@@ -122,7 +122,8 @@ function Get-SnipeitFile {
                         -Id $id `
                         -FileId $file_id `
                         -Force `
-                        -Session $Session
+                        -Session $endpoint.Session `
+                        -ApiKey $endpoint.ApiKey
 
                     $bytes = [System.IO.File]::ReadAllBytes($tempPath)
                     return [pscustomobject]@{
