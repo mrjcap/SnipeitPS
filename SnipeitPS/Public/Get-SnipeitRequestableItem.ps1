@@ -53,7 +53,8 @@ function Get-SnipeitRequestableItem {
     )
 
     process {
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
         if ($sort -eq 'remaining' -and $Type -ne 'Model') { throw 'The remaining sort is supported only for models.' }
         $leaf = @{ Model = 'models'; Accessory = 'accessories'; Consumable = 'consumables'; Component = 'components'; License = 'licenses' }[$Type]
         $query['sort'] = $sort

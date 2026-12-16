@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets assets associated with a specific status label
 
@@ -61,6 +61,9 @@ function Get-SnipeitStatusAsset() {
     }
 
     process {
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -74,8 +77,7 @@ function Get-SnipeitStatusAsset() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

@@ -76,6 +76,7 @@ function Get-SnipeitLocationAssignment {
             $getParams = @{}
             if ($PSBoundParameters.ContainsKey('offset')) { $getParams['offset'] = $offset }
             if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }
+            elseif ($all) { $getParams['limit'] = 500 }
 
             $callParams = @{
                 Route   = "/api/v1/locations/$id/assigned/accessories"

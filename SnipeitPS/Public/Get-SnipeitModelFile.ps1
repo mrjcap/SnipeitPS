@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets files associated with a model
 
@@ -117,6 +117,9 @@ function Get-SnipeitModelFile() {
         foreach ($field in @('search', 'sort', 'order', 'limit', 'offset')) {
             if ($PSBoundParameters.ContainsKey($field)) { $query[$field] = $PSBoundParameters[$field] }
         }
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $query['limit'] = 500
+        }
         $Parameters = @{
             Route         = $route
             PathParameter = $pathParams
@@ -126,8 +129,7 @@ function Get-SnipeitModelFile() {
             Paginate = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

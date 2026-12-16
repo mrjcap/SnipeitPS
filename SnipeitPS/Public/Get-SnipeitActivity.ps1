@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets and searches Snipe-IT Activity history
 
@@ -135,6 +135,9 @@ function Get-SnipeitActivity() {
     }
 
     process {
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -147,8 +150,7 @@ function Get-SnipeitActivity() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

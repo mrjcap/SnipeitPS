@@ -51,7 +51,8 @@ function Get-SnipeitUserConsumable {
     )
 
     process {
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
 
         $query['sort'] = $sort
         $query['order'] = $order

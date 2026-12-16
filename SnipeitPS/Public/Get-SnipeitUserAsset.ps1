@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets assets assigned to a specific user
 
@@ -63,6 +63,9 @@ function Get-SnipeitUserAsset() {
         if ($SearchParameter.ContainsKey('model_id') -and $model_id.Count -eq 1) {
             $SearchParameter['model_id'] = $model_id[0]
         }
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -76,8 +79,7 @@ function Get-SnipeitUserAsset() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

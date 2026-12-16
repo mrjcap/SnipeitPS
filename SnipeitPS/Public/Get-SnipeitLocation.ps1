@@ -150,6 +150,9 @@ function Get-SnipeitLocation() {
             $route = "$script:SnipeitApiPrefix/locations"
         }
 
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -163,8 +166,7 @@ function Get-SnipeitLocation() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

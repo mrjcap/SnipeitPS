@@ -90,6 +90,7 @@ function Get-SnipeitKit {
             if ($PSBoundParameters.ContainsKey('order')) { $queryParams['order'] = $order }
             if ($PSBoundParameters.ContainsKey('offset')) { $queryParams['offset'] = $offset }
             if ($PSBoundParameters.ContainsKey('limit')) { $queryParams['limit'] = $limit }
+            elseif ($All) { $queryParams['limit'] = 500 }
 
             $params = @{
                 Route   = '/api/v1/kits'

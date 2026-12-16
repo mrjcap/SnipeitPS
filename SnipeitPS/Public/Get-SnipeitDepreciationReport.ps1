@@ -192,6 +192,9 @@ function Get-SnipeitDepreciationReport {
 
     process {
         $getParams = Get-SnipeitAssetIndexParameter -BoundParameters $PSBoundParameters
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $getParams['limit'] = 500
+        }
 
         $methodParams = @{
             Route   = '/api/v1/reports/depreciation'
