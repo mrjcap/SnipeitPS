@@ -268,11 +268,10 @@ function Set-SnipeitUser() {
         }
 
         $groupsValidated = $false
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
-
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($user_id in $id) {
             if ($PSBoundParameters.ContainsKey('manager_id') -and $null -ne $manager_id -and [int]$manager_id -eq [int]$user_id) {
                 throw [System.ArgumentException]::new("User ID $user_id cannot be set as its own manager.", 'manager_id')
@@ -337,8 +336,7 @@ function Set-SnipeitUser() {
                         throw [System.InvalidOperationException]::new("User ID $user_id has assigned asset(s) in company ID(s) [$companyList] not included in -companies. Reassign assets first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

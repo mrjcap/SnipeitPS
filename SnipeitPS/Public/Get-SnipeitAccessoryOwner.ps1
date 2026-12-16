@@ -1,4 +1,4 @@
-﻿<#
+<#
     .SYNOPSIS
     Gets a list of checked out accessories
     .DESCRIPTION
@@ -59,6 +59,9 @@ function Get-SnipeitAccessoryOwner() {
         foreach ($field in @('search', 'limit', 'offset')) {
             if ($PSBoundParameters.ContainsKey($field)) { $query[$field] = $PSBoundParameters[$field] }
         }
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $query['limit'] = 500
+        }
         $Parameters = @{
             Route         = "$script:SnipeitApiPrefix/accessories/{id}/checkedout"
             PathParameter = @{ id = $id }
@@ -67,8 +70,7 @@ function Get-SnipeitAccessoryOwner() {
             GetParameters = $query
             Paginate = [bool]$all
         }
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

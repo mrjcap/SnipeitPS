@@ -36,7 +36,8 @@ function Get-SnipeitDashboardActivity {
     )
 
     process {
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
 
         if ($PSBoundParameters.ContainsKey('search')) { $query['search'] = $search }
         Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/dashboard/activity" -Method Get -GetParameters $query -Session $Session -Paginate:$all -PreserveResponse:$PreserveResponse

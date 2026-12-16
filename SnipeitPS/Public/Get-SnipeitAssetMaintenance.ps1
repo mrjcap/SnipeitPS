@@ -165,8 +165,7 @@ function Get-SnipeitAssetMaintenance {
                 Method  = 'Get'
                 Session = $Session
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
         else {
             $queryParams = @{}
@@ -197,7 +196,7 @@ function Get-SnipeitAssetMaintenance {
 
             $queryParams['sort'] = $sort
             $queryParams['order'] = $order
-            $queryParams['limit'] = $limit
+            $queryParams['limit'] = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
 
             if ($PSBoundParameters.ContainsKey('offset')) {
                 $queryParams['offset'] = $offset
@@ -211,8 +210,7 @@ function Get-SnipeitAssetMaintenance {
                 Paginate      = [bool]$all
             }
 
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

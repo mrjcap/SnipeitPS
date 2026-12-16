@@ -179,6 +179,9 @@ function Get-SnipeitConsumable() {
     process {
         switch ($PSCmdlet.ParameterSetName) {
             'Search' {
+                if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+                    $SearchParameter['limit'] = 500
+                }
                 if ($SearchParameter.ContainsKey('all')) {
                     $SearchParameter.Remove('all')
                 }
@@ -191,8 +194,7 @@ function Get-SnipeitConsumable() {
                     Paginate      = [bool]$all
                 }
 
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
 
             'Get with ID' {
@@ -205,8 +207,7 @@ function Get-SnipeitConsumable() {
                         GetParameters = $SearchParameter
                     }
 
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets accessories assigned to a specific user
 
@@ -80,6 +80,9 @@ function Get-SnipeitUserAccessory() {
     }
 
     process {
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -94,8 +97,7 @@ function Get-SnipeitUserAccessory() {
             NormalizeIdentity = [bool]$NormalizeIdentity
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

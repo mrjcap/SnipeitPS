@@ -40,7 +40,8 @@ function Get-SnipeitModelAsset {
     )
 
     process {
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
 
         Invoke-SnipeitMethod -Route "$script:SnipeitApiPrefix/models/$model_id/assets" -Method Get -GetParameters $query -Session $Session -Paginate:$all -PreserveResponse:$PreserveResponse
     }

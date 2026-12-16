@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets a list of Snipe-IT Models
 
@@ -133,6 +133,9 @@ function Get-SnipeitModel() {
             $route = "$script:SnipeitApiPrefix/models"
         }
 
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -146,8 +149,7 @@ function Get-SnipeitModel() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

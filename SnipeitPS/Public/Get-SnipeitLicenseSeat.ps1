@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets a list of Snipe-IT License Seats or specific Seat
 
@@ -90,6 +90,9 @@ function Get-SnipeitLicenseSeat() {
             $route = "$script:SnipeitApiPrefix/licenses/{id}/seats"
         }
 
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -103,8 +106,7 @@ function Get-SnipeitLicenseSeat() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

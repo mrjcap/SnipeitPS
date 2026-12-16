@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets assets checked out to a specific component
 
@@ -55,6 +55,9 @@ function Get-SnipeitComponentAsset() {
     }
 
     process {
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -68,8 +71,7 @@ function Get-SnipeitComponentAsset() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

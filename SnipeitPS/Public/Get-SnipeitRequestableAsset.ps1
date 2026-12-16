@@ -77,6 +77,7 @@ function Get-SnipeitRequestableAsset {
         if ($PSBoundParameters.ContainsKey('sort')) { $queryParams['sort'] = $sort }
         if ($PSBoundParameters.ContainsKey('order')) { $queryParams['order'] = $order }
         if ($PSBoundParameters.ContainsKey('limit')) { $queryParams['limit'] = $limit }
+        elseif ($all) { $queryParams['limit'] = 500 }
         if ($PSBoundParameters.ContainsKey('offset')) { $queryParams['offset'] = $offset }
 
         if ($customfields) {
@@ -93,8 +94,7 @@ function Get-SnipeitRequestableAsset {
             Paginate      = [bool]$all
         }
 
-        $res = Invoke-SnipeitMethod @Parameters
-        $res
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

@@ -216,7 +216,7 @@ function Get-SnipeitAssetDue {
         }
 
         $getParams = Get-SnipeitAssetIndexParameter -BoundParameters $PSBoundParameters
-        $getParams['limit'] = $limit
+        $getParams['limit'] = if ($All -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
 
         $Parameters = @{
             Route            = "$script:SnipeitApiPrefix/hardware/{action}/{upcoming_status}"
@@ -228,8 +228,7 @@ function Get-SnipeitAssetDue {
             PreserveResponse = [bool]$preserveResponse
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

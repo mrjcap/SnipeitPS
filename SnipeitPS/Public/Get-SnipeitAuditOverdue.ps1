@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets assets overdue for audit
 
@@ -44,6 +44,9 @@ function Get-SnipeitAuditOverdue() {
     }
 
     process {
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -56,8 +59,7 @@ function Get-SnipeitAuditOverdue() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

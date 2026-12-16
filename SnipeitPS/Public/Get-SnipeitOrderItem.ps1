@@ -89,7 +89,8 @@ function Get-SnipeitOrderItem {
         if ($all -and $preserveResponse) {
             throw [System.ArgumentException]::new('Use all to stream rows or preserveResponse to retrieve one raw page, not both.')
         }
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
         foreach ($field in @('search', 'sort', 'order', 'asset_model_id', 'item_id')) {
             if ($PSBoundParameters.ContainsKey($field)) { $query[$field] = $PSBoundParameters[$field] }
         }
