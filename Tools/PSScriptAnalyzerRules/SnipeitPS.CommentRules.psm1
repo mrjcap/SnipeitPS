@@ -9,6 +9,17 @@ baseline stored in .comment-ratchet.json. Block comment-based help and #Requires
 exempt.
 #>
 
+$script:CommentRatchetDirCache = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+$script:CommentRatchetBaselineCache = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+$script:RequiresExemptRegex = [regex]::new(
+    '^#Requires\b',
+    [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::Compiled
+)
+$script:CbhExemptRegex = [regex]::new(
+    '^\s*\.(SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE|FUNCTIONALITY|FORWARDHELPTARGETNAME|FORWARDHELPCATEGORY|REMOTEHELPRUNSPACE|EXTERNALHELP)\b',
+    [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::Multiline -bor [System.Text.RegularExpressions.RegexOptions]::Compiled
+)
+
 function Find-CommentRatchetFile {
     [CmdletBinding()]
     [OutputType([string])]
@@ -17,8 +28,8 @@ function Find-CommentRatchetFile {
     )
 
     if (-not [string]::IsNullOrWhiteSpace($env:SNIPEITPS_COMMENT_RATCHET_PATH)) {
-        if (Test-Path -LiteralPath $env:SNIPEITPS_COMMENT_RATCHET_PATH -PathType Leaf) {
-            return (Resolve-Path -LiteralPath $env:SNIPEITPS_COMMENT_RATCHET_PATH).Path
+        if ([System.IO.File]::Exists($env:SNIPEITPS_COMMENT_RATCHET_PATH)) {
+            return [System.IO.Path]::GetFullPath($env:SNIPEITPS_COMMENT_RATCHET_PATH)
         }
     }
 
@@ -26,14 +37,20 @@ function Find-CommentRatchetFile {
         return $null
     }
 
+    $cached = $script:CommentRatchetDirCache[$StartDirectory]
+    if (-not [string]::IsNullOrWhiteSpace($cached) -and [System.IO.File]::Exists($cached)) {
+        return $cached
+    }
+
     $dir = $StartDirectory
     while (-not [string]::IsNullOrWhiteSpace($dir)) {
-        $candidate = Join-Path -Path $dir -ChildPath '.comment-ratchet.json'
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+        $candidate = [System.IO.Path]::Combine($dir, '.comment-ratchet.json')
+        if ([System.IO.File]::Exists($candidate)) {
+            $script:CommentRatchetDirCache[$StartDirectory] = $candidate
             return $candidate
         }
-        $parent = Split-Path -Path $dir -Parent
-        if ($parent -eq $dir) {
+        $parent = [System.IO.Path]::GetDirectoryName($dir)
+        if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $dir) {
             break
         }
         $dir = $parent
@@ -50,7 +67,23 @@ function Get-CommentRatchetBaseline {
         [string]$RatchetPath
     )
 
+    $fi = [System.IO.FileInfo]::new($RatchetPath)
+    $mtimeTicks = $fi.LastWriteTimeUtc.Ticks
+    $fileLen = $fi.Length
+    $cached = $script:CommentRatchetBaselineCache[$RatchetPath]
+    $isSteady = ([System.DateTime]::UtcNow.Ticks - $mtimeTicks) -gt 10000000L
+
+    if ($null -ne $cached -and $cached.Ticks -eq $mtimeTicks -and $cached.Length -eq $fileLen -and $isSteady) {
+        return $cached.Baseline
+    }
+
     $raw = [System.IO.File]::ReadAllText($RatchetPath)
+    if ($null -ne $cached -and $cached.Raw -ceq $raw) {
+        $cached.Ticks = $mtimeTicks
+        $cached.Length = $fileLen
+        return $cached.Baseline
+    }
+
     $parsed = $raw | ConvertFrom-Json -ErrorAction Stop
     $map = [hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
 
@@ -61,10 +94,17 @@ function Get-CommentRatchetBaseline {
         }
     }
 
-    return @{
-        Root  = Split-Path -Path $RatchetPath -Parent
+    $baseline = @{
+        Root  = [System.IO.Path]::GetDirectoryName($RatchetPath)
         Files = $map
     }
+    $script:CommentRatchetBaselineCache[$RatchetPath] = @{
+        Ticks    = $mtimeTicks
+        Length   = $fileLen
+        Raw      = $raw
+        Baseline = $baseline
+    }
+    return $baseline
 }
 
 function Get-NormalizedRelativePath {
@@ -97,12 +137,12 @@ function Test-IsExemptCommentToken {
         [System.Management.Automation.Language.Token]$Token
     )
 
-    if ($Token.Text -imatch '^#Requires\b') {
+    $text = $Token.Text
+    if ($script:RequiresExemptRegex.IsMatch($text)) {
         return $true
     }
 
-    $cbhPattern = '(?m)^\s*\.(SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE|FUNCTIONALITY|FORWARDHELPTARGETNAME|FORWARDHELPCATEGORY|REMOTEHELPRUNSPACE|EXTERNALHELP)\b'
-    if ($Token.Text -match '^<#' -and $Token.Text -imatch $cbhPattern) {
+    if ($text.StartsWith('<#', [System.StringComparison]::Ordinal) -and $script:CbhExemptRegex.IsMatch($text)) {
         return $true
     }
 
@@ -118,15 +158,54 @@ function Add-ProhibitedCommentToken {
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [System.Collections.Generic.List[System.Management.Automation.Language.Token]]$Results
+        [System.Collections.Generic.List[System.Management.Automation.Language.Token]]$Results,
+
+        [int]$MinHashOffset = -1,
+
+        [int]$MaxHashOffset = -1
     )
 
     if ($null -eq $Tokens) {
         return
     }
 
+    $commentKind = [System.Management.Automation.Language.TokenKind]::Comment
+    if ($MinHashOffset -ge 0 -and $Tokens -is [System.Management.Automation.Language.Token[]]) {
+        $lo = 0
+        $hi = $Tokens.Length - 1
+        while ($lo -lt $hi) {
+            $mid = ($lo + $hi) -shr 1
+            if ($Tokens[$mid].Extent.EndOffset -lt $MinHashOffset) {
+                $lo = $mid + 1
+            }
+            else {
+                $hi = $mid
+            }
+        }
+        for ($i = $lo; $i -lt $Tokens.Length; $i++) {
+            $token = $Tokens[$i]
+            if ($MaxHashOffset -ge 0 -and $token.Extent.StartOffset -gt $MaxHashOffset) {
+                break
+            }
+            if ($token.Kind -eq $commentKind) {
+                if (-not (Test-IsExemptCommentToken -Token $token)) {
+                    $Results.Add($token)
+                }
+                continue
+            }
+            if ($token -is [System.Management.Automation.Language.StringExpandableToken] -and $null -ne $token.NestedTokens) {
+                Add-ProhibitedCommentToken -Tokens $token.NestedTokens -Results $Results -MaxHashOffset $MaxHashOffset
+            }
+        }
+        return
+    }
+
     foreach ($token in $Tokens) {
-        if ($token.Kind -eq [System.Management.Automation.Language.TokenKind]::Comment) {
+        if ($MaxHashOffset -ge 0 -and $token.Extent.StartOffset -gt $MaxHashOffset) {
+            break
+        }
+
+        if ($token.Kind -eq $commentKind) {
             if (-not (Test-IsExemptCommentToken -Token $token)) {
                 $Results.Add($token)
             }
@@ -134,7 +213,7 @@ function Add-ProhibitedCommentToken {
         }
 
         if ($token -is [System.Management.Automation.Language.StringExpandableToken] -and $null -ne $token.NestedTokens) {
-            Add-ProhibitedCommentToken -Tokens $token.NestedTokens -Results $Results
+            Add-ProhibitedCommentToken -Tokens $token.NestedTokens -Results $Results -MaxHashOffset $MaxHashOffset
         }
     }
 }
@@ -151,8 +230,8 @@ function Measure-NoCodeComment {
     the count exceeds the ceiling and a Warning diagnostic when the count drops below a non-zero
     ceiling so the ratchet is tightened.
 
-    .PARAMETER ScriptBlockAst
-    Root ScriptBlockAst supplied by PSScriptAnalyzer for the analyzed file.
+    .PARAMETER Token
+    Lexer token array supplied by PSScriptAnalyzer for the analyzed file.
 
     .OUTPUTS
     Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]
@@ -161,43 +240,58 @@ function Measure-NoCodeComment {
     [OutputType([Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord[]])]
     param(
         [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [System.Management.Automation.Language.ScriptBlockAst]$ScriptBlockAst
+        [AllowEmptyCollection()]
+        [System.Management.Automation.Language.Token[]]$Token
     )
 
-    if ($null -ne $ScriptBlockAst.Parent) {
+    if ($null -eq $Token -or $Token.Count -eq 0) {
         return
     }
 
-    $filePath = $ScriptBlockAst.Extent.File
-    $tokens = $null
-    $parseErrors = $null
-    if (-not [string]::IsNullOrWhiteSpace($filePath) -and (Test-Path -LiteralPath $filePath -PathType Leaf)) {
-        $null = [System.Management.Automation.Language.Parser]::ParseFile($filePath, [ref]$tokens, [ref]$parseErrors)
-    }
-    else {
-        $null = [System.Management.Automation.Language.Parser]::ParseInput($ScriptBlockAst.Extent.Text, [ref]$tokens, [ref]$parseErrors)
-    }
-
-    if ($null -eq $tokens -or $tokens.Count -eq 0) {
-        return
+    $firstExtent = $Token[0].Extent
+    $filePath = $firstExtent.File
+    if ([string]::IsNullOrWhiteSpace($filePath)) {
+        foreach ($tok in $Token) {
+            if ($null -ne $tok -and $null -ne $tok.Extent -and -not [string]::IsNullOrWhiteSpace($tok.Extent.File)) {
+                $filePath = $tok.Extent.File
+                $firstExtent = $tok.Extent
+                break
+            }
+        }
     }
 
     $prohibited = [System.Collections.Generic.List[System.Management.Automation.Language.Token]]::new()
-    Add-ProhibitedCommentToken -Tokens $tokens -Results $prohibited
+    $fullScript = if ($null -ne $firstExtent -and $null -ne $firstExtent.StartScriptPosition) {
+        $firstExtent.StartScriptPosition.GetFullScript()
+    }
+    else {
+        $null
+    }
+    if ($null -ne $fullScript) {
+        $firstHashOffset = $fullScript.IndexOf([char]'#')
+        if ($firstHashOffset -ge 0) {
+            $lastHashOffset = $fullScript.LastIndexOf([char]'#')
+            Add-ProhibitedCommentToken -Tokens $Token -Results $prohibited -MinHashOffset $firstHashOffset -MaxHashOffset $lastHashOffset
+        }
+    }
+    else {
+        Add-ProhibitedCommentToken -Tokens $Token -Results $prohibited
+    }
 
     $allowed = 0
     $displayPath = $filePath
 
     if (-not [string]::IsNullOrWhiteSpace($filePath)) {
-        $startDir = Split-Path -Path $filePath -Parent
+        $startDir = [System.IO.Path]::GetDirectoryName($filePath)
         $ratchetPath = Find-CommentRatchetFile -StartDirectory $startDir
         if (-not [string]::IsNullOrWhiteSpace($ratchetPath)) {
             $baseline = Get-CommentRatchetBaseline -RatchetPath $ratchetPath
-            $relPath = Get-NormalizedRelativePath -RootPath $baseline.Root -FilePath $filePath
-            $displayPath = $relPath
-            if ($baseline.Files.ContainsKey($relPath)) {
-                $allowed = [int]$baseline.Files[$relPath]
+            if ($baseline.Files.Count -gt 0) {
+                $relPath = Get-NormalizedRelativePath -RootPath $baseline.Root -FilePath $filePath
+                $displayPath = $relPath
+                if ($baseline.Files.ContainsKey($relPath)) {
+                    $allowed = [int]$baseline.Files[$relPath]
+                }
             }
         }
     }
@@ -239,7 +333,7 @@ function Measure-NoCodeComment {
 
         [Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord]::new(
             $message,
-            $ScriptBlockAst.Extent,
+            $firstExtent,
             'Measure-NoCodeComment',
             [Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticSeverity]::Warning,
             $filePath,
