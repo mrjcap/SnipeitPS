@@ -55,13 +55,14 @@ class SnipeitCache {
             }
 
             if ([SnipeitCache]::MaxCapacity -le 0) {
+                [SnipeitCache]::Generation++
                 [SnipeitCache]::Store.Clear()
                 [SnipeitCache]::InsertionOrder.Clear()
                 [SnipeitCache]::OrderNodes.Clear()
                 return
             }
 
-            while ([SnipeitCache]::Store.Count -ge [SnipeitCache]::MaxCapacity) {
+            while ([SnipeitCache]::Store.Count -gt [SnipeitCache]::MaxCapacity) {
                 if ([SnipeitCache]::InsertionOrder.Count -gt 0) {
                     $oldestNode = [SnipeitCache]::InsertionOrder.First
                     $oldestKey = $oldestNode.Value
@@ -97,6 +98,7 @@ class SnipeitCache {
         try {
             $startGeneration = [SnipeitCache]::Generation
             if ([SnipeitCache]::MaxCapacity -le 0) {
+                [SnipeitCache]::Generation++
                 [SnipeitCache]::Store.Clear()
                 [SnipeitCache]::InsertionOrder.Clear()
                 [SnipeitCache]::OrderNodes.Clear()
@@ -124,12 +126,16 @@ class SnipeitCache {
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
             if ($null -eq $val) {
-                if ([SnipeitCache]::Generation -eq $startGeneration) {
-                    [SnipeitCache]::RemoveKeyUnsafe($key)
+                if ([SnipeitCache]::Generation -eq $startGeneration -and [SnipeitCache]::Store.ContainsKey($key)) {
+                    $existingEntry = [SnipeitCache]::Store[$key]
+                    if ($null -eq $existingEntry -or $existingEntry.IsExpired()) {
+                        [SnipeitCache]::RemoveKeyUnsafe($key)
+                    }
                 }
                 return $null
             }
             if ([SnipeitCache]::MaxCapacity -le 0) {
+                [SnipeitCache]::Generation++
                 [SnipeitCache]::Store.Clear()
                 [SnipeitCache]::InsertionOrder.Clear()
                 [SnipeitCache]::OrderNodes.Clear()
@@ -139,10 +145,31 @@ class SnipeitCache {
                 return $val
             }
             if ([SnipeitCache]::Store.ContainsKey($key)) {
+                $existingEntry = [SnipeitCache]::Store[$key]
+                if ($null -ne $existingEntry -and (-not $existingEntry.IsExpired())) {
+                    return $existingEntry.Value
+                }
                 [SnipeitCache]::RemoveKeyUnsafe($key)
             }
             if ([SnipeitCache]::Store.Count -ge [SnipeitCache]::MaxCapacity) {
                 [SnipeitCache]::PruneExpired()
+                while ([SnipeitCache]::Store.Count -ge [SnipeitCache]::MaxCapacity) {
+                    if ([SnipeitCache]::InsertionOrder.Count -gt 0) {
+                        $oldestKey = [SnipeitCache]::InsertionOrder.First.Value
+                        [SnipeitCache]::RemoveKeyUnsafe($oldestKey)
+                    }
+                    else {
+                        $fallbackKey = $null
+                        foreach ($k in [SnipeitCache]::Store.Keys) {
+                            $fallbackKey = $k
+                            break
+                        }
+                        if ($null -eq $fallbackKey) {
+                            break
+                        }
+                        [SnipeitCache]::RemoveKeyUnsafe($fallbackKey)
+                    }
+                }
             }
             [SnipeitCache]::SetEntryUnsafe($key, [SnipeitCacheEntry]::new($val, $ttlSeconds))
             return $val
@@ -155,6 +182,7 @@ class SnipeitCache {
     static [void] Remove([string]$key) {
         [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
         try {
+            [SnipeitCache]::Generation++
             [SnipeitCache]::RemoveKeyUnsafe($key)
         }
         finally {

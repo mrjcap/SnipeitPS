@@ -175,13 +175,21 @@ class SnipeitCompleterHelper {
         $module = Get-Module -Name SnipeitPS
         $boundSession = [SnipeitCompleterHelper]::ResolveBoundSession($fakeBoundParameters)
         $pinnedSession = $boundSession
-        if ($null -eq $pinnedSession -and $null -ne $module) {
+        if ($null -ne $module) {
             try {
-                $pinnedSession = & $module { Resolve-SnipeitPinnedSession }
+                if ($null -ne $boundSession) {
+                    $pinnedSession = & $module { param($s) Resolve-SnipeitPinnedSession -Session $s -RequireCredentials } $boundSession
+                }
+                else {
+                    $pinnedSession = & $module { Resolve-SnipeitPinnedSession -RequireCredentials }
+                }
             }
             catch {
                 return [System.Collections.Generic.List[System.Management.Automation.CompletionResult]]::new()
             }
+        }
+        if ($null -eq $pinnedSession) {
+            return [System.Collections.Generic.List[System.Management.Automation.CompletionResult]]::new()
         }
         $scope = [SnipeitCompleterHelper]::ResolveCacheScope($pinnedSession, $module)
         $scopedCacheKey = "$scope|$cacheKey"

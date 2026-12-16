@@ -3,6 +3,28 @@ BeforeAll {
 }
 
 Describe 'Completer runtime contracts' {
+    BeforeEach {
+        InModuleScope SnipeitPS {
+            $script:savedContractUrl = $SnipeitPSSession.url
+            $script:savedContractKey = $SnipeitPSSession.apiKey
+            $script:savedContractLegUrl = $SnipeitPSSession.legacyUrl
+            $script:savedContractLegKey = $SnipeitPSSession.legacyApiKey
+            $SnipeitPSSession.url = 'https://completer-contract.invalid'
+            $SnipeitPSSession.apiKey = ConvertTo-SecureString 'contract-test-key' -AsPlainText -Force
+            $SnipeitPSSession.legacyUrl = $null
+            $SnipeitPSSession.legacyApiKey = $null
+        }
+    }
+
+    AfterEach {
+        InModuleScope SnipeitPS {
+            $SnipeitPSSession.url = $script:savedContractUrl
+            $SnipeitPSSession.apiKey = $script:savedContractKey
+            $SnipeitPSSession.legacyUrl = $script:savedContractLegUrl
+            $SnipeitPSSession.legacyApiKey = $script:savedContractLegKey
+        }
+    }
+
     It 'Normalizes <Kind> factory output to null without caching it' -TestCases @(
         @{ Kind = 'empty pipeline'; Factory = {} },
         @{ Kind = 'empty array'; Factory = { @() } },
