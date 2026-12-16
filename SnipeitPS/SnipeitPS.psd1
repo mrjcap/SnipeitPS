@@ -2,7 +2,7 @@
 
 RootModule = 'SnipeitPS'
 
-ModuleVersion = '2.0.2'
+ModuleVersion = '2.0.3'
 
 CompatiblePSEditions = @('Desktop', 'Core')
 
@@ -280,6 +280,16 @@ PrivateData = @{
         ProjectUri = 'https://github.com/mrjcap/SnipeitPS'
 
         ReleaseNotes = @'
+Version 2.0.3 (2026-12-16):
+- Add per-thread tenant-isolated WebSession keep-alive pooling with in-place cookie expiry.
+- Add pre-flight API guards (gated on SNIPEITPS_SKIP_PREFLIGHT) for inventory, company_id, assets, licenses, and maintenance.
+- Harden Connect-SnipeitPS probe isolation, session pinning, legacy overrides, origin guards, and shared download throttling.
+- Harden SnipeitCache concurrency fencing, FIFO eviction, and fail-closed tenant-scoped tab completion.
+- Harden dispatcher pagination, SnipeitParseError propagation, multipart header sanitization, and PS 5.1 upload parity.
+- Harden Sync-SnipeitAsset drift/check-in ordering, Set-SnipeitAsset 100-ID bulk chunking, Get-SnipeitAsset pipeline routing, and headless MCP writes.
+- Optimize module import, Get-ParameterValue default caching, Measure-NoCodeComment token scanning, and streaming pagination (default limit 500 for -all).
+- Validate source and extracted package with 2644 offline tests on PowerShell 7.7.1 for Windows; PowerShell Gallery is unchanged.
+
 Version 2.0.2 (2026-10-24):
 - Add three inventory restore commands with explicit Unarchive support, for 194 exported functions.
 - Add archived create/update fields and archive/deletion collection filters; extend consumable filters.
