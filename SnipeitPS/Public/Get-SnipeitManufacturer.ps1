@@ -143,6 +143,9 @@ function Get-SnipeitManufacturer() {
             $route = "$script:SnipeitApiPrefix/manufacturers"
         }
 
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
         if ($SearchParameter.ContainsKey('all')) {
             $SearchParameter.Remove('all')
         }
@@ -156,8 +159,7 @@ function Get-SnipeitManufacturer() {
             Paginate      = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

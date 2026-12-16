@@ -71,6 +71,7 @@ function Get-SnipeitLoginAttempt {
         if ($PSBoundParameters.ContainsKey('sort')) { $getParams['sort'] = $sort }
         if ($PSBoundParameters.ContainsKey('order')) { $getParams['order'] = $order }
         if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }
+        elseif ($All) { $getParams['limit'] = 500 }
         if ($PSBoundParameters.ContainsKey('offset')) { $getParams['offset'] = $offset }
 
         $Parameters = @{
@@ -82,8 +83,7 @@ function Get-SnipeitLoginAttempt {
             PreserveResponse = [bool]$preserveResponse
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

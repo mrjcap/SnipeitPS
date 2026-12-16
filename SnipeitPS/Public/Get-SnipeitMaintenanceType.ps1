@@ -35,6 +35,9 @@ function Get-SnipeitMaintenanceType {
         }
         else {
             $query = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+            if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+                $query['limit'] = 500
+            }
             $query.Remove('all')
             Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/maintenance-types" -Method Get -GetParameters $query -Paginate:$all -Session $Session
         }

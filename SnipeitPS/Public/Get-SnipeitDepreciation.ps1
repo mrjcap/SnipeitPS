@@ -102,6 +102,7 @@ function Get-SnipeitDepreciation {
             if ($PSBoundParameters.ContainsKey('order')) { $getParams['order'] = $order }
             if ($PSBoundParameters.ContainsKey('offset')) { $getParams['offset'] = $offset }
             if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }
+            elseif ($all) { $getParams['limit'] = 500 }
 
             $methodParams = @{
                 Route   = '/api/v1/depreciations'

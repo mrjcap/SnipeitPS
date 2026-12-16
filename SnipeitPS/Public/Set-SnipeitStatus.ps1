@@ -77,11 +77,10 @@ function Set-SnipeitStatus() {
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
-
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($status_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/statuslabels/$status_id"
@@ -115,14 +114,13 @@ function Set-SnipeitStatus() {
                     }
                 }
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1' -and $PSBoundParameters.ContainsKey('type') -and $type -in @('archived', 'undeployable')) {
-                    $labelAssets = @(Get-SnipeitStatusAsset -id $status_id -all -Session $effectiveSession -ErrorAction Stop)
-                    foreach ($labelAsset in $labelAssets) {
-                        if ($null -eq $labelAsset) { continue }
-                        $assignedTo = if ($labelAsset -is [System.Collections.IDictionary]) {
-                            if ($labelAsset.Contains('assigned_to')) { $labelAsset['assigned_to'] } else { $null }
+                    Get-SnipeitStatusAsset -id $status_id -all -Session $effectiveSession -ErrorAction Stop | ForEach-Object {
+                        if ($null -eq $_) { return }
+                        $assignedTo = if ($_ -is [System.Collections.IDictionary]) {
+                            if ($_.Contains('assigned_to')) { $_['assigned_to'] } else { $null }
                         }
-                        elseif ($null -ne $labelAsset.PSObject.Properties['assigned_to']) {
-                            $labelAsset.assigned_to
+                        elseif ($null -ne $_.PSObject.Properties['assigned_to']) {
+                            $_.assigned_to
                         }
                         else {
                             $null
@@ -132,8 +130,7 @@ function Set-SnipeitStatus() {
                         }
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

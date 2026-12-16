@@ -87,6 +87,7 @@ function Get-SnipeitAssetAssignment {
         if ($PSBoundParameters.ContainsKey('order')) { $getParams['order'] = $order }
         if ($PSBoundParameters.ContainsKey('offset')) { $getParams['offset'] = $offset }
         if ($PSBoundParameters.ContainsKey('limit')) { $getParams['limit'] = $limit }
+        elseif ($all) { $getParams['limit'] = 500 }
 
         $callParams = @{
             Route   = "/api/v1/hardware/$id/assigned/$segment"

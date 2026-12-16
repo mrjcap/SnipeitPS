@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Gets the EULAs for a specific user
 
@@ -55,6 +55,9 @@ function Get-SnipeitUserEula() {
         foreach ($field in @('limit', 'offset')) {
             if ($PSBoundParameters.ContainsKey($field)) { $query[$field] = $PSBoundParameters[$field] }
         }
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $query['limit'] = 500
+        }
         $Parameters = @{
             Route         = "$script:SnipeitApiPrefix/users/{id}/eulas"
             PathParameter = @{ id = $id }
@@ -64,8 +67,7 @@ function Get-SnipeitUserEula() {
             Paginate = [bool]$all
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

@@ -174,11 +174,10 @@ function Set-SnipeitLicense() {
         if ($Values['termination_date']) {
             $Values['termination_date'] = $Values['termination_date'].ToString("yyyy-MM-dd")
         }
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
-
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id"
@@ -320,8 +319,7 @@ function Set-SnipeitLicense() {
                         }
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

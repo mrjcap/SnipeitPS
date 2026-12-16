@@ -59,7 +59,8 @@ function Get-SnipeitCheckoutRequest {
     process {
 
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
-        $query = @{ limit = $limit; offset = $offset }
+        $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
+        $query = @{ limit = $effectiveLimit; offset = $offset }
         if ($PSBoundParameters.ContainsKey('requestable_type')) { $query['requestable_type'] = "App\Models\$requestable_type" }
         $query['sort'] = $sort
         $query['order'] = $order
