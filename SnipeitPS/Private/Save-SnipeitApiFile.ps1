@@ -78,6 +78,8 @@ function Save-SnipeitApiFile {
     }
 
     $shouldThrottle = $true
+    $downloadOrigin = $parsedUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+    $downloadBasePath = ''
     if ($PSBoundParameters.ContainsKey('ApiKey')) {
         $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
         $sessApiKey = $ApiKey
@@ -105,6 +107,8 @@ function Save-SnipeitApiFile {
             -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
             throw [System.InvalidOperationException]::new("Download URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
         }
+        $downloadOrigin = $sessionOrigin
+        $downloadBasePath = $sessionBasePath
     }
 
     if ($sessApiKey -is [System.Security.SecureString]) {
@@ -143,10 +147,13 @@ function Save-SnipeitApiFile {
         'User-Agent'    = "SnipeitPS/$script:SnipeitModuleVersion"
     }
 
+    $webSession = Get-SnipeitWebSession -Origin $downloadOrigin -BasePath $downloadBasePath -Token $Token
+
     $splat = @{
         Uri                = $trimmedUri
         Method             = 'GET'
         Headers            = $headers
+        WebSession         = $webSession
         OutFile            = $tempFile
         UseBasicParsing    = $true
         MaximumRedirection = 0
@@ -315,6 +322,7 @@ function Save-SnipeitApiFile {
         }
     }
     finally {
+        Clear-SnipeitWebSessionState -WebSession $webSession -RequestUri $parsedUri -Origin $downloadOrigin
         if (Test-Path -LiteralPath $tempFile) {
             Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
         }
