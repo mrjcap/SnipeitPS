@@ -321,15 +321,6 @@ function Set-SnipeitAsset() {
             if ($image) {
                 throw "Bulk asset update with -image is not supported. Update assets individually when attaching images."
             }
-            $bulkValues = $Values.Clone()
-            $bulkValues['ids'] = $id
-            $Parameters = @{
-                Api     = "$script:SnipeitApiPrefix/hardware/bulk"
-                Method  = 'Patch'
-                Body    = $bulkValues
-                Session = $effectiveSession
-            }
-
             if ($PSCmdlet.ShouldProcess("Asset IDs $($id -join ', ')", $MyInvocation.MyCommand.Name)) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
                     if ($parsedAssignedAssetId -gt 0) {
@@ -339,7 +330,20 @@ function Set-SnipeitAsset() {
                         Assert-SnipeitAssetUnassignedForStatus -StatusId $parsedStatusId -AssetIds $id -AssigningInRequest:$hasAssignmentInRequest -Session $effectiveSession
                     }
                 }
-                Invoke-SnipeitMethod @Parameters
+                $chunkSize = 100
+                for ($i = 0; $i -lt $id.Count; $i += $chunkSize) {
+                    $endIndex = [Math]::Min($i + $chunkSize - 1, $id.Count - 1)
+                    $chunk = [int[]]@($id[$i..$endIndex])
+                    $bulkValues = $Values.Clone()
+                    $bulkValues['ids'] = $chunk
+                    $Parameters = @{
+                        Api     = "$script:SnipeitApiPrefix/hardware/bulk"
+                        Method  = 'Patch'
+                        Body    = $bulkValues
+                        Session = $effectiveSession
+                    }
+                    Invoke-SnipeitMethod @Parameters
+                }
             }
         } else {
             foreach($asset_id in $id) {
