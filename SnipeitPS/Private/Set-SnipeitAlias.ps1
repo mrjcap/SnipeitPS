@@ -26,13 +26,4 @@ function Set-SnipeitAlias()
         }
     }
     Write-Verbose "Please start using native 'Snipeit' prefixed functions instead."
-    $getCommandParams = @{
-        Module      = 'SnipeitPS'
-        CommandType = 'Alias'
-    }
-    $selectParams = @{
-        Property = 'DisplayName','ResolvedCommand'
-    }
-    $null = Get-Command @getCommandParams | Select-Object @selectParams
-
 }
