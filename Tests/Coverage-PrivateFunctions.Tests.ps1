@@ -699,25 +699,26 @@ Describe "Invoke-SnipeitMethod - File upload (PS7)" {
         }
     }
 
-    It "Handles file upload with multipart form on PS7" {
+    It "Handles file upload with multipart streaming on PS5 and PS7" {
         InModuleScope 'SnipeitPS' {
             $tempFile = [System.IO.Path]::GetTempFileName()
             try {
-                Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
-                $body = @{ file = $tempFile }
-                if ($PSVersionTable.PSVersion.Major -ge 7) {
-                    Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body
-                    Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
-                        $Method -eq 'POST' -and $Form['file[]'] -is [System.IO.FileInfo] -and $Form._method -eq 'POST'
+                [System.IO.File]::WriteAllText($tempFile, 'upload-content')
+                $script:capturedUploadRequest = $null
+                Mock Invoke-RestMethod {
+                    $script:capturedUploadRequest = @{
+                        Method      = $Method
+                        ContentType = $Headers['Content-Type']
+                        BodyType    = if ($null -ne $Body) { $Body.GetType().FullName } else { $null }
                     }
+                    [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } }
                 }
-                else {
-                    $uploadErrors = $null
-                    Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body -ErrorVariable uploadErrors -ErrorAction SilentlyContinue
-                    $uploadErrors | Should -Not -BeNullOrEmpty
-                    $uploadErrors[-1].ToString() | Should -Match 'File uploads require PowerShell 7.0 or later'
-                    Should -Invoke Invoke-RestMethod -Times 0 -Exactly
-                }
+                $body = @{ file = $tempFile; notes = 'spec' }
+                Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body | Out-Null
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly
+                $script:capturedUploadRequest.Method | Should -Be 'POST'
+                $script:capturedUploadRequest.ContentType | Should -Match '^multipart/form-data; boundary='
+                $script:capturedUploadRequest.BodyType | Should -Be 'System.IO.FileStream'
             }
             finally {
                 Remove-Item $tempFile -ErrorAction SilentlyContinue
@@ -726,7 +727,7 @@ Describe "Invoke-SnipeitMethod - File upload (PS7)" {
     }
 }
 
-Describe "Invoke-SnipeitMethod - File upload (PS5 throws)" {
+Describe "Invoke-SnipeitMethod - File upload (PS5 parity)" {
     BeforeEach {
         InModuleScope 'SnipeitPS' {
             $script:savedUrl = $SnipeitPSSession.url
@@ -755,12 +756,23 @@ Describe "Invoke-SnipeitMethod - File upload (PS5 throws)" {
         }
     }
 
-    It "Writes error for file upload on PS5 (not supported)" {
+    It "Uploads existing files via Send-SnipeitMultipart when IsPowerShell7 is false" {
         InModuleScope 'SnipeitPS' {
-            Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
-            $body = @{ file = 'C:\some\file.txt' }
-            Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body -ErrorVariable err -ErrorAction SilentlyContinue
-            $err.Count | Should -BeGreaterThan 0
+            $tempFile = [System.IO.Path]::GetTempFileName()
+            try {
+                [System.IO.File]::WriteAllText($tempFile, 'ps5-content')
+                Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success'; payload = [PSCustomObject]@{ id = 1 } } }
+                $body = @{ file = $tempFile }
+                $res = Invoke-SnipeitMethod -Api "/api/v1/hardware/1/files" -Method POST -Body $body -ErrorVariable err -ErrorAction Stop
+                $err.Count | Should -Be 0
+                $res.id | Should -Be 1
+                Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                    $Method -eq 'POST' -and $Headers['Content-Type'] -match '^multipart/form-data; boundary='
+                }
+            }
+            finally {
+                Remove-Item $tempFile -ErrorAction SilentlyContinue
+            }
         }
     }
 }
@@ -1144,15 +1156,15 @@ Describe "Invoke-SnipeitMethod - Response parse error" {
         }
     }
 
-    It "Writes warning when response parsing throws" {
+    It "Writes SnipeitParseError when response parsing throws" {
         InModuleScope 'SnipeitPS' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'error'; messages = 'test' } }
             Mock Write-Error { throw "forced error in Write-Error" }
-            Mock Write-Warning {}
-            Invoke-SnipeitMethod -Api "/api/v1/hardware"
-            Should -Invoke Write-Warning -Times 1 -ParameterFilter {
-                $Message -like "Cannot parse server response*"
-            }
+            $allErrors = @()
+            Invoke-SnipeitMethod -Api "/api/v1/hardware" -ErrorVariable allErrors -ErrorAction SilentlyContinue
+            $parseErrors = @($allErrors | Where-Object { $_.FullyQualifiedErrorId -like 'SnipeitParseError*' })
+            $parseErrors.Count | Should -Be 1
+            $parseErrors[0].Exception.Message | Should -Match 'Cannot parse server response'
         }
     }
 }

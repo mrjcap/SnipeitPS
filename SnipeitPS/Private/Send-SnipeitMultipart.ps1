@@ -24,7 +24,11 @@ function Send-SnipeitMultipart {
         [string]$ResponseKind = 'DirectObject',
 
         [Parameter(Mandatory = $false)]
-        [string]$ResultTypeName
+        [string]$ResultTypeName,
+
+        [switch]$PreserveResponse,
+
+        [switch]$LegacyErrors
     )
 
     $resolvedFiles = [System.Collections.Generic.List[string]]::new()
@@ -56,21 +60,29 @@ function Send-SnipeitMultipart {
             $bodyStream.Write($bytes, 0, $bytes.Length)
         }
 
+        $escapeDispositionValue = {
+            param([string]$value)
+            if ($null -eq $value) { return '' }
+            return $value.Replace([string][char]0, '').Replace("`r", '%0D').Replace("`n", '%0A').Replace('"', '%22')
+        }
+
         if ($null -ne $Fields) {
             foreach ($key in $Fields.Keys) {
                 $val = $Fields[$key]
                 if ($null -ne $val) {
+                    $safeKey = & $escapeDispositionValue ([string]$key)
                     & $writeString "--$boundary$crlf"
-                    & $writeString "Content-Disposition: form-data; name=`"$key`"$crlf$crlf"
+                    & $writeString "Content-Disposition: form-data; name=`"$safeKey`"$crlf$crlf"
                     & $writeString "$val$crlf"
                 }
             }
         }
 
+        $safeFileFieldName = & $escapeDispositionValue $FileFieldName
         foreach ($file in $resolvedFiles) {
-            $fileName = [System.IO.Path]::GetFileName($file)
+            $fileName = & $escapeDispositionValue ([System.IO.Path]::GetFileName($file))
             & $writeString "--$boundary$crlf"
-            & $writeString "Content-Disposition: form-data; name=`"$FileFieldName`"; filename=`"$fileName`"$crlf"
+            & $writeString "Content-Disposition: form-data; name=`"$safeFileFieldName`"; filename=`"$fileName`"$crlf"
             & $writeString "Content-Type: application/octet-stream$crlf$crlf"
 
             $fs = [System.IO.File]::OpenRead($file)
@@ -95,7 +107,10 @@ function Send-SnipeitMultipart {
             Body    = $bodyStream
         }
 
-        $response = Invoke-SnipeitHttpRequest -Request $req -Session $Session
+        $response = Invoke-SnipeitHttpRequest -Request $req -Session $Session -LegacyErrors:$LegacyErrors
+        if ($PreserveResponse) {
+            return $response
+        }
         $convertArgs = @{
             Response     = $response
             ResponseKind = $ResponseKind

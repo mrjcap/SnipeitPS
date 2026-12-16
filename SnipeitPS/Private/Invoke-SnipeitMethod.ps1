@@ -134,7 +134,9 @@ function Invoke-SnipeitMethod {
         $GetParameters_Original = if ($GetParameters) { $GetParameters.Clone() } else { $null }
 
         if ($GetParameters) {
-            Write-Debug "Using `$GetParameters: $($GetParameters | Out-String)"
+            if ($DebugPreference -ne 'SilentlyContinue') {
+                Write-Debug "Using `$GetParameters: $($GetParameters | Out-String)"
+            }
             $querySuffix = ConvertTo-GetParameter $GetParameters
             if ($querySuffix) {
                 if ($apiUri -like "*[?]*") {
@@ -197,18 +199,27 @@ function Invoke-SnipeitMethod {
             }
         }
 
+        $useMultipartUpload = $false
+        $multipartFiles = $null
+        $multipartFields = $null
         if ($null -ne $effectiveBody -and $effectiveBody.ContainsKey('file')) {
             try {
-                if ($script:IsPowerShell7) {
-                    $effectiveBody['file[]'] = Get-Item $effectiveBody['file'] -ErrorAction Stop
-                    $effectiveBody.Remove('file')
-                    $effectiveBody['_method'] = $Method
-                    $splatParameters["Method"] = 'POST'
-                    $splatParameters["Form"] = $effectiveBody
+                $fileCandidate = $effectiveBody['file']
+                $resolvedUploadPath = if ($fileCandidate -is [System.IO.FileInfo]) { $fileCandidate.FullName } else { [string]$fileCandidate }
+                if ([string]::IsNullOrWhiteSpace($resolvedUploadPath) -or -not (Test-Path -LiteralPath $resolvedUploadPath -PathType Leaf)) {
+                    throw [System.IO.FileNotFoundException]::new("Cannot find file '$resolvedUploadPath'.", $resolvedUploadPath)
                 }
-                else {
-                    throw "File uploads require PowerShell 7.0 or later."
+                $multipartFiles = @((Resolve-Path -LiteralPath $resolvedUploadPath).Path)
+                $multipartFields = @{}
+                foreach ($entry in $effectiveBody.GetEnumerator()) {
+                    if ([string]$entry.Key -ine 'file') {
+                        $multipartFields[$entry.Key] = $entry.Value
+                    }
                 }
+                if (-not [string]::Equals($Method, 'POST', [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $multipartFields['_method'] = $Method
+                }
+                $useMultipartUpload = $true
             }
             catch {
                 Write-Error "Failed to process file '$($effectiveBody['file'])': $_"
@@ -216,7 +227,7 @@ function Invoke-SnipeitMethod {
             }
         }
 
-        if ($effectiveBody -and -not $splatParameters.ContainsKey('Form')) {
+        if ($effectiveBody -and -not $splatParameters.ContainsKey('Form') -and -not $useMultipartUpload) {
             $splatParameters["Body"] = [System.Text.Encoding]::UTF8.GetBytes(($effectiveBody | ConvertTo-Json -Depth 10 -Compress))
         }
 
@@ -231,7 +242,12 @@ function Invoke-SnipeitMethod {
         }
 
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking method $Method to URI $apiUri"
-        $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors -PaginationContinuation:$PaginationContinuation
+        if ($useMultipartUpload) {
+            $webResponse = Send-SnipeitMultipart -Uri $apiUri -Files $multipartFiles -Fields $multipartFields -FileFieldName 'file[]' -Method 'POST' -Session $activeSession -PreserveResponse -LegacyErrors
+        }
+        else {
+            $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors -PaginationContinuation:$PaginationContinuation
+        }
 
         Write-Debug "[$($MyInvocation.MyCommand.Name)] Executed WebRequest."
 
@@ -295,6 +311,10 @@ function Invoke-SnipeitMethod {
                 elseif ($targetRoute -match '(?i)/settings/ldaptest') { $targetTypeName = 'SnipeitPS.LdapTestResult' }
                 elseif ($targetRoute -match '(?i)/settings/mailtest') { $targetTypeName = 'SnipeitPS.MailTestResult' }
                 elseif ($targetRoute -match '(?i)/settings/purge_barcodes') { $targetTypeName = 'SnipeitPS.PurgeBarcodesResult' }
+
+                $needsIdentity = ($targetRoute -match '/users/[^/]+/(accessories|licenses|consumables)(?:\?|$)') -or
+                    ($targetRoute -match '/account/requestable/(models|accessories|consumables|components|licenses)(?:\?|$)') -or
+                    ($targetRoute -match '/(?:account/)?requests(?:\?|$)')
 
                 if ($statusVal -eq "error") {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] An error response was received ... resolving"
@@ -391,7 +411,12 @@ function Invoke-SnipeitMethod {
                                 if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
                                     $row.PSObject.TypeNames.Insert(0, $targetTypeName)
                                 }
-                                ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                if ($needsIdentity) {
+                                    ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                }
+                                else {
+                                    $row
+                                }
                             }
                         }
 
@@ -401,41 +426,120 @@ function Invoke-SnipeitMethod {
                         else { $pageRows.Count }
                         $maxOffset = [Math]::Min($totalRecords, 10000000)
 
+                        if ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
+                            $nextPath = if ($Route) { $resolvedRoute } else { $Api }
+                            $normalizedNextPath = if ($nextPath.StartsWith('/')) { $nextPath } else { "/$nextPath" }
+                            $rawNextBaseUri = "$Url$normalizedNextPath"
+                            $nextBasePrefix = $rawNextBaseUri
+                            $preservedQueryPrefix = ''
+                            $nextParams = if ($GetParameters_Original) { $GetParameters_Original.Clone() } else { @{} }
+                            if (-not $nextParams.ContainsKey('limit')) { $nextParams['limit'] = $pageLimit }
+                            if ($rawNextBaseUri -like '*[?]*') {
+                                $nextUriParts = $rawNextBaseUri -split '\?', 2
+                                $nextBasePrefix = $nextUriParts[0]
+                                $preservedPairs = @($nextUriParts[1] -split '&' | Where-Object {
+                                        if ([string]::IsNullOrEmpty($_)) { return $false }
+                                        $pairKey = [System.Net.WebUtility]::UrlDecode(($_ -split '=', 2)[0])
+                                        -not $nextParams.ContainsKey($pairKey) -and
+                                        -not [string]::Equals($pairKey, 'offset', [System.StringComparison]::OrdinalIgnoreCase) -and
+                                        -not [string]::Equals($pairKey, 'limit', [System.StringComparison]::OrdinalIgnoreCase)
+                                    })
+                                if ($preservedPairs.Count -gt 0) {
+                                    $preservedQueryPrefix = ($preservedPairs -join '&') + '&'
+                                }
+                            }
+                            $staticParams = @{}
+                            foreach ($entry in $nextParams.GetEnumerator()) {
+                                if (-not [string]::Equals([string]$entry.Key, 'offset', [System.StringComparison]::OrdinalIgnoreCase)) {
+                                    $staticParams[$entry.Key] = $entry.Value
+                                }
+                            }
+                            $staticQuery = (ConvertTo-GetParameter $staticParams).TrimStart('?')
+                            $nextUriBaseWithQuery = if (-not [string]::IsNullOrEmpty($preservedQueryPrefix) -and -not [string]::IsNullOrEmpty($staticQuery)) {
+                                "$nextBasePrefix`?$preservedQueryPrefix$staticQuery&offset="
+                            }
+                            elseif (-not [string]::IsNullOrEmpty($preservedQueryPrefix)) {
+                                "$nextBasePrefix`?$($preservedQueryPrefix)offset="
+                            }
+                            elseif (-not [string]::IsNullOrEmpty($staticQuery)) {
+                                "$nextBasePrefix`?$staticQuery&offset="
+                            }
+                            else {
+                                "$nextBasePrefix`?offset="
+                            }
+                        }
+
                         while ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
                             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Paginating: offset=$offset / total=$totalRecords"
 
-                            $nextPath = if ($Route) { $resolvedRoute } else { $Api }
-                            $normalizedNextPath = if ($nextPath.StartsWith('/')) { $nextPath } else { "/$nextPath" }
-                            $baseUri = "$Url$normalizedNextPath"
-                            $nextParams = if ($GetParameters_Original) { $GetParameters_Original.Clone() } else { @{} }
-                            $nextParams['offset'] = $offset
-                            if (-not $nextParams.ContainsKey('limit')) { $nextParams['limit'] = $pageLimit }
-                            $nextUri = $baseUri + (ConvertTo-GetParameter $nextParams)
-
-                            $nextRequest = @{
-                                Api                    = $Api
-                                Route                  = $Route
-                                PathParameter          = $PathParameter
-                                Method                 = $Method
-                                Body                   = $Body
-                                ImageFieldName         = $ImageFieldName
-                                GetParameters          = $nextParams
-                                Session                = $activeSession
-                                PreserveResponse       = $true
-                                PaginationContinuation = $true
-                                ErrorAction            = 'Stop'
+                            $nextUri = "$nextUriBaseWithQuery$offset"
+                            $nextHttpRequest = @{
+                                Uri    = $nextUri
+                                Method = $Method
+                            }
+                            if ($splatParameters.ContainsKey('Body')) {
+                                $nextHttpRequest['Body'] = $splatParameters['Body']
+                            }
+                            elseif ($splatParameters.ContainsKey('Form')) {
+                                $nextHttpRequest['Form'] = $splatParameters['Form']
                             }
 
                             try {
-                                $nextResponse = Invoke-SnipeitMethod @nextRequest
+                                $nextResponse = Invoke-SnipeitHttpRequest -Request $nextHttpRequest -Session $activeSession -PaginationContinuation -ErrorAction Stop
+                                if ($null -eq $nextResponse) {
+                                    throw [System.IO.InvalidDataException]::new('Continuation response was null.')
+                                }
                                 if ($nextResponse -is [System.Collections.IDictionary]) {
+                                    $nextStatusVal = $nextResponse['status']
+                                    $nextMessagesVal = $nextResponse['messages']
+                                    $nextStatusCodeVal = $nextResponse['StatusCode']
                                     $nextRows = $nextResponse['rows']
                                 }
                                 elseif ($nextResponse -is [System.Management.Automation.PSCustomObject]) {
+                                    $nextStatusVal = $nextResponse.status
+                                    $nextMessagesVal = $nextResponse.messages
+                                    $nextStatusCodeVal = $nextResponse.StatusCode
                                     $nextRows = $nextResponse.rows
                                 }
                                 else {
+                                    $nextStatusVal = $null
+                                    $nextMessagesVal = $null
+                                    $nextStatusCodeVal = $null
                                     $nextRows = $null
+                                }
+                                if ($nextStatusVal -eq 'error') {
+                                    if ($nextMessagesVal -is [System.Management.Automation.PSCustomObject] -or $nextMessagesVal -is [System.Collections.IDictionary]) {
+                                        $nextParts = [System.Collections.Generic.List[string]]::new()
+                                        $nextMsgProps = if ($nextMessagesVal -is [System.Collections.IDictionary]) {
+                                            $nextMessagesVal.GetEnumerator()
+                                        }
+                                        else {
+                                            $nextMessagesVal.PSObject.Properties
+                                        }
+                                        foreach ($prop in $nextMsgProps) {
+                                            $fieldName = if ($null -ne $prop.Key) { $prop.Key } elseif ($null -ne $prop.Name) { $prop.Name } else { "$prop" }
+                                            $fieldErrors = $prop.Value
+                                            if ($fieldErrors -is [System.Collections.IEnumerable] -and $fieldErrors -isnot [string]) {
+                                                foreach ($msg in $fieldErrors) {
+                                                    $nextParts.Add("Validation failed for '$fieldName': $msg")
+                                                }
+                                            }
+                                            else {
+                                                $nextParts.Add("Validation failed for '$fieldName': $fieldErrors")
+                                            }
+                                        }
+                                        $nextErrMsg = $nextParts -join [System.Environment]::NewLine
+                                    }
+                                    elseif ($nextMessagesVal) {
+                                        $nextErrMsg = ($nextMessagesVal | Out-String).Trim()
+                                    }
+                                    else {
+                                        $nextErrMsg = 'Snipe-IT API returned error status.'
+                                    }
+                                    throw [System.InvalidOperationException]::new($nextErrMsg)
+                                }
+                                if ($nextStatusCodeVal -eq 'Unauthorized' -or $nextStatusCodeVal -eq 401) {
+                                    throw [System.UnauthorizedAccessException]::new('Cannot connect to Snipe-IT: Unauthorized.')
                                 }
                                 if ($null -eq $nextRows) {
                                     throw [System.IO.InvalidDataException]::new('Continuation response is missing a non-null rows value.')
@@ -462,7 +566,12 @@ function Invoke-SnipeitMethod {
                                     if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
                                         $row.PSObject.TypeNames.Insert(0, $targetTypeName)
                                     }
-                                    ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    if ($needsIdentity) {
+                                        ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    }
+                                    else {
+                                        $row
+                                    }
                                 }
                                 $offset += $pageRows.Count
                             }
@@ -487,7 +596,7 @@ function Invoke-SnipeitMethod {
                         elseif ($statusVal -eq 'success' -and $messagesVal) {
                             $result = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['payload'] } else { $webResponse.payload }
                         }
-                        elseif ($hasTotal -and ((if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['total'] } else { $webResponse.total }) -eq 0)) {
+                        elseif ($hasTotal -and ($(if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['total'] } else { $webResponse.total }) -eq 0)) {
                             $result = @()
                         }
                         else {
@@ -499,14 +608,24 @@ function Invoke-SnipeitMethod {
                                 if ($targetTypeName -and $item -is [System.Management.Automation.PSObject] -and -not $item.PSObject.TypeNames.Contains($targetTypeName)) {
                                     $item.PSObject.TypeNames.Insert(0, $targetTypeName)
                                 }
-                                ConvertTo-SnipeitResourceIdentity -InputObject $item -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                if ($needsIdentity) {
+                                    ConvertTo-SnipeitResourceIdentity -InputObject $item -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                }
+                                else {
+                                    $item
+                                }
                             }
                         }
                         else {
                             if ($targetTypeName -and $result -is [System.Management.Automation.PSObject] -and -not $result.PSObject.TypeNames.Contains($targetTypeName)) {
                                 $result.PSObject.TypeNames.Insert(0, $targetTypeName)
                             }
-                            ConvertTo-SnipeitResourceIdentity -InputObject $result -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                            if ($needsIdentity) {
+                                ConvertTo-SnipeitResourceIdentity -InputObject $result -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                            }
+                            else {
+                                $result
+                            }
                         }
                     }
                 }
@@ -518,7 +637,13 @@ function Invoke-SnipeitMethod {
                     $_.Exception -is [System.Management.Automation.ActionPreferenceStopException]) {
                     throw
                 }
-                Write-Warning "Cannot parse server response. To debug, try adding -Verbose to the command."
+                $parseError = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("Cannot parse server response: $($_.Exception.Message)", $_.Exception),
+                    'SnipeitParseError',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $webResponse
+                )
+                $PSCmdlet.WriteError($parseError)
             }
         }
     }
