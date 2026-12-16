@@ -112,10 +112,13 @@ function Invoke-SnipeitHttpRequest {
         }
     }
 
+    $webSession = Get-SnipeitWebSession -Origin $sessionOrigin -BasePath $sessionBasePath -Token $Token
+
     $splatParameters = @{
         Uri                = $reqUri
         Method             = $reqMethod
         Headers            = $_headers
+        WebSession         = $webSession
         UseBasicParsing    = $true
         MaximumRedirection = 0
         ErrorAction        = 'Stop'
@@ -163,6 +166,9 @@ function Invoke-SnipeitHttpRequest {
         if ($debugSplat.ContainsKey('Body') -and
             ($debugSplat['Body'] -is [byte[]] -or $debugSplat['Body'] -is [System.IO.Stream])) {
             $debugSplat['Body'] = '[BINARY_BODY]'
+        }
+        if ($debugSplat.ContainsKey('WebSession')) {
+            $debugSplat['WebSession'] = '[WebRequestSession]'
         }
         Write-Debug "Invoke-SnipeitHttpRequest: $($debugSplat | Out-String)"
     }
@@ -314,6 +320,9 @@ function Invoke-SnipeitHttpRequest {
             return
         }
         $PSCmdlet.ThrowTerminatingError($errRecord)
+    }
+    finally {
+        Clear-SnipeitWebSessionState -WebSession $webSession -RequestUri $parsedReqUri -Origin $sessionOrigin
     }
 
     if ($PaginationContinuation -and $webResponse -is [array]) {

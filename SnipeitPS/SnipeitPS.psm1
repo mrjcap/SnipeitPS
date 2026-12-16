@@ -42,10 +42,23 @@ $SnipeitPSSession = [ordered]@{
 New-Variable -Name SnipeitPSSession -Value $SnipeitPSSession -Scope Script -Force
 $script:IsPowerShell7 = $PSVersionTable.PSVersion -ge '7.0'
 $script:SnipeitApiPrefix = '/api/v1'
+$script:SnipeitWebSessionPool = [System.Threading.ThreadLocal[System.Collections.Generic.Dictionary[string, object]]]::new()
 
 $ExecutionContext.SessionState.Module.OnRemove = {
     if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
         $script:SnipeitPSSession.Clear()
+    }
+    if ($null -ne $script:SnipeitWebSessionPool) {
+        try {
+            if ($null -ne $script:SnipeitWebSessionPool.Value) {
+                $script:SnipeitWebSessionPool.Value.Clear()
+            }
+        }
+        catch [System.ObjectDisposedException] {
+            $null = $_
+        }
+        $script:SnipeitWebSessionPool.Dispose()
+        $script:SnipeitWebSessionPool = $null
     }
     [SnipeitCache]::Clear()
 }
