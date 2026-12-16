@@ -5,6 +5,85 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/), and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [v2.0.3] - 2026-12-16
+
+### Added
+
+- Add per-thread HTTP keep-alive `WebRequestSession` pooling (`Get-SnipeitWebSession`,
+  `Clear-SnipeitWebSessionState`) isolated by origin, case-sensitive base path, and SHA-256 credential
+  fingerprint across REST and file-download paths, expiring cookies in place without replacing
+  `CookieContainer` (#49).
+- Add pre-flight API mitigation guards gated on `$env:SNIPEITPS_SKIP_PREFLIGHT -ne '1'` (fail closed on
+  missing lookup records) covering omitted `company_id` preservation, inventory stock bounds, license seat
+  and maintenance lifecycles, asset/file/import/backup/admin mutations, asset assignment cycles (including
+  bulk, by-tag, and decimal paths), and archived or undeployable status changes on checked-out or
+  simultaneously assigned assets (#26, #27, #28, #32, #37, #38, #39).
+- Add custom PSScriptAnalyzer rule `Measure-NoCodeComment`
+  (`Tools/PSScriptAnalyzerRules/SnipeitPS.CommentRules.psm1`) with `.comment-ratchet.json` banning
+  non-help code comments, plus CodeRabbit V3 review configuration (#10, #11).
+
+### Changed
+
+- Replace dot-sourced `Get-ParameterValue` scope-0 inspection with explicit command parameter extraction,
+  prebuilt exclusion sets, and `ConditionalWeakTable`-cached coerced AST defaults with deep-copied mutable
+  values (#15, #52).
+- Load `SnipeitPS/SnipeitPS.psm1` through a single-parse buffered scriptblock with ordered class loading,
+  module-metadata version lookup, and removal of the unused alias `Get-Command` scan (#52).
+- Stream paginated output directly and default `-all` page size to `limit = 500` when `-limit` is omitted
+  across 49 `Get-Snipeit*` cmdlets; pin sessions in `begin` and stream fail-fast status pre-flight checks
+  in `Set-SnipeitLicense`, `Set-SnipeitStatus`, and `Set-SnipeitUser` (#51, #54).
+- Switch `Measure-NoCodeComment` from AST re-parsing to PSScriptAnalyzer's `-Token` scanner with
+  hash-offset bounds, precompiled exemption regexes, and cached ratchet baselines (#47).
+- Simplify `README.md`, remove legacy inline release notes, normalize cmdlet reference Markdown spacing,
+  and format PowerShell source files across the repository (#43).
+
+### Fixed
+
+- Harden session, connection, and credential routing: isolate `Connect-SnipeitPS` probes in a candidate
+  `[SnipeitSession]` and roll back failed connects, validate the Snipe-IT listing envelope in
+  `Test-SnipeitPSConnection`, fail fast when session URL or API key is missing, enforce HTTPS origin and
+  exact base-path guards on REST and file downloads, pin multi-step sessions atomically, honor and
+  unconditionally clear legacy `-url`/`-apiKey` overrides, defer LDAP password decryption inside
+  `ShouldProcess`, and preserve shared session throttling across REST, `Save-SnipeitApiFile`, and
+  `Save-SnipeitBackup` downloads (#16, #18, #33, #34, #35, #36, #40, #44, #45, #46).
+- Harden `SnipeitCache` and argument completers: release cache locks across factory I/O, enforce
+  deterministic FIFO eviction, fence `Remove` and `MaxCapacity <= 0` invalidations with generation
+  counters, preserve newer live entries against slower concurrent `GetOrAdd` calls, keep unexpired entries
+  intact during standalone `PruneExpired` at capacity, scope completer caches by URL path casing and
+  credential hash, pin implicit and bound sessions with `-RequireCredentials`, fail closed when
+  disconnected, and resolve the completer cache type at runtime (#13, #16, #46, #48).
+- Harden the HTTP dispatcher, pagination, and multipart uploads: preserve HTTP 401/429 error classes,
+  `StatusCount` `PSTypeName`, and query-in-URI pagination; replace recursive pagination with direct
+  continuation requests rejecting malformed, array-shaped, `error`, and `401` continuation pages
+  (including custom field and fieldset collections); report response-parsing failures via `SnipeitParseError`
+  instead of `Write-Warning`; fix `total = 0` empty-list parsing; gate `ConvertTo-SnipeitResourceIdentity`
+  by route; sanitize NUL, CR, LF, and quotes in `Content-Disposition` headers; and route
+  `New-SnipeitAssetFile` and `New-SnipeitModelFile` uploads through `Send-SnipeitMultipart` with Windows
+  PowerShell 5.1 parity (#17, #42, #50).
+- Harden asset lifecycle, bulk updates, pipeline routing, and headless MCP writes: reconcile missing
+  assets, abort `-Ensure Absent` deletion on check-in failure, detect case-sensitive drift, and match
+  display-name `custom_fields` by `.field` column name in `Sync-SnipeitAsset`; chunk bulk
+  `PATCH /api/v1/hardware/bulk` updates in `Set-SnipeitAsset` to at most 100 IDs; route piped
+  `SnipeitPS.User` and `SnipeitPS.Component` objects safely and reject mismatched `SnipeitPS.*` types in
+  `Get-SnipeitAsset`; and pass `-Confirm:$false` on `New-SnipeitAsset` and `Sync-SnipeitAsset` in
+  `mcp/SnipeitMcpServer.ps1` (#19, #51).
+- Add zero-call API workarounds for selectlist types, PAT JWT `jti`, upload disk checks, and HTML 403
+  handling; require structured HTTP 404/405 for `/account/assets` fallback; bind piped field IDs with URI
+  escaping in `Register-SnipeitCustomField` and remove duplicate `Position = 1` on
+  `Get-SnipeitFieldsetField`; remove the `checkout_to_type` leak, maintenance title hack, dead doc
+  session, and unused `typeMap`; and expand offline test coverage and exact decimal JSON parsing
+  (#12, #13, #14, #20, #25, #29, #30, #31, #41).
+
+### Validation and scope
+
+- Exported functions remain at 194.
+- The release source and extracted release package passed all 2,644 offline tests (including
+  `Measure-NoCodeComment` and `Documentation.Tests.ps1`) on PowerShell 7.7.1 for Windows, without
+  failures or skips.
+- Windows PowerShell 5.1 runtime execution, Linux, macOS, and live-server behavior were not retested for
+  this release; `PSUseCompatibleSyntax` (`5.1` and `7.0`) reported zero violations on touched scripts.
+- The GitHub release includes the module package and SHA256 file. PowerShell Gallery was not updated.
+
 ## [v2.0.2] - 2026-10-24
 
 ### Added
