@@ -1,5 +1,45 @@
 $script:SnipeitParameterDefaultCache = [System.Runtime.CompilerServices.ConditionalWeakTable[scriptblock, hashtable]]::new()
 $script:SnipeitParameterDefaultCacheSyncRoot = [object]::new()
+$script:SnipeitParameterCommonParams = @(
+    'Verbose', 'Debug', 'ErrorAction', 'WarningAction', 'InformationAction',
+    'ErrorVariable', 'WarningVariable', 'InformationVariable', 'OutVariable',
+    'OutBuffer', 'PipelineVariable', 'WhatIf', 'Confirm', 'ProgressAction',
+    'PID', 'Host', 'Profile', 'Error', 'ExecutionContext', 'PSBoundParameters',
+    'MyInvocation', 'PSScriptRoot', 'PSCommandPath', 'PSVersionTable'
+)
+$script:SnipeitParameterDefaultExcludeSet = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]@(
+        'id', 'url', 'apiKey', 'Session', 'Debug', 'Verbose', 'RequestType', 'customfields', 'NormalizeIdentity',
+        'ErrorAction', 'WarningAction', 'InformationAction', 'ErrorVariable', 'WarningVariable', 'InformationVariable',
+        'OutVariable', 'OutBuffer', 'PipelineVariable', 'WhatIf', 'Confirm', 'ProgressAction',
+        'PID', 'Host', 'Profile', 'Error', 'ExecutionContext', 'PSBoundParameters',
+        'MyInvocation', 'PSScriptRoot', 'PSCommandPath', 'PSVersionTable'
+    ),
+    [System.StringComparer]::OrdinalIgnoreCase
+)
+
+function Copy-DefaultValue {
+    param($Value)
+
+    if ($Value -is [hashtable]) {
+        $copy = @{}
+        foreach ($entry in $Value.GetEnumerator()) {
+            $copy[$entry.Key] = Copy-DefaultValue -Value $entry.Value
+        }
+        return $copy
+    }
+
+    if ($Value -is [array] -and $Value.Rank -eq 1) {
+        $elementType = $Value.GetType().GetElementType()
+        $copy = [array]::CreateInstance($elementType, $Value.Length)
+        for ($i = 0; $i -lt $Value.Length; $i++) {
+            $copy.SetValue((Copy-DefaultValue -Value $Value.GetValue($i)), $i)
+        }
+        return ,$copy
+    }
+
+    return $Value
+}
 
 function Get-ParameterValue {
     <#
@@ -52,21 +92,19 @@ function Get-ParameterValue {
         [string[]]$DefaultExcludeParameter = @('id', 'url', 'apiKey', 'Session', 'Debug', 'Verbose', 'RequestType', 'customfields')
     )
 
-    $commonParams = @(
-        'Verbose', 'Debug', 'ErrorAction', 'WarningAction', 'InformationAction',
-        'ErrorVariable', 'WarningVariable', 'InformationVariable', 'OutVariable',
-        'OutBuffer', 'PipelineVariable', 'WhatIf', 'Confirm', 'ProgressAction',
-        'PID', 'Host', 'Profile', 'Error', 'ExecutionContext', 'PSBoundParameters',
-        'MyInvocation', 'PSScriptRoot', 'PSCommandPath', 'PSVersionTable'
-    )
-
-    $excludeLookup = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    [void]$excludeLookup.Add('Session')
-    [void]$excludeLookup.Add('NormalizeIdentity')
-    foreach ($item in $DefaultExcludeParameter) { [void]$excludeLookup.Add($item) }
-    foreach ($item in $commonParams) { [void]$excludeLookup.Add($item) }
+    if (-not $PSBoundParameters.ContainsKey('DefaultExcludeParameter')) {
+        $excludeLookup = $script:SnipeitParameterDefaultExcludeSet
+    }
+    else {
+        $excludeLookup = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        [void]$excludeLookup.Add('Session')
+        [void]$excludeLookup.Add('NormalizeIdentity')
+        foreach ($item in $DefaultExcludeParameter) { [void]$excludeLookup.Add($item) }
+        foreach ($item in $script:SnipeitParameterCommonParams) { [void]$excludeLookup.Add($item) }
+    }
 
     $targetParameters = $Parameters
+    $cachedEntry = $null
     $declaredDefaults = @{}
 
     if ($PSCmdlet.ParameterSetName -eq 'ByCommand') {
@@ -80,7 +118,15 @@ function Get-ParameterValue {
         if ($null -ne $commandScriptBlock) {
             [hashtable]$cached = $null
             if (-not $script:SnipeitParameterDefaultCache.TryGetValue($commandScriptBlock, [ref]$cached)) {
-                $computed = @{}
+                $rawComputed = @{}
+                $coercedDefaults = @{}
+                $validKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                if ($null -ne $targetParameters) {
+                    foreach ($paramKey in $targetParameters.Keys) {
+                        [void]$validKeys.Add($paramKey)
+                    }
+                }
+
                 $ast = $commandScriptBlock.Ast
                 $paramAsts = if ($ast -is [System.Management.Automation.Language.FunctionDefinitionAst]) {
                     if ($null -ne $ast.Body -and $null -ne $ast.Body.ParamBlock) {
@@ -108,7 +154,53 @@ function Get-ParameterValue {
                     try {
                         $defaultVal = $paramAst.DefaultValue.SafeGetValue()
                         if ($null -ne $defaultVal) {
-                            $computed[$paramName] = $defaultVal
+                            $rawComputed[$paramName] = $defaultVal
+                            $paramMeta = if ($null -ne $targetParameters -and $targetParameters.ContainsKey($paramName)) { $targetParameters[$paramName] } else { $null }
+                            $paramType = if ($null -ne $paramMeta -and $paramMeta.PSObject.Properties['ParameterType']) { $paramMeta.ParameterType } else { $null }
+                            $isMutable = ($defaultVal -is [hashtable]) -or ($defaultVal -is [array]) -or ($defaultVal -is [System.Collections.IDictionary]) -or ($defaultVal -is [System.Collections.IList])
+                            if ($isMutable) {
+                                $probeVal = Copy-DefaultValue -Value $defaultVal
+                            }
+                            else {
+                                $probeVal = $defaultVal
+                            }
+                            if ($null -ne $paramType -and -not ($probeVal -is $paramType)) {
+                                try {
+                                    $probeVal = [System.Management.Automation.LanguagePrimitives]::ConvertTo($probeVal, $paramType)
+                                }
+                                catch {
+                                    Write-Debug "Could not coerce default for parameter '$paramName' to $($paramType.FullName): $_"
+                                }
+                            }
+                            $isImplied = if ($null -eq $probeVal) {
+                                $true
+                            }
+                            elseif ($probeVal -is [array]) {
+                                $probeVal.Count -eq 0
+                            }
+                            elseif ($null -ne $paramType) {
+                                $probeVal -eq ($null -as $paramType)
+                            }
+                            else {
+                                $false
+                            }
+                            if (-not $isImplied) {
+                                if ($probeVal -is [System.Management.Automation.SwitchParameter]) {
+                                    $probeVal = $probeVal.IsPresent
+                                }
+                                $needsCopy = $isMutable -or ($probeVal -is [System.Collections.IDictionary]) -or ($probeVal -is [System.Collections.IList])
+                                if ($needsCopy) {
+                                    $storedValue = $defaultVal
+                                }
+                                else {
+                                    $storedValue = $probeVal
+                                }
+                                $coercedDefaults[$paramName] = @{
+                                    Value     = $storedValue
+                                    ParamType = $paramType
+                                    IsMutable = $needsCopy
+                                }
+                            }
                         }
                     }
                     catch {
@@ -116,42 +208,67 @@ function Get-ParameterValue {
                     }
                 }
 
+                $entryToCache = @{
+                    ValidKeys       = $validKeys
+                    RawDefaults     = $rawComputed
+                    CoercedDefaults = $coercedDefaults
+                }
+
                 [System.Threading.Monitor]::Enter($script:SnipeitParameterDefaultCacheSyncRoot)
                 try {
                     if (-not $script:SnipeitParameterDefaultCache.TryGetValue($commandScriptBlock, [ref]$cached)) {
-                        $script:SnipeitParameterDefaultCache.Add($commandScriptBlock, $computed)
-                        $cached = $computed
+                        $script:SnipeitParameterDefaultCache.Add($commandScriptBlock, $entryToCache)
+                        $cached = $entryToCache
                     }
                 }
                 finally {
                     [System.Threading.Monitor]::Exit($script:SnipeitParameterDefaultCacheSyncRoot)
                 }
             }
-            $declaredDefaults = $cached
+            $cachedEntry = $cached
+            $declaredDefaults = $cached.RawDefaults
         }
     }
 
-    function Copy-DefaultValue {
-        param($Value)
-
-        if ($Value -is [hashtable]) {
-            $copy = @{}
-            foreach ($entry in $Value.GetEnumerator()) {
-                $copy[$entry.Key] = Copy-DefaultValue -Value $entry.Value
+    if ($PSCmdlet.ParameterSetName -eq 'ByCommand' -and -not $PSBoundParameters.ContainsKey('DefaultValues') -and $null -ne $cachedEntry) {
+        $ParameterValues = @{}
+        if ($null -ne $BoundParameters) {
+            foreach ($entry in $BoundParameters.GetEnumerator()) {
+                $key = $entry.Key
+                if (-not $excludeLookup.Contains($key) -and $cachedEntry.ValidKeys.Contains($key)) {
+                    $val = $entry.Value
+                    if ($val -is [System.Management.Automation.SwitchParameter]) {
+                        $val = $val.IsPresent
+                    }
+                    $ParameterValues[$key] = $val
+                }
             }
-            return $copy
         }
-
-        if ($Value -is [array] -and $Value.Rank -eq 1) {
-            $elementType = $Value.GetType().GetElementType()
-            $copy = [array]::CreateInstance($elementType, $Value.Length)
-            for ($i = 0; $i -lt $Value.Length; $i++) {
-                $copy.SetValue((Copy-DefaultValue -Value $Value.GetValue($i)), $i)
+        foreach ($defEntry in $cachedEntry.CoercedDefaults.GetEnumerator()) {
+            $key = $defEntry.Key
+            if (-not $excludeLookup.Contains($key) -and -not $ParameterValues.ContainsKey($key)) {
+                $meta = $defEntry.Value
+                if ($meta.IsMutable) {
+                    $val = Copy-DefaultValue -Value $meta.Value
+                    if ($null -ne $meta.ParamType -and -not ($val -is $meta.ParamType)) {
+                        try {
+                            $val = [System.Management.Automation.LanguagePrimitives]::ConvertTo($val, $meta.ParamType)
+                        }
+                        catch {
+                            Write-Debug "Could not coerce default for parameter '$key' to $($meta.ParamType.FullName): $_"
+                        }
+                    }
+                    if ($val -is [System.Management.Automation.SwitchParameter]) {
+                        $val = $val.IsPresent
+                    }
+                    $ParameterValues[$key] = $val
+                }
+                else {
+                    $ParameterValues[$key] = $meta.Value
+                }
             }
-            return ,$copy
         }
-
-        return $Value
+        return $ParameterValues
     }
 
     $ParameterValues = @{}
