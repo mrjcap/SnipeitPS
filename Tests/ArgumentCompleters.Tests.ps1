@@ -123,6 +123,28 @@ Describe "Dynamic Argument Completers & TTL Cache" {
     }
 
     Context "IArgumentCompleter Implementations" {
+        BeforeEach {
+            InModuleScope 'SnipeitPS' {
+                $script:savedCompUrl = $SnipeitPSSession.url
+                $script:savedCompKey = $SnipeitPSSession.apiKey
+                $script:savedCompLegUrl = $SnipeitPSSession.legacyUrl
+                $script:savedCompLegKey = $SnipeitPSSession.legacyApiKey
+                $SnipeitPSSession.url = 'https://completer.invalid'
+                $SnipeitPSSession.apiKey = ConvertTo-SecureString 'completer-test-key' -AsPlainText -Force
+                $SnipeitPSSession.legacyUrl = $null
+                $SnipeitPSSession.legacyApiKey = $null
+            }
+        }
+
+        AfterEach {
+            InModuleScope 'SnipeitPS' {
+                $SnipeitPSSession.url = $script:savedCompUrl
+                $SnipeitPSSession.apiKey = $script:savedCompKey
+                $SnipeitPSSession.legacyUrl = $script:savedCompLegUrl
+                $SnipeitPSSession.legacyApiKey = $script:savedCompLegKey
+            }
+        }
+
         It "SnipeitModelCompleter returns matching completion results" {
             InModuleScope 'SnipeitPS' {
                 Mock Get-SnipeitModel {

@@ -400,5 +400,132 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                 Should -Invoke Invoke-RestMethod -Times 0 -Exactly
             }
         }
+
+        It 'Does not resurrect stale GetOrAdd values after Remove or MaxCapacity <= 0 flush mid-flight' {
+            InModuleScope 'SnipeitPS' {
+                $savedCap = [SnipeitCache]::MaxCapacity
+                try {
+                    [SnipeitCache]::Clear()
+                    $vRemoved = [SnipeitCache]::GetOrAdd('RemovedMidFlight', 300, {
+                        [SnipeitCache]::Remove('RemovedMidFlight')
+                        return 'stale-after-remove'
+                    })
+                    $vRemoved | Should -Be 'stale-after-remove'
+                    [SnipeitCache]::Store.ContainsKey('RemovedMidFlight') | Should -BeFalse
+
+                    [SnipeitCache]::MaxCapacity = 2
+                    $vCapFlushed = [SnipeitCache]::GetOrAdd('CapFlushedMidFlight', 300, {
+                        [SnipeitCache]::MaxCapacity = 0
+                        [SnipeitCache]::PruneExpired()
+                        [SnipeitCache]::MaxCapacity = 2
+                        return 'stale-after-cap-zero'
+                    })
+                    $vCapFlushed | Should -Be 'stale-after-cap-zero'
+                    [SnipeitCache]::Store.ContainsKey('CapFlushedMidFlight') | Should -BeFalse
+                }
+                finally {
+                    [SnipeitCache]::MaxCapacity = $savedCap
+                    [SnipeitCache]::Clear()
+                }
+            }
+        }
+
+        It 'Preserves a newer live entry when a slower concurrent GetOrAdd returns null or a stale value' {
+            InModuleScope 'SnipeitPS' {
+                [SnipeitCache]::Clear()
+                $nullRet = [SnipeitCache]::GetOrAdd('RaceNullKey', 300, {
+                    $null = [SnipeitCache]::GetOrAdd('RaceNullKey', 300, { 'fresh-winner' })
+                    return $null
+                })
+                $nullRet | Should -BeNullOrEmpty
+                [SnipeitCache]::Store.ContainsKey('RaceNullKey') | Should -BeTrue
+                [SnipeitCache]::Store['RaceNullKey'].Value | Should -Be 'fresh-winner'
+
+                $staleRet = [SnipeitCache]::GetOrAdd('RaceStaleKey', 300, {
+                    $null = [SnipeitCache]::GetOrAdd('RaceStaleKey', 300, { 'fresh-v2' })
+                    return 'stale-v1'
+                })
+                $staleRet | Should -Be 'fresh-v2'
+                [SnipeitCache]::Store['RaceStaleKey'].Value | Should -Be 'fresh-v2'
+            }
+        }
+
+        It 'Keeps unexpired entries intact when standalone PruneExpired runs at full MaxCapacity' {
+            InModuleScope 'SnipeitPS' {
+                $savedCap = [SnipeitCache]::MaxCapacity
+                try {
+                    [SnipeitCache]::Clear()
+                    [SnipeitCache]::MaxCapacity = 2
+                    $null = [SnipeitCache]::GetOrAdd('LiveA', 300, { 'a' })
+                    $null = [SnipeitCache]::GetOrAdd('LiveB', 300, { 'b' })
+                    [SnipeitCache]::PruneExpired()
+                    [SnipeitCache]::Store.Count | Should -Be 2
+                    [SnipeitCache]::Store.ContainsKey('LiveA') | Should -BeTrue
+                    [SnipeitCache]::Store.ContainsKey('LiveB') | Should -BeTrue
+                }
+                finally {
+                    [SnipeitCache]::MaxCapacity = $savedCap
+                    [SnipeitCache]::Clear()
+                }
+            }
+        }
+
+        It 'Fails closed without writing to default|anon when disconnected at completer pin time' {
+            InModuleScope 'SnipeitPS' {
+                [SnipeitCache]::Clear()
+                $script:SnipeitPSSession['url'] = $null
+                $script:SnipeitPSSession['apiKey'] = $null
+                $script:SnipeitPSSession['legacyUrl'] = $null
+                $script:SnipeitPSSession['legacyApiKey'] = $null
+
+                Mock Invoke-RestMethod { throw 'Should not fetch when disconnected' }
+                $completer = ('SnipeitModelCompleter' -as [type])::new()
+                $res = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{}))
+                $res.Count | Should -Be 0
+                [SnipeitCache]::Store.Count | Should -Be 0
+                Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+            }
+        }
+
+        It 'Pins a bound mutable global session dictionary passed via -Session in SnipeitCompleterHelper::Complete' {
+            InModuleScope 'SnipeitPS' {
+                [SnipeitCache]::Clear()
+                $script:boundFetchUris = [System.Collections.Generic.List[string]]::new()
+                Mock Invoke-RestMethod {
+                    param($Uri, $Headers)
+                    $script:boundFetchUris.Add("$Uri [$($Headers['Authorization'])]")
+                    if ([string]$Uri -like 'https://tenant-a.invalid/*') {
+                        return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 111; name = 'TenantA-BoundModel' }) }
+                    }
+                    return [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 999; name = 'TenantC-LeakedModel' }) }
+                }
+
+                $origPin = (Get-Command Resolve-SnipeitPinnedSession -CommandType Function).ScriptBlock
+                $script:boundSwitched = $false
+                function script:Resolve-SnipeitPinnedSession {
+                    param([object]$Session, [switch]$RequireCredentials)
+                    $res = & $origPin @PSBoundParameters
+                    if (-not $script:boundSwitched) {
+                        $script:boundSwitched = $true
+                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                    }
+                    return $res
+                }
+
+                try {
+                    $completer = ('SnipeitModelCompleter' -as [type])::new()
+                    $res = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $script:SnipeitPSSession }))
+                    Exit-SnipeitLegacyOverride
+                }
+                finally {
+                    Set-Item Function:script:Resolve-SnipeitPinnedSession -Value $origPin
+                }
+
+                $script:boundFetchUris.Count | Should -Be 1
+                $script:boundFetchUris[0] | Should -BeLike 'https://tenant-a.invalid/api/v1/models*Bearer secret-key-a*'
+                $res.Count | Should -Be 1
+                $res[0].ListItemText | Should -BeLike '*TenantA-BoundModel*'
+            }
+        }
     }
 }

@@ -60,7 +60,12 @@ function Resolve-SnipeitPinnedSession {
             if (-not $hasProbeUrl -or -not $hasProbeKey) {
                 return $Session
             }
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $activeSession -RequireCredentials
+            $endpoint = if ($probe.UsedLegacyUrl -and -not $probe.ShareThrottle) {
+                Resolve-SnipeitSessionEndpoint -Session $activeSession -RequireCredentials
+            }
+            else {
+                $probe
+            }
         }
 
         $trimmedUrl = ([string]$endpoint.Url).Trim().TrimEnd('/')
