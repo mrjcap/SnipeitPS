@@ -323,6 +323,10 @@ function Get-SnipeitAsset() {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
+        if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
+            $SearchParameter['limit'] = 500
+        }
+
         if ($model_id.Count -eq 1) { $SearchParameter['model_id'] = $model_id[0] }
         foreach ($field in @('byod', 'components')) {
             if ($null -ne $SearchParameter[$field]) { $SearchParameter[$field] = [int][bool]$SearchParameter[$field] }
@@ -335,15 +339,41 @@ function Get-SnipeitAsset() {
                 }
             }
         }
+
+        if ($SearchParameter.ContainsKey('all')) {
+            $SearchParameter.Remove('all')
+        }
     }
 
     process {
+        $pipedInput = $_
         $pathParams = @{}
         switch ($PsCmdlet.ParameterSetName) {
             'Search' { $route = "$script:SnipeitApiPrefix/hardware" }
             'Get with id' {
-                $route = "$script:SnipeitApiPrefix/hardware/{id}"
-                $pathParams['id'] = $id
+                if ($MyInvocation.ExpectingInput -and $null -ne $pipedInput -and $null -ne $pipedInput.PSObject) {
+                    $pipedTypes = @($pipedInput.PSObject.TypeNames)
+                    if (@($pipedTypes | Where-Object { $_ -match '^(?:Deserialized\.)?SnipeitPS\.User$' }).Count -gt 0) {
+                        $route = "$script:SnipeitApiPrefix/users/{user_id}/assets"
+                        $pathParams['user_id'] = $id
+                    }
+                    elseif (@($pipedTypes | Where-Object { $_ -match '^(?:Deserialized\.)?SnipeitPS\.Component$' }).Count -gt 0) {
+                        $route = "$script:SnipeitApiPrefix/components/{component_id}/assets"
+                        $pathParams['component_id'] = $id
+                    }
+                    else {
+                        $nonAssetSnipeType = @($pipedTypes | Where-Object { $_ -match '^(?:Deserialized\.)?SnipeitPS\.' -and $_ -notmatch '^(?:Deserialized\.)?SnipeitPS\.Asset$' }) | Select-Object -First 1
+                        if ($null -ne $nonAssetSnipeType) {
+                            throw [System.ArgumentException]::new("Cannot bind piped '$nonAssetSnipeType' ID ($id) to hardware asset -id. Use the matching filter parameter instead.", 'id')
+                        }
+                        $route = "$script:SnipeitApiPrefix/hardware/{id}"
+                        $pathParams['id'] = $id
+                    }
+                }
+                else {
+                    $route = "$script:SnipeitApiPrefix/hardware/{id}"
+                    $pathParams['id'] = $id
+                }
             }
             'Get with asset tag' {
                 $route = "$script:SnipeitApiPrefix/hardware/bytag/{tag}"
@@ -365,21 +395,16 @@ function Get-SnipeitAsset() {
             }
         }
 
-        if ($SearchParameter.ContainsKey('all')) {
-            $SearchParameter.Remove('all')
-        }
-
         $Parameters = @{
             Route         = $route
             PathParameter = $pathParams
             Method        = 'Get'
-            GetParameters = $SearchParameter
+            GetParameters = $SearchParameter.Clone()
             Paginate      = [bool]$all
             Session       = $Session
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

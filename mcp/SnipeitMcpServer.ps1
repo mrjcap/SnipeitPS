@@ -201,7 +201,7 @@ while ($true) {
                             if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
                             if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
                             if ($toolArgs.notes) { $p['notes'] = [string]$toolArgs.notes }
-                            $res = New-SnipeitAsset @p
+                            $res = New-SnipeitAsset @p -Confirm:$false
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 
@@ -213,7 +213,7 @@ while ($true) {
                             if ($toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
                             if ($toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
                             if ($toolArgs.Ensure) { $p['Ensure'] = [string]$toolArgs.Ensure }
-                            $res = Sync-SnipeitAsset @p
+                            $res = Sync-SnipeitAsset @p -Confirm:$false
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 

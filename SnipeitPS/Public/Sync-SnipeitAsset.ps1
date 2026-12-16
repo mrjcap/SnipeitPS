@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Synchronizes an asset with Snipe-IT based on desired state.
 
@@ -90,11 +90,13 @@ function Sync-SnipeitAsset {
         [SnipeitSession]$Session
     )
 
-    process {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Reconciling state for AssetTag '$asset_tag' (Ensure: $Ensure)"
-
+    begin {
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $sessionArgs = if ($null -ne $effectiveSession) { @{ Session = $effectiveSession } } else { @{} }
+    }
+
+    process {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Reconciling state for AssetTag '$asset_tag' (Ensure: $Ensure)"
 
         $existing = $null
         try {
@@ -151,7 +153,7 @@ function Sync-SnipeitAsset {
                                 throw [System.InvalidOperationException]::new("Asset $($existing.id) has $(@($componentsValue).Count) installed component assignment(s); aborting check-in and deletion to avoid mutating ownership before a blocked delete.")
                             }
                         }
-                        Reset-SnipeitAssetOwner -id $existing.id -Confirm:$false @sessionArgs | Out-Null
+                        Reset-SnipeitAssetOwner -id $existing.id -Confirm:$false @sessionArgs -ErrorAction Stop | Out-Null
                     }
                     Remove-SnipeitAsset -id $existing.id -Confirm:$false @sessionArgs
                 }
@@ -185,11 +187,11 @@ function Sync-SnipeitAsset {
                 id = $existing.id
             }
 
-            if ($PSBoundParameters.ContainsKey('name') -and $existing.name -ne $name) {
+            if ($PSBoundParameters.ContainsKey('name') -and $existing.name -cne $name) {
                 $updatePayload['name'] = $name
                 $driftDetected = $true
             }
-            if ($PSBoundParameters.ContainsKey('serial') -and $existing.serial -ne $serial) {
+            if ($PSBoundParameters.ContainsKey('serial') -and $existing.serial -cne $serial) {
                 $updatePayload['serial'] = $serial
                 $driftDetected = $true
             }
@@ -220,7 +222,7 @@ function Sync-SnipeitAsset {
                 $updatePayload['rtd_location_id'] = $location_id
                 $driftDetected = $true
             }
-            if ($PSBoundParameters.ContainsKey('notes') -and $existing.notes -ne $notes) {
+            if ($PSBoundParameters.ContainsKey('notes') -and $existing.notes -cne $notes) {
                 $updatePayload['notes'] = $notes
                 $driftDetected = $true
             }
@@ -232,7 +234,8 @@ function Sync-SnipeitAsset {
                     $val = $pair.Value
 
                     $cfProp = if ($existingCF -is [System.Collections.IDictionary]) {
-                        if ($existingCF.ContainsKey($key)) { $existingCF[$key] } else { $null }
+                        $hasDirectKey = if ($null -ne $existingCF.PSObject.Methods['ContainsKey']) { $existingCF.ContainsKey($key) } else { $existingCF.Contains($key) }
+                        if ($hasDirectKey) { $existingCF[$key] } else { $null }
                     }
                     elseif ($null -ne $existingCF -and $null -ne $existingCF.PSObject) {
                         $p = $existingCF.PSObject.Properties[$key]
@@ -240,9 +243,37 @@ function Sync-SnipeitAsset {
                     }
                     else { $null }
 
+                    if ($null -eq $cfProp -and $null -ne $existingCF) {
+                        $cfEntries = if ($existingCF -is [System.Collections.IDictionary]) {
+                            @($existingCF.Values)
+                        }
+                        elseif ($null -ne $existingCF.PSObject) {
+                            @($existingCF.PSObject.Properties | ForEach-Object { $_.Value })
+                        }
+                        else { @() }
+
+                        foreach ($candidate in $cfEntries) {
+                            if ($null -eq $candidate) { continue }
+                            $candidateField = if ($candidate -is [System.Collections.IDictionary]) {
+                                $hasFieldKey = if ($null -ne $candidate.PSObject.Methods['ContainsKey']) { $candidate.ContainsKey('field') } else { $candidate.Contains('field') }
+                                if ($hasFieldKey) { $candidate['field'] } else { $null }
+                            }
+                            elseif ($null -ne $candidate.PSObject -and $null -ne $candidate.PSObject.Properties['field']) {
+                                $candidate.PSObject.Properties['field'].Value
+                            }
+                            else { $null }
+
+                            if ($null -ne $candidateField -and [string]$candidateField -ieq [string]$key) {
+                                $cfProp = $candidate
+                                break
+                            }
+                        }
+                    }
+
                     $currentVal = if ($null -ne $cfProp) {
                         if ($cfProp -is [System.Collections.IDictionary]) {
-                            if ($cfProp.ContainsKey('value')) { $cfProp['value'] } else { $cfProp }
+                            $hasValueKey = if ($null -ne $cfProp.PSObject.Methods['ContainsKey']) { $cfProp.ContainsKey('value') } else { $cfProp.Contains('value') }
+                            if ($hasValueKey) { $cfProp['value'] } else { $cfProp }
                         }
                         elseif ($null -ne $cfProp.PSObject -and $null -ne $cfProp.PSObject.Properties['value']) {
                             $cfProp.PSObject.Properties['value'].Value
@@ -253,7 +284,7 @@ function Sync-SnipeitAsset {
                     }
                     else { $null }
 
-                    if ("$currentVal" -ne "$val") {
+                    if ("$currentVal" -cne "$val") {
                         $cfDrift = $true
                         break
                     }
