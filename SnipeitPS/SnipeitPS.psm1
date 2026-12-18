@@ -70,6 +70,19 @@ New-Variable -Name SnipeitPSSession -Value $SnipeitPSSession -Scope Script -Forc
 $script:IsPowerShell7 = $PSVersionTable.PSVersion -ge '7.0'
 $script:SnipeitApiPrefix = '/api/v1'
 $script:SnipeitWebSessionPool = [System.Threading.ThreadLocal[System.Collections.Generic.Dictionary[string, object]]]::new()
+$script:SnipeitSha256Pool = [System.Threading.ThreadLocal[System.Security.Cryptography.SHA256]]::new($true)
+$script:SnipeitValidatedBaseUrlCache = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+$script:SnipeitValidatedBaseUrlCacheMax = 128
+$script:SnipeitRouteMetadataCache = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+$script:SnipeitRouteMetadataCacheMax = 512
+$script:SnipeitSuspiciousPathChars = [char[]]@('%', '\', '.')
+$script:SnipeitAcceleratorEnabled = ([System.Environment]::GetEnvironmentVariable('SNIPEITPS_DISABLE_ACCELERATOR') -ne '1')
+$script:SnipeitAcceleratorBatchSize = 64
+$script:SnipeitAcceleratorWarmupCalls = 250
+$script:SnipeitAcceleratorCallCount = 0
+$script:SnipeitFastRuntimeType = $null
+$script:SnipeitFastRuntimeFailed = $false
+$script:SnipeitFastRuntimeSyncRoot = [object]::new()
 
 $ExecutionContext.SessionState.Module.OnRemove = {
     if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
@@ -87,5 +100,32 @@ $ExecutionContext.SessionState.Module.OnRemove = {
         $script:SnipeitWebSessionPool.Dispose()
         $script:SnipeitWebSessionPool = $null
     }
+    if ($null -ne $script:SnipeitSha256Pool) {
+        try {
+            foreach ($sha in $script:SnipeitSha256Pool.Values) {
+                if ($null -ne $sha) {
+                    $sha.Dispose()
+                }
+            }
+        }
+        catch [System.ObjectDisposedException] {
+            $null = $_
+        }
+        $script:SnipeitSha256Pool.Dispose()
+        $script:SnipeitSha256Pool = $null
+    }
+    if ($null -ne $script:SnipeitValidatedBaseUrlCache) {
+        $script:SnipeitValidatedBaseUrlCache.Clear()
+    }
+    if ($null -ne $script:SnipeitRouteMetadataCache) {
+        $script:SnipeitRouteMetadataCache.Clear()
+    }
     [SnipeitCache]::Clear()
+    if ($null -ne ('SnipeitCompleterHelper' -as [type])) {
+        [SnipeitCompleterHelper]::ClearCaches()
+    }
+    $fastRuntimeType = 'SnipeitPSInternal.FastRuntime' -as [type]
+    if ($null -ne $fastRuntimeType) {
+        $fastRuntimeType::ClearScopeCaches()
+    }
 }

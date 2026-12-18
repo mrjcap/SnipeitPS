@@ -40,8 +40,25 @@ function Invoke-SnipeitHttpRequest {
         if (-not [string]::IsNullOrEmpty($parsedReqUri.UserInfo) -or $reqAuthority.Contains('@')) {
             throw [System.ArgumentException]::new('Request URI must not include embedded credentials.', 'Request.Uri')
         }
-        $decodedReqPath = $rawReqPath
-        for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+        if (-not [string]::IsNullOrEmpty($rawReqPath) -and $rawReqPath.IndexOfAny($script:SnipeitSuspiciousPathChars) -ge 0) {
+            $decodedReqPath = $rawReqPath
+            for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+                if ($decodedReqPath.Contains('\')) {
+                    throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
+                }
+                if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+                    foreach ($segment in ($decodedReqPath -split '/')) {
+                        if ($segment -eq '.' -or $segment -eq '..') {
+                            throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
+                        }
+                    }
+                }
+                $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
+                if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
+                    break
+                }
+                $decodedReqPath = $nextDecoded
+            }
             if ($decodedReqPath.Contains('\')) {
                 throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
             }
@@ -50,21 +67,6 @@ function Invoke-SnipeitHttpRequest {
                     if ($segment -eq '.' -or $segment -eq '..') {
                         throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
                     }
-                }
-            }
-            $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
-            if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
-                break
-            }
-            $decodedReqPath = $nextDecoded
-        }
-        if ($decodedReqPath.Contains('\')) {
-            throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
-        }
-        if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
-            foreach ($segment in ($decodedReqPath -split '/')) {
-                if ($segment -eq '.' -or $segment -eq '..') {
-                    throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
                 }
             }
         }
@@ -83,11 +85,15 @@ function Invoke-SnipeitHttpRequest {
         }
 
         if ($sessApiKey -is [System.Security.SecureString]) {
-            if ($script:IsPowerShell7) {
-                $Token = ConvertFrom-SecureString -SecureString $sessApiKey -AsPlainText
+            $bstr = [System.IntPtr]::Zero
+            try {
+                $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sessApiKey)
+                $Token = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
             }
-            else {
-                $Token = (New-Object System.Management.Automation.PSCredential("user", $sessApiKey)).GetNetworkCredential().Password
+            finally {
+                if ($bstr -ne [System.IntPtr]::Zero) {
+                    [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+                }
             }
         }
         else {

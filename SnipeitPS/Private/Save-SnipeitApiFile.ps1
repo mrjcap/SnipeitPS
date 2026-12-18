@@ -48,8 +48,25 @@ function Save-SnipeitApiFile {
     if (-not [string]::IsNullOrEmpty($parsedUri.UserInfo) -or $reqAuthority.Contains('@')) {
         throw [System.ArgumentException]::new('Download URI must not include embedded credentials.', 'Uri')
     }
-    $decodedReqPath = $rawReqPath
-    for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+    if (-not [string]::IsNullOrEmpty($rawReqPath) -and $rawReqPath.IndexOfAny($script:SnipeitSuspiciousPathChars) -ge 0) {
+        $decodedReqPath = $rawReqPath
+        for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
+            if ($decodedReqPath.Contains('\')) {
+                throw [System.ArgumentException]::new('Download URI path must not contain backslashes.', 'Uri')
+            }
+            if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
+                foreach ($segment in ($decodedReqPath -split '/')) {
+                    if ($segment -eq '.' -or $segment -eq '..') {
+                        throw [System.ArgumentException]::new('Download URI path must not contain dot-segment traversal.', 'Uri')
+                    }
+                }
+            }
+            $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
+            if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
+                break
+            }
+            $decodedReqPath = $nextDecoded
+        }
         if ($decodedReqPath.Contains('\')) {
             throw [System.ArgumentException]::new('Download URI path must not contain backslashes.', 'Uri')
         }
@@ -58,21 +75,6 @@ function Save-SnipeitApiFile {
                 if ($segment -eq '.' -or $segment -eq '..') {
                     throw [System.ArgumentException]::new('Download URI path must not contain dot-segment traversal.', 'Uri')
                 }
-            }
-        }
-        $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
-        if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
-            break
-        }
-        $decodedReqPath = $nextDecoded
-    }
-    if ($decodedReqPath.Contains('\')) {
-        throw [System.ArgumentException]::new('Download URI path must not contain backslashes.', 'Uri')
-    }
-    if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
-        foreach ($segment in ($decodedReqPath -split '/')) {
-            if ($segment -eq '.' -or $segment -eq '..') {
-                throw [System.ArgumentException]::new('Download URI path must not contain dot-segment traversal.', 'Uri')
             }
         }
     }
@@ -112,11 +114,15 @@ function Save-SnipeitApiFile {
     }
 
     if ($sessApiKey -is [System.Security.SecureString]) {
-        if ($script:IsPowerShell7) {
-            $Token = ConvertFrom-SecureString -SecureString $sessApiKey -AsPlainText
+        $bstr = [System.IntPtr]::Zero
+        try {
+            $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sessApiKey)
+            $Token = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
         }
-        else {
-            $Token = (New-Object System.Management.Automation.PSCredential("user", $sessApiKey)).GetNetworkCredential().Password
+        finally {
+            if ($bstr -ne [System.IntPtr]::Zero) {
+                [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
         }
     }
     else {

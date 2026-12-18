@@ -241,7 +241,9 @@ function Invoke-SnipeitMethod {
             Write-Debug "$($debugBody | ConvertTo-Json -Depth 4)"
         }
 
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking method $Method to URI $apiUri"
+        if ($VerbosePreference -ne 'SilentlyContinue') {
+            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Invoking method $Method to URI $apiUri"
+        }
         if ($useMultipartUpload) {
             $webResponse = Send-SnipeitMultipart -Uri $apiUri -Files $multipartFiles -Fields $multipartFields -FileFieldName 'file[]' -Method 'POST' -Session $activeSession -PreserveResponse -LegacyErrors
         }
@@ -249,72 +251,110 @@ function Invoke-SnipeitMethod {
             $webResponse = Invoke-SnipeitHttpRequest -Request $splatParameters -Session $activeSession -LegacyErrors -PaginationContinuation:$PaginationContinuation
         }
 
-        Write-Debug "[$($MyInvocation.MyCommand.Name)] Executed WebRequest."
+        if ($DebugPreference -ne 'SilentlyContinue') {
+            Write-Debug "[$($MyInvocation.MyCommand.Name)] Executed WebRequest."
+        }
 
         if ($webResponse) {
             try {
-                $statusVal     = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['status'] } else { $webResponse.status }
-                $messagesVal   = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['messages'] } else { $webResponse.messages }
-                $statusCodeVal = if ($webResponse -is [System.Collections.IDictionary]) { $webResponse['StatusCode'] } else { $webResponse.StatusCode }
-                $hasPayload    = ($webResponse -is [System.Collections.IDictionary] -and $webResponse.Contains('payload')) -or ($null -ne $webResponse.PSObject.Properties['payload'])
-                $hasRows       = ($webResponse -is [System.Collections.IDictionary] -and $webResponse.Contains('rows')) -or ($null -ne $webResponse.PSObject.Properties['rows'])
-                $hasTotal      = ($webResponse -is [System.Collections.IDictionary] -and $webResponse.Contains('total')) -or ($null -ne $webResponse.PSObject.Properties['total'])
+                $isRespDict = $webResponse -is [System.Collections.IDictionary]
+                if ($isRespDict) {
+                    $statusVal = $webResponse['status']
+                    $messagesVal = $webResponse['messages']
+                    $statusCodeVal = $webResponse['StatusCode']
+                    $hasPayload = $webResponse.Contains('payload')
+                    $hasRows = $webResponse.Contains('rows')
+                    $hasTotal = $webResponse.Contains('total')
+                }
+                else {
+                    $respProps = $webResponse.PSObject.Properties
+                    $pStatus = $respProps['status']
+                    $pMessages = $respProps['messages']
+                    $pStatusCode = $respProps['StatusCode']
+                    $statusVal = if ($null -ne $pStatus) { $pStatus.Value } else { $null }
+                    $messagesVal = if ($null -ne $pMessages) { $pMessages.Value } else { $null }
+                    $statusCodeVal = if ($null -ne $pStatusCode) { $pStatusCode.Value } else { $null }
+                    $hasPayload = $null -ne $respProps['payload']
+                    $hasRows = $null -ne $respProps['rows']
+                    $hasTotal = $null -ne $respProps['total']
+                }
 
                 $targetRoute = if ($Route) { $Route } else { $Api }
-                $targetTypeName = $null
-                if ($targetRoute -match '(?i)/dashboard/categories(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardCategorySummary' }
-                elseif ($targetRoute -match '(?i)/dashboard/companies(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardCompanySummary' }
-                elseif ($targetRoute -match '(?i)/dashboard/locations(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardLocationSummary' }
-                elseif ($targetRoute -match '(?i)/models/[^/]+/assets(?:\?|$)') { $targetTypeName = 'SnipeitPS.Asset' }
-                elseif ($targetRoute -match '(?i)/users/[^/]+/consumables(?:\?|$)') { $targetTypeName = 'SnipeitPS.Consumable' }
-                elseif ($targetRoute -match '(?i)/low-stock(?:\?|$)') { $targetTypeName = 'SnipeitPS.LowStockItem' }
-                elseif ($targetRoute -match '(?i)/api/v1/requests(?:\?|$)') { $targetTypeName = 'SnipeitPS.CheckoutRequest' }
-                elseif ($targetRoute -match '(?i)/selectlist') { $targetTypeName = 'SnipeitPS.SelectListItem' }
-                elseif ($targetRoute -match '(?i)/history') { $targetTypeName = 'SnipeitPS.HistoryEntry' }
-                elseif ($targetRoute -match '(?i)/account/personal-access-tokens') { $targetTypeName = 'SnipeitPS.PersonalAccessToken' }
-                elseif ($targetRoute -match '(?i)/account/requests') { $targetTypeName = 'SnipeitPS.AccountRequest' }
-                elseif ($targetRoute -match '(?i)/account/eulas') { $targetTypeName = 'SnipeitPS.AccountEula' }
-                elseif ($targetRoute -match '(?i)/account/requestable/hardware') { $targetTypeName = 'SnipeitPS.Asset' }
-                elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/accessories') { $targetTypeName = 'SnipeitPS.AssetAssignedAccessory' }
-                elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/components') { $targetTypeName = 'SnipeitPS.AssetAssignedComponent' }
-                elseif ($targetRoute -match '(?i)/locations/[^/]+/assigned/accessories') { $targetTypeName = 'SnipeitPS.LocationAssignedAccessory' }
-                elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/assets|/locations/[^/]+/assigned/assets|/locations/[^/]+/assets') { $targetTypeName = 'SnipeitPS.Asset' }
-                elseif ($targetRoute -match '(?i)/hardware|/audit') { $targetTypeName = 'SnipeitPS.Asset' }
-                elseif ($targetRoute -match '(?i)/users/ldapsync') { $targetTypeName = 'SnipeitPS.LdapSyncResult' }
-                elseif ($targetRoute -match '(?i)/users/[^/]+/email') { $targetTypeName = 'SnipeitPS.UserInventoryEmailResult' }
-                elseif ($targetRoute -match '(?i)/users') { $targetTypeName = 'SnipeitPS.User' }
-                elseif ($targetRoute -match '(?i)/licenses') { $targetTypeName = 'SnipeitPS.License' }
-                elseif ($targetRoute -match '(?i)/models') { $targetTypeName = 'SnipeitPS.Model' }
-                elseif ($targetRoute -match '(?i)/categories') { $targetTypeName = 'SnipeitPS.Category' }
-                elseif ($targetRoute -match '(?i)/locations') { $targetTypeName = 'SnipeitPS.Location' }
-                elseif ($targetRoute -match '(?i)/statuslabels/assets/') { $targetTypeName = 'SnipeitPS.StatusCount' }
-                elseif ($targetRoute -match '(?i)/statuslabels|/status') { $targetTypeName = 'SnipeitPS.Status' }
-                elseif ($targetRoute -match '(?i)/companies') { $targetTypeName = 'SnipeitPS.Company' }
-                elseif ($targetRoute -match '(?i)/suppliers') { $targetTypeName = 'SnipeitPS.Supplier' }
-                elseif ($targetRoute -match '(?i)/departments') { $targetTypeName = 'SnipeitPS.Department' }
-                elseif ($targetRoute -match '(?i)/accessories') { $targetTypeName = 'SnipeitPS.Accessory' }
-                elseif ($targetRoute -match '(?i)/consumables') { $targetTypeName = 'SnipeitPS.Consumable' }
-                elseif ($targetRoute -match '(?i)/components') { $targetTypeName = 'SnipeitPS.Component' }
-                elseif ($targetRoute -match '(?i)/groups') { $targetTypeName = 'SnipeitPS.Group' }
-                elseif ($targetRoute -match '(?i)/fields(?:/|$)|/customfields(?:/|$)') { $targetTypeName = 'SnipeitPS.CustomField' }
-                elseif ($targetRoute -match '(?i)/fieldsets') { $targetTypeName = 'SnipeitPS.Fieldset' }
-                elseif ($targetRoute -match '(?i)/maintenances') { $targetTypeName = 'SnipeitPS.AssetMaintenance' }
-                elseif ($targetRoute -match '(?i)/activity') { $targetTypeName = 'SnipeitPS.Activity' }
-                elseif ($targetRoute -match '(?i)/kits(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.Kit' }
-                elseif ($targetRoute -match '(?i)/reports/depreciation(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.DepreciationReportEntry' }
-                elseif ($targetRoute -match '(?i)/reports/activity/chart') { $targetTypeName = 'SnipeitPS.ActivityChart' }
-                elseif ($targetRoute -match '(?i)/depreciations(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.Depreciation' }
-                elseif ($targetRoute -match '(?i)/labels(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.LabelDefinition' }
-                elseif ($targetRoute -match '(?i)/notes(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.AssetNote' }
-                elseif ($targetRoute -match '(?i)/settings/login-attempts') { $targetTypeName = 'SnipeitPS.LoginAttempt' }
-                elseif ($targetRoute -match '(?i)/settings/ldaptestlogin') { $targetTypeName = 'SnipeitPS.LdapLoginTestResult' }
-                elseif ($targetRoute -match '(?i)/settings/ldaptest') { $targetTypeName = 'SnipeitPS.LdapTestResult' }
-                elseif ($targetRoute -match '(?i)/settings/mailtest') { $targetTypeName = 'SnipeitPS.MailTestResult' }
-                elseif ($targetRoute -match '(?i)/settings/purge_barcodes') { $targetTypeName = 'SnipeitPS.PurgeBarcodesResult' }
+                $routeMeta = $null
+                $routeMetaCached = (-not [string]::IsNullOrEmpty($targetRoute)) -and
+                    ($null -ne $script:SnipeitRouteMetadataCache) -and
+                    $script:SnipeitRouteMetadataCache.TryGetValue($targetRoute, [ref]$routeMeta)
+                if ($routeMetaCached) {
+                    $targetTypeName = $routeMeta.TypeName
+                    $needsIdentity = $routeMeta.NeedsIdentity
+                }
+                else {
+                    $targetTypeName = $null
+                    if ($targetRoute -match '(?i)/dashboard/categories(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardCategorySummary' }
+                    elseif ($targetRoute -match '(?i)/dashboard/companies(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardCompanySummary' }
+                    elseif ($targetRoute -match '(?i)/dashboard/locations(?:\?|$)') { $targetTypeName = 'SnipeitPS.DashboardLocationSummary' }
+                    elseif ($targetRoute -match '(?i)/models/[^/]+/assets(?:\?|$)') { $targetTypeName = 'SnipeitPS.Asset' }
+                    elseif ($targetRoute -match '(?i)/users/[^/]+/consumables(?:\?|$)') { $targetTypeName = 'SnipeitPS.Consumable' }
+                    elseif ($targetRoute -match '(?i)/low-stock(?:\?|$)') { $targetTypeName = 'SnipeitPS.LowStockItem' }
+                    elseif ($targetRoute -match '(?i)/api/v1/requests(?:\?|$)') { $targetTypeName = 'SnipeitPS.CheckoutRequest' }
+                    elseif ($targetRoute -match '(?i)/selectlist') { $targetTypeName = 'SnipeitPS.SelectListItem' }
+                    elseif ($targetRoute -match '(?i)/history') { $targetTypeName = 'SnipeitPS.HistoryEntry' }
+                    elseif ($targetRoute -match '(?i)/account/personal-access-tokens') { $targetTypeName = 'SnipeitPS.PersonalAccessToken' }
+                    elseif ($targetRoute -match '(?i)/account/requests') { $targetTypeName = 'SnipeitPS.AccountRequest' }
+                    elseif ($targetRoute -match '(?i)/account/eulas') { $targetTypeName = 'SnipeitPS.AccountEula' }
+                    elseif ($targetRoute -match '(?i)/account/requestable/hardware') { $targetTypeName = 'SnipeitPS.Asset' }
+                    elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/accessories') { $targetTypeName = 'SnipeitPS.AssetAssignedAccessory' }
+                    elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/components') { $targetTypeName = 'SnipeitPS.AssetAssignedComponent' }
+                    elseif ($targetRoute -match '(?i)/locations/[^/]+/assigned/accessories') { $targetTypeName = 'SnipeitPS.LocationAssignedAccessory' }
+                    elseif ($targetRoute -match '(?i)/hardware/[^/]+/assigned/assets|/locations/[^/]+/assigned/assets|/locations/[^/]+/assets') { $targetTypeName = 'SnipeitPS.Asset' }
+                    elseif ($targetRoute -match '(?i)/hardware|/audit') { $targetTypeName = 'SnipeitPS.Asset' }
+                    elseif ($targetRoute -match '(?i)/users/ldapsync') { $targetTypeName = 'SnipeitPS.LdapSyncResult' }
+                    elseif ($targetRoute -match '(?i)/users/[^/]+/email') { $targetTypeName = 'SnipeitPS.UserInventoryEmailResult' }
+                    elseif ($targetRoute -match '(?i)/users') { $targetTypeName = 'SnipeitPS.User' }
+                    elseif ($targetRoute -match '(?i)/licenses') { $targetTypeName = 'SnipeitPS.License' }
+                    elseif ($targetRoute -match '(?i)/models') { $targetTypeName = 'SnipeitPS.Model' }
+                    elseif ($targetRoute -match '(?i)/categories') { $targetTypeName = 'SnipeitPS.Category' }
+                    elseif ($targetRoute -match '(?i)/locations') { $targetTypeName = 'SnipeitPS.Location' }
+                    elseif ($targetRoute -match '(?i)/statuslabels/assets/') { $targetTypeName = 'SnipeitPS.StatusCount' }
+                    elseif ($targetRoute -match '(?i)/statuslabels|/status') { $targetTypeName = 'SnipeitPS.Status' }
+                    elseif ($targetRoute -match '(?i)/companies') { $targetTypeName = 'SnipeitPS.Company' }
+                    elseif ($targetRoute -match '(?i)/suppliers') { $targetTypeName = 'SnipeitPS.Supplier' }
+                    elseif ($targetRoute -match '(?i)/departments') { $targetTypeName = 'SnipeitPS.Department' }
+                    elseif ($targetRoute -match '(?i)/accessories') { $targetTypeName = 'SnipeitPS.Accessory' }
+                    elseif ($targetRoute -match '(?i)/consumables') { $targetTypeName = 'SnipeitPS.Consumable' }
+                    elseif ($targetRoute -match '(?i)/components') { $targetTypeName = 'SnipeitPS.Component' }
+                    elseif ($targetRoute -match '(?i)/groups') { $targetTypeName = 'SnipeitPS.Group' }
+                    elseif ($targetRoute -match '(?i)/fields(?:/|$)|/customfields(?:/|$)') { $targetTypeName = 'SnipeitPS.CustomField' }
+                    elseif ($targetRoute -match '(?i)/fieldsets') { $targetTypeName = 'SnipeitPS.Fieldset' }
+                    elseif ($targetRoute -match '(?i)/maintenances') { $targetTypeName = 'SnipeitPS.AssetMaintenance' }
+                    elseif ($targetRoute -match '(?i)/activity') { $targetTypeName = 'SnipeitPS.Activity' }
+                    elseif ($targetRoute -match '(?i)/kits(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.Kit' }
+                    elseif ($targetRoute -match '(?i)/reports/depreciation(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.DepreciationReportEntry' }
+                    elseif ($targetRoute -match '(?i)/reports/activity/chart') { $targetTypeName = 'SnipeitPS.ActivityChart' }
+                    elseif ($targetRoute -match '(?i)/depreciations(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.Depreciation' }
+                    elseif ($targetRoute -match '(?i)/labels(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.LabelDefinition' }
+                    elseif ($targetRoute -match '(?i)/notes(?:$|/|\?)') { $targetTypeName = 'SnipeitPS.AssetNote' }
+                    elseif ($targetRoute -match '(?i)/settings/login-attempts') { $targetTypeName = 'SnipeitPS.LoginAttempt' }
+                    elseif ($targetRoute -match '(?i)/settings/ldaptestlogin') { $targetTypeName = 'SnipeitPS.LdapLoginTestResult' }
+                    elseif ($targetRoute -match '(?i)/settings/ldaptest') { $targetTypeName = 'SnipeitPS.LdapTestResult' }
+                    elseif ($targetRoute -match '(?i)/settings/mailtest') { $targetTypeName = 'SnipeitPS.MailTestResult' }
+                    elseif ($targetRoute -match '(?i)/settings/purge_barcodes') { $targetTypeName = 'SnipeitPS.PurgeBarcodesResult' }
 
-                $needsIdentity = ($targetRoute -match '/users/[^/]+/(accessories|licenses|consumables)(?:\?|$)') -or
-                    ($targetRoute -match '/account/requestable/(models|accessories|consumables|components|licenses)(?:\?|$)') -or
-                    ($targetRoute -match '/(?:account/)?requests(?:\?|$)')
+                    $needsIdentity = ($targetRoute -match '/users/[^/]+/(accessories|licenses|consumables)(?:\?|$)') -or
+                        ($targetRoute -match '/account/requestable/(models|accessories|consumables|components|licenses)(?:\?|$)') -or
+                        ($targetRoute -match '/(?:account/)?requests(?:\?|$)')
+
+                    if (-not [string]::IsNullOrEmpty($targetRoute) -and $null -ne $script:SnipeitRouteMetadataCache) {
+                        $maxRouteEntries = if ($script:SnipeitRouteMetadataCacheMax -gt 0) { $script:SnipeitRouteMetadataCacheMax } else { 512 }
+                        if ($script:SnipeitRouteMetadataCache.Count -ge $maxRouteEntries) {
+                            $script:SnipeitRouteMetadataCache.Clear()
+                        }
+                        [void]$script:SnipeitRouteMetadataCache.TryAdd($targetRoute, [pscustomobject]@{
+                            TypeName      = $targetTypeName
+                            NeedsIdentity = $needsIdentity
+                        })
+                    }
+                }
 
                 if ($statusVal -eq "error") {
                     Write-Verbose "[$($MyInvocation.MyCommand.Name)] An error response was received ... resolving"
@@ -386,14 +426,16 @@ function Invoke-SnipeitMethod {
                     return
                 }
                 else {
-                    Write-Verbose "Status: $statusVal"
-                    Write-Verbose "Messages: $messagesVal"
+                    if ($VerbosePreference -ne 'SilentlyContinue') {
+                        Write-Verbose "Status: $statusVal"
+                        Write-Verbose "Messages: $messagesVal"
+                    }
 
-                    $hasResults = if ($webResponse -is [System.Collections.IDictionary]) {
+                    $hasResults = if ($isRespDict) {
                         $webResponse.Contains('results')
                     }
                     else {
-                        $null -ne $webResponse.PSObject.Properties['results']
+                        $null -ne $respProps['results']
                     }
                     if ($hasResults -or $PreserveResponse) {
                         $webResponse
@@ -407,16 +449,29 @@ function Invoke-SnipeitMethod {
                         else { 50 }
 
                         if ($null -ne $pageRows -and $pageRows.Count -gt 0) {
-                            foreach ($row in $pageRows) {
-                                if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
-                                    $row.PSObject.TypeNames.Insert(0, $targetTypeName)
+                            if ($targetTypeName) {
+                                $fastRuntime = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
+                                if ($null -eq $fastRuntime -and $script:SnipeitAcceleratorEnabled -and -not $script:SnipeitFastRuntimeFailed) {
+                                    $fastRuntime = Get-SnipeitFastRuntime -ItemCount $pageRows.Count
                                 }
-                                if ($needsIdentity) {
-                                    ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                if ($null -ne $fastRuntime) {
+                                    $fastRuntime::TagRows($pageRows, $targetTypeName)
                                 }
                                 else {
-                                    $row
+                                    foreach ($row in $pageRows) {
+                                        if ($row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
+                                            $row.PSObject.TypeNames.Insert(0, $targetTypeName)
+                                        }
+                                    }
                                 }
+                            }
+                            if ($needsIdentity) {
+                                for ($rowIdx = 0; $rowIdx -lt $pageRows.Count; $rowIdx++) {
+                                    ConvertTo-SnipeitResourceIdentity -InputObject $pageRows[$rowIdx] -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                }
+                            }
+                            else {
+                                $PSCmdlet.WriteObject($pageRows, $true)
                             }
                         }
 
@@ -470,7 +525,9 @@ function Invoke-SnipeitMethod {
                         }
 
                         while ($offset -lt $maxOffset -and $pageRows.Count -gt 0) {
-                            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Paginating: offset=$offset / total=$totalRecords"
+                            if ($VerbosePreference -ne 'SilentlyContinue') {
+                                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Paginating: offset=$offset / total=$totalRecords"
+                            }
 
                             $nextUri = "$nextUriBaseWithQuery$offset"
                             $nextHttpRequest = @{
@@ -545,9 +602,20 @@ function Invoke-SnipeitMethod {
                                     throw [System.IO.InvalidDataException]::new('Continuation response is missing a non-null rows value.')
                                 }
                                 [array]$pageRows = $nextRows
-                                foreach ($row in $pageRows) {
-                                    if ($row -isnot [System.Collections.IDictionary] -and $row -isnot [System.Management.Automation.PSCustomObject]) {
+                                $fastRuntimeCont = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
+                                if ($null -eq $fastRuntimeCont -and $script:SnipeitAcceleratorEnabled -and -not $script:SnipeitFastRuntimeFailed) {
+                                    $fastRuntimeCont = Get-SnipeitFastRuntime -ItemCount $pageRows.Count
+                                }
+                                if ($null -ne $fastRuntimeCont) {
+                                    if (-not $fastRuntimeCont::AllRowsAreObjects($pageRows)) {
                                         throw [System.IO.InvalidDataException]::new('Continuation response contains a row that is not an object.')
+                                    }
+                                }
+                                else {
+                                    foreach ($row in $pageRows) {
+                                        if ($row -isnot [System.Collections.IDictionary] -and $row -isnot [System.Management.Automation.PSCustomObject]) {
+                                            throw [System.IO.InvalidDataException]::new('Continuation response contains a row that is not an object.')
+                                        }
                                     }
                                 }
                             }
@@ -562,16 +630,29 @@ function Invoke-SnipeitMethod {
                             }
 
                             if ($pageRows.Count -gt 0) {
-                                foreach ($row in $pageRows) {
-                                    if ($targetTypeName -and $row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
-                                        $row.PSObject.TypeNames.Insert(0, $targetTypeName)
+                                if ($targetTypeName) {
+                                    $fastRuntimePage = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
+                                    if ($null -eq $fastRuntimePage -and $script:SnipeitAcceleratorEnabled -and -not $script:SnipeitFastRuntimeFailed) {
+                                        $fastRuntimePage = Get-SnipeitFastRuntime -ItemCount $pageRows.Count
                                     }
-                                    if ($needsIdentity) {
-                                        ConvertTo-SnipeitResourceIdentity -InputObject $row -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    if ($null -ne $fastRuntimePage) {
+                                        $fastRuntimePage::TagRows($pageRows, $targetTypeName)
                                     }
                                     else {
-                                        $row
+                                        foreach ($row in $pageRows) {
+                                            if ($row -is [System.Management.Automation.PSObject] -and -not $row.PSObject.TypeNames.Contains($targetTypeName)) {
+                                                $row.PSObject.TypeNames.Insert(0, $targetTypeName)
+                                            }
+                                        }
                                     }
+                                }
+                                if ($needsIdentity) {
+                                    for ($rowIdx = 0; $rowIdx -lt $pageRows.Count; $rowIdx++) {
+                                        ConvertTo-SnipeitResourceIdentity -InputObject $pageRows[$rowIdx] -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    }
+                                }
+                                else {
+                                    $PSCmdlet.WriteObject($pageRows, $true)
                                 }
                                 $offset += $pageRows.Count
                             }
@@ -604,15 +685,36 @@ function Invoke-SnipeitMethod {
                         }
 
                         if ($result -is [System.Collections.IEnumerable] -and $result -isnot [string] -and $result -isnot [System.Collections.IDictionary]) {
-                            foreach ($item in $result) {
-                                if ($targetTypeName -and $item -is [System.Management.Automation.PSObject] -and -not $item.PSObject.TypeNames.Contains($targetTypeName)) {
-                                    $item.PSObject.TypeNames.Insert(0, $targetTypeName)
+                            $itemList = if ($result -is [System.Collections.IList]) { $result } else { @($result) }
+                            if ($itemList.Count -gt 0) {
+                                if ($targetTypeName) {
+                                    $fastRuntimeRes = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
+                                    if ($null -eq $fastRuntimeRes -and $script:SnipeitAcceleratorEnabled -and -not $script:SnipeitFastRuntimeFailed) {
+                                        $fastRuntimeRes = Get-SnipeitFastRuntime -ItemCount $itemList.Count
+                                    }
+                                    if ($null -ne $fastRuntimeRes) {
+                                        if ($itemList -is [object[]]) {
+                                            $fastRuntimeRes::TagRows($itemList, $targetTypeName)
+                                        }
+                                        else {
+                                            $fastRuntimeRes::TagRowsList($itemList, $targetTypeName)
+                                        }
+                                    }
+                                    else {
+                                        foreach ($item in $itemList) {
+                                            if ($item -is [System.Management.Automation.PSObject] -and -not $item.PSObject.TypeNames.Contains($targetTypeName)) {
+                                                $item.PSObject.TypeNames.Insert(0, $targetTypeName)
+                                            }
+                                        }
+                                    }
                                 }
                                 if ($needsIdentity) {
-                                    ConvertTo-SnipeitResourceIdentity -InputObject $item -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    for ($itemIdx = 0; $itemIdx -lt $itemList.Count; $itemIdx++) {
+                                        ConvertTo-SnipeitResourceIdentity -InputObject $itemList[$itemIdx] -Route $targetRoute -NormalizeIdentity:$NormalizeIdentity
+                                    }
                                 }
                                 else {
-                                    $item
+                                    $PSCmdlet.WriteObject($itemList, $true)
                                 }
                             }
                         }
@@ -649,6 +751,8 @@ function Invoke-SnipeitMethod {
     }
 
     END {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function ended"
+        if ($VerbosePreference -ne 'SilentlyContinue') {
+            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Function ended"
+        }
     }
 }

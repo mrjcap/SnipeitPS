@@ -320,7 +320,9 @@ function Get-SnipeitAsset() {
     )
 
     begin {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        if ($VerbosePreference -ne 'SilentlyContinue') {
+            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        }
         $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
         if ($all -and -not $PSBoundParameters.ContainsKey('limit')) {
@@ -408,6 +410,8 @@ function Get-SnipeitAsset() {
     }
 
     end {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        if ($VerbosePreference -ne 'SilentlyContinue') {
+            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Complete"
+        }
     }
 }
