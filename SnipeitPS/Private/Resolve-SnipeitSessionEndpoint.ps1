@@ -28,6 +28,29 @@ function Resolve-SnipeitSessionEndpoint {
     )
 
     $activeSession = if ($null -ne $Session) { $Session } else { $script:SnipeitPSSession }
+    if ($null -ne $activeSession -and $activeSession -isnot [System.Collections.IDictionary]) {
+        $effectiveUrl = $activeSession.Url
+        $effectiveApiKey = $activeSession.ApiKey
+        if ($RequireCredentials) {
+            $hasEffectiveUrl = -not [string]::IsNullOrWhiteSpace([string]$effectiveUrl)
+            $hasEffectiveApiKey = $null -ne $effectiveApiKey -and (
+                ($effectiveApiKey -is [System.Security.SecureString] -and $effectiveApiKey.Length -gt 0) -or
+                ($effectiveApiKey -isnot [System.Security.SecureString] -and -not [string]::IsNullOrWhiteSpace([string]$effectiveApiKey))
+            )
+            if (-not $hasEffectiveUrl -or -not $hasEffectiveApiKey) {
+                throw 'Please use Connect-SnipeitPS to set up a connection before any other commands.'
+            }
+        }
+        return [pscustomobject]@{
+            Session       = $activeSession
+            Url           = $effectiveUrl
+            BaseUrl       = $effectiveUrl
+            ApiKey        = $effectiveApiKey
+            UsedLegacyUrl = $false
+            ShareThrottle = $true
+        }
+    }
+
     $baseUrl = $null
     $baseApiKey = $null
     $legacyUrl = $null

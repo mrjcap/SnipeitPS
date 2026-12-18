@@ -96,7 +96,9 @@ function Sync-SnipeitAsset {
     }
 
     process {
-        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Reconciling state for AssetTag '$asset_tag' (Ensure: $Ensure)"
+        if ($VerbosePreference -ne 'SilentlyContinue') {
+            Write-Verbose "[$($MyInvocation.MyCommand.Name)] Reconciling state for AssetTag '$asset_tag' (Ensure: $Ensure)"
+        }
 
         $existing = $null
         try {
@@ -229,64 +231,99 @@ function Sync-SnipeitAsset {
             if ($PSBoundParameters.ContainsKey('customfields') -and $customfields) {
                 $cfDrift = $false
                 $existingCF = $existing.custom_fields
-                foreach ($pair in $customfields.GetEnumerator()) {
-                    $key = if ($null -ne $pair.Key) { $pair.Key } else { $pair.Name }
-                    $val = $pair.Value
+                $fastRuntimeCf = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
+                if ($null -eq $fastRuntimeCf -and $script:SnipeitAcceleratorEnabled -and -not $script:SnipeitFastRuntimeFailed) {
+                    $fastRuntimeCf = Get-SnipeitFastRuntime -ItemCount $customfields.Count
+                }
+                if ($null -ne $fastRuntimeCf) {
+                    $cfDrift = $fastRuntimeCf::HasCustomFieldDrift($existingCF, $customfields)
+                }
+                else {
+                    $existingCfIsDict = $existingCF -is [System.Collections.IDictionary]
+                    $existingCfHasContainsKey = $existingCfIsDict -and ($null -ne $existingCF.PSObject.Methods['ContainsKey'])
+                    $cfByField = $null
+                    foreach ($pair in $customfields.GetEnumerator()) {
+                        $key = if ($null -ne $pair.Key) { $pair.Key } else { $pair.Name }
+                        $val = $pair.Value
 
-                    $cfProp = if ($existingCF -is [System.Collections.IDictionary]) {
-                        $hasDirectKey = if ($null -ne $existingCF.PSObject.Methods['ContainsKey']) { $existingCF.ContainsKey($key) } else { $existingCF.Contains($key) }
-                        if ($hasDirectKey) { $existingCF[$key] } else { $null }
-                    }
-                    elseif ($null -ne $existingCF -and $null -ne $existingCF.PSObject) {
-                        $p = $existingCF.PSObject.Properties[$key]
-                        if ($null -ne $p) { $p.Value } else { $null }
-                    }
-                    else { $null }
-
-                    if ($null -eq $cfProp -and $null -ne $existingCF) {
-                        $cfEntries = if ($existingCF -is [System.Collections.IDictionary]) {
-                            @($existingCF.Values)
+                        $cfProp = if ($existingCfIsDict) {
+                            $hasDirectKey = if ($existingCfHasContainsKey) { $existingCF.ContainsKey($key) } else { $existingCF.Contains($key) }
+                            if ($hasDirectKey) { $existingCF[$key] } else { $null }
                         }
-                        elseif ($null -ne $existingCF.PSObject) {
-                            @($existingCF.PSObject.Properties | ForEach-Object { $_.Value })
+                        elseif ($null -ne $existingCF -and $null -ne $existingCF.PSObject) {
+                            $p = $existingCF.PSObject.Properties[$key]
+                            if ($null -ne $p) { $p.Value } else { $null }
                         }
-                        else { @() }
+                        else { $null }
 
-                        foreach ($candidate in $cfEntries) {
-                            if ($null -eq $candidate) { continue }
-                            $candidateField = if ($candidate -is [System.Collections.IDictionary]) {
-                                $hasFieldKey = if ($null -ne $candidate.PSObject.Methods['ContainsKey']) { $candidate.ContainsKey('field') } else { $candidate.Contains('field') }
-                                if ($hasFieldKey) { $candidate['field'] } else { $null }
+                        if ($null -eq $cfProp -and $null -ne $existingCF) {
+                            if ($null -eq $cfByField) {
+                                $cfByField = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                                if ($existingCfIsDict) {
+                                    foreach ($candidate in $existingCF.Values) {
+                                        if ($null -eq $candidate) { continue }
+                                        $candidateField = if ($candidate -is [System.Collections.IDictionary]) {
+                                            $hasFieldKey = if ($null -ne $candidate.PSObject.Methods['ContainsKey']) { $candidate.ContainsKey('field') } else { $candidate.Contains('field') }
+                                            if ($hasFieldKey) { $candidate['field'] } else { $null }
+                                        }
+                                        elseif ($null -ne $candidate.PSObject -and $null -ne $candidate.PSObject.Properties['field']) {
+                                            $candidate.PSObject.Properties['field'].Value
+                                        }
+                                        else { $null }
+                                        if ($null -ne $candidateField) {
+                                            $cfFieldKey = [string]$candidateField
+                                            if (-not $cfByField.ContainsKey($cfFieldKey)) {
+                                                $cfByField[$cfFieldKey] = $candidate
+                                            }
+                                        }
+                                    }
+                                }
+                                elseif ($null -ne $existingCF.PSObject) {
+                                    foreach ($cfMetaProp in $existingCF.PSObject.Properties) {
+                                        $candidate = $cfMetaProp.Value
+                                        if ($null -eq $candidate) { continue }
+                                        $candidateField = if ($candidate -is [System.Collections.IDictionary]) {
+                                            $hasFieldKey = if ($null -ne $candidate.PSObject.Methods['ContainsKey']) { $candidate.ContainsKey('field') } else { $candidate.Contains('field') }
+                                            if ($hasFieldKey) { $candidate['field'] } else { $null }
+                                        }
+                                        elseif ($null -ne $candidate.PSObject -and $null -ne $candidate.PSObject.Properties['field']) {
+                                            $candidate.PSObject.Properties['field'].Value
+                                        }
+                                        else { $null }
+                                        if ($null -ne $candidateField) {
+                                            $cfFieldKey = [string]$candidateField
+                                            if (-not $cfByField.ContainsKey($cfFieldKey)) {
+                                                $cfByField[$cfFieldKey] = $candidate
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                            elseif ($null -ne $candidate.PSObject -and $null -ne $candidate.PSObject.Properties['field']) {
-                                $candidate.PSObject.Properties['field'].Value
-                            }
-                            else { $null }
 
-                            if ($null -ne $candidateField -and [string]$candidateField -ieq [string]$key) {
-                                $cfProp = $candidate
-                                break
+                            $matchedCandidate = $null
+                            if ($cfByField.TryGetValue([string]$key, [ref]$matchedCandidate)) {
+                                $cfProp = $matchedCandidate
                             }
                         }
-                    }
 
-                    $currentVal = if ($null -ne $cfProp) {
-                        if ($cfProp -is [System.Collections.IDictionary]) {
-                            $hasValueKey = if ($null -ne $cfProp.PSObject.Methods['ContainsKey']) { $cfProp.ContainsKey('value') } else { $cfProp.Contains('value') }
-                            if ($hasValueKey) { $cfProp['value'] } else { $cfProp }
+                        $currentVal = if ($null -ne $cfProp) {
+                            if ($cfProp -is [System.Collections.IDictionary]) {
+                                $hasValueKey = if ($null -ne $cfProp.PSObject.Methods['ContainsKey']) { $cfProp.ContainsKey('value') } else { $cfProp.Contains('value') }
+                                if ($hasValueKey) { $cfProp['value'] } else { $cfProp }
+                            }
+                            elseif ($null -ne $cfProp.PSObject -and $null -ne $cfProp.PSObject.Properties['value']) {
+                                $cfProp.PSObject.Properties['value'].Value
+                            }
+                            else {
+                                $cfProp
+                            }
                         }
-                        elseif ($null -ne $cfProp.PSObject -and $null -ne $cfProp.PSObject.Properties['value']) {
-                            $cfProp.PSObject.Properties['value'].Value
-                        }
-                        else {
-                            $cfProp
-                        }
-                    }
-                    else { $null }
+                        else { $null }
 
-                    if ("$currentVal" -cne "$val") {
-                        $cfDrift = $true
-                        break
+                        if ("$currentVal" -cne "$val") {
+                            $cfDrift = $true
+                            break
+                        }
                     }
                 }
                 if ($cfDrift) {
@@ -301,7 +338,9 @@ function Sync-SnipeitAsset {
                 }
             }
             else {
-                Write-Verbose "[$($MyInvocation.MyCommand.Name)] Asset '$asset_tag' matches desired state; no action taken (Idempotent)."
+                if ($VerbosePreference -ne 'SilentlyContinue') {
+                    Write-Verbose "[$($MyInvocation.MyCommand.Name)] Asset '$asset_tag' matches desired state; no action taken (Idempotent)."
+                }
                 $existing
             }
         }

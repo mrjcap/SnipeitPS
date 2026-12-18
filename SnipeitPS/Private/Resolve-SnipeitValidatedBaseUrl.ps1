@@ -28,11 +28,21 @@ function Resolve-SnipeitValidatedBaseUrl {
     $rawUrl = if ($null -eq $Url) {
         ''
     }
+    elseif ($Url -is [string]) {
+        $Url
+    }
     elseif ($Url -is [System.Uri]) {
         $Url.OriginalString
     }
     else {
         [string]$Url
+    }
+
+    if ($rawUrl.Length -gt 0 -and $null -ne $script:SnipeitValidatedBaseUrlCache) {
+        $cachedResult = $null
+        if ($script:SnipeitValidatedBaseUrlCache.TryGetValue($rawUrl, [ref]$cachedResult)) {
+            return $cachedResult
+        }
     }
 
     $trimmedUrl = $rawUrl.Trim()
@@ -82,10 +92,20 @@ function Resolve-SnipeitValidatedBaseUrl {
     $basePath = $parsedUri.AbsolutePath.TrimEnd('/')
     $canonicalUrl = "$origin$basePath"
 
-    return [pscustomobject]@{
+    $validated = [pscustomobject]@{
         Url      = $canonicalUrl
         Uri      = $parsedUri
         Origin   = $origin
         BasePath = $basePath
     }
+
+    if ($null -ne $script:SnipeitValidatedBaseUrlCache) {
+        $maxEntries = if ($script:SnipeitValidatedBaseUrlCacheMax -gt 0) { $script:SnipeitValidatedBaseUrlCacheMax } else { 128 }
+        if ($script:SnipeitValidatedBaseUrlCache.Count -ge $maxEntries) {
+            $script:SnipeitValidatedBaseUrlCache.Clear()
+        }
+        [void]$script:SnipeitValidatedBaseUrlCache.TryAdd($rawUrl, $validated)
+    }
+
+    return $validated
 }

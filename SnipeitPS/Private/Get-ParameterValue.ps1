@@ -232,7 +232,7 @@ function Get-ParameterValue {
 
     if ($PSCmdlet.ParameterSetName -eq 'ByCommand' -and -not $PSBoundParameters.ContainsKey('DefaultValues') -and $null -ne $cachedEntry) {
         $ParameterValues = @{}
-        if ($null -ne $BoundParameters) {
+        if ($null -ne $BoundParameters -and $BoundParameters.Count -gt 0) {
             foreach ($entry in $BoundParameters.GetEnumerator()) {
                 $key = $entry.Key
                 if (-not $excludeLookup.Contains($key) -and $cachedEntry.ValidKeys.Contains($key)) {
@@ -244,27 +244,29 @@ function Get-ParameterValue {
                 }
             }
         }
-        foreach ($defEntry in $cachedEntry.CoercedDefaults.GetEnumerator()) {
-            $key = $defEntry.Key
-            if (-not $excludeLookup.Contains($key) -and -not $ParameterValues.ContainsKey($key)) {
-                $meta = $defEntry.Value
-                if ($meta.IsMutable) {
-                    $val = Copy-DefaultValue -Value $meta.Value
-                    if ($null -ne $meta.ParamType -and -not ($val -is $meta.ParamType)) {
-                        try {
-                            $val = [System.Management.Automation.LanguagePrimitives]::ConvertTo($val, $meta.ParamType)
+        if ($cachedEntry.CoercedDefaults.Count -gt 0) {
+            foreach ($defEntry in $cachedEntry.CoercedDefaults.GetEnumerator()) {
+                $key = $defEntry.Key
+                if (-not $excludeLookup.Contains($key) -and -not $ParameterValues.ContainsKey($key)) {
+                    $meta = $defEntry.Value
+                    if ($meta.IsMutable) {
+                        $val = Copy-DefaultValue -Value $meta.Value
+                        if ($null -ne $meta.ParamType -and -not ($val -is $meta.ParamType)) {
+                            try {
+                                $val = [System.Management.Automation.LanguagePrimitives]::ConvertTo($val, $meta.ParamType)
+                            }
+                            catch {
+                                Write-Debug "Could not coerce default for parameter '$key' to $($meta.ParamType.FullName): $_"
+                            }
                         }
-                        catch {
-                            Write-Debug "Could not coerce default for parameter '$key' to $($meta.ParamType.FullName): $_"
+                        if ($val -is [System.Management.Automation.SwitchParameter]) {
+                            $val = $val.IsPresent
                         }
+                        $ParameterValues[$key] = $val
                     }
-                    if ($val -is [System.Management.Automation.SwitchParameter]) {
-                        $val = $val.IsPresent
+                    else {
+                        $ParameterValues[$key] = $meta.Value
                     }
-                    $ParameterValues[$key] = $val
-                }
-                else {
-                    $ParameterValues[$key] = $meta.Value
                 }
             }
         }
