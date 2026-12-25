@@ -275,6 +275,48 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
             }
         }
 
+        It 'Keeps non-paginated Invoke-SnipeitMethod on the start-time token across concurrent same-origin credential rotation' {
+            InModuleScope 'SnipeitPS' {
+                $script:singleRequests = [System.Collections.Generic.List[string]]::new()
+                $script:globalEndpointCalls = 0
+                $origResolveEndpoint = (Get-Command Resolve-SnipeitSessionEndpoint -CommandType Function).ScriptBlock
+                Mock Invoke-RestMethod {
+                    param($Uri, $Headers)
+                    $script:singleRequests.Add("$Uri [$($Headers['Authorization'])]")
+                    return [pscustomobject]@{ id = 1; name = 'Single-Pinned' }
+                }
+
+                try {
+                    function script:Resolve-SnipeitSessionEndpoint {
+                        param(
+                            [object]$Session,
+                            [switch]$RequireCredentials
+                        )
+                        $result = & $origResolveEndpoint -Session $Session -RequireCredentials:$RequireCredentials
+                        if ($null -eq $Session -or [object]::ReferenceEquals($Session, $script:SnipeitPSSession)) {
+                            $script:globalEndpointCalls++
+                            if ($script:globalEndpointCalls -eq 1) {
+                                $secRotated = [System.Security.SecureString]::new()
+                                foreach ($ch in 'secret-key-same-origin-rotated'.ToCharArray()) { $secRotated.AppendChar($ch) }
+                                $secRotated.MakeReadOnly()
+                                $script:SnipeitPSSession['apiKey'] = $secRotated
+                            }
+                        }
+                        return $result
+                    }
+
+                    $item = Invoke-SnipeitMethod -Api '/api/v1/hardware/1' -Method GET
+                    $item.id | Should -Be 1
+                    $script:globalEndpointCalls | Should -Be 1
+                    $script:singleRequests.Count | Should -Be 1
+                    $script:singleRequests[0] | Should -Be 'https://tenant-a.invalid/api/v1/hardware/1 [Bearer secret-key-a]'
+                }
+                finally {
+                    Set-Item Function:script:Resolve-SnipeitSessionEndpoint -Value $origResolveEndpoint
+                }
+            }
+        }
+
         It 'Supports Invoke-SnipeitMethod -Paginate with an explicit custom IDictionary session' {
             InModuleScope 'SnipeitPS' {
                 $script:dictRequests = [System.Collections.Generic.List[string]]::new()

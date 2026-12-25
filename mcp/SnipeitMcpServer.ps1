@@ -10,6 +10,8 @@ param(
     [string]$ModulePath = (Join-Path -Path $PSScriptRoot -ChildPath '..\SnipeitPS\SnipeitPS.psd1')
 )
 
+$ErrorActionPreference = 'Stop'
+
 $mcpUrl = $env:SNIPEIT_MCP_URL
 $mcpApiKey = $env:SNIPEIT_MCP_API_KEY
 if ([string]::IsNullOrWhiteSpace($mcpUrl) -or [string]::IsNullOrWhiteSpace($mcpApiKey)) {
@@ -30,7 +32,7 @@ $script:mcpConnectionEstablished = $false
 
 function Initialize-McpConnection {
     if (-not $script:mcpConnectionEstablished) {
-        Connect-SnipeitPS -url $mcpUrl -apiKey $mcpApiKey
+        Connect-SnipeitPS -url $mcpUrl -apiKey $mcpApiKey -ErrorAction Stop
         $script:mcpConnectionEstablished = $true
     }
 }
@@ -178,7 +180,7 @@ while ($true) {
                             if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
                             if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
                             if ($toolArgs.limit) { $p['limit'] = [int]$toolArgs.limit }
-                            $res = Get-SnipeitAsset @p
+                            $res = Get-SnipeitAsset @p -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 
@@ -188,7 +190,7 @@ while ($true) {
                             if ($toolArgs.username) { $p['username'] = [string]$toolArgs.username }
                             if ($toolArgs.email) { $p['email'] = [string]$toolArgs.email }
                             if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
-                            $res = Get-SnipeitUser @p
+                            $res = Get-SnipeitUser @p -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 
@@ -201,7 +203,7 @@ while ($true) {
                             if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
                             if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
                             if ($toolArgs.notes) { $p['notes'] = [string]$toolArgs.notes }
-                            $res = New-SnipeitAsset @p -Confirm:$false
+                            $res = New-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 
@@ -213,7 +215,7 @@ while ($true) {
                             if ($toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
                             if ($toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
                             if ($toolArgs.Ensure) { $p['Ensure'] = [string]$toolArgs.Ensure }
-                            $res = Sync-SnipeitAsset @p -Confirm:$false
+                            $res = Sync-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 

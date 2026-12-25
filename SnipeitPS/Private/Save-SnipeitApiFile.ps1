@@ -90,28 +90,35 @@ function Save-SnipeitApiFile {
             ($sessApiKey -is [System.Security.SecureString] -and $sessApiKey.Length -eq 0)) {
             throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
         }
+        $endpoint = Resolve-SnipeitSessionEndpoint -Session $activeSession
+        $activeSession = $endpoint.Session
+        $shouldThrottle = $endpoint.ShareThrottle
+        if ([string]::IsNullOrWhiteSpace([string]$endpoint.Url)) {
+            throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
+        }
     }
     else {
         $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
         $activeSession = $endpoint.Session
         $sessApiKey = $endpoint.ApiKey
         $shouldThrottle = $endpoint.ShareThrottle
-        $validatedSession = Resolve-SnipeitValidatedBaseUrl -Url $endpoint.Url -ParameterName 'Session.Url'
-        $sessionOrigin = $validatedSession.Origin
-        $requestOrigin = $parsedUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
-        if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw [System.InvalidOperationException]::new("Download URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
-        }
-        $sessionBasePath = $validatedSession.BasePath
-        $requestPath = $parsedUri.AbsolutePath
-        if (-not [string]::IsNullOrEmpty($sessionBasePath) -and
-            -not $requestPath.Equals($sessionBasePath, [System.StringComparison]::Ordinal) -and
-            -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
-            throw [System.InvalidOperationException]::new("Download URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
-        }
-        $downloadOrigin = $sessionOrigin
-        $downloadBasePath = $sessionBasePath
     }
+
+    $validatedSession = Resolve-SnipeitValidatedBaseUrl -Url $endpoint.Url -ParameterName 'Session.Url'
+    $sessionOrigin = $validatedSession.Origin
+    $requestOrigin = $parsedUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+    if (-not $requestOrigin.Equals($sessionOrigin, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw [System.InvalidOperationException]::new("Download URI origin '$requestOrigin' does not match active session origin '$sessionOrigin'; aborting to avoid sending bearer credentials to a mismatched host.")
+    }
+    $sessionBasePath = $validatedSession.BasePath
+    $requestPath = $parsedUri.AbsolutePath
+    if (-not [string]::IsNullOrEmpty($sessionBasePath) -and
+        -not $requestPath.Equals($sessionBasePath, [System.StringComparison]::Ordinal) -and
+        -not $requestPath.StartsWith("$sessionBasePath/", [System.StringComparison]::Ordinal)) {
+        throw [System.InvalidOperationException]::new("Download URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
+    }
+    $downloadOrigin = $sessionOrigin
+    $downloadBasePath = $sessionBasePath
 
     if ($sessApiKey -is [System.Security.SecureString]) {
         $bstr = [System.IntPtr]::Zero

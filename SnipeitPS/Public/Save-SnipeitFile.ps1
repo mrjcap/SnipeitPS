@@ -67,8 +67,16 @@ function Save-SnipeitFile {
 
     process {
         if ($PSCmdlet.ShouldProcess("Save file $file_id from $EntityType $id to $OutFile", "Save file")) {
-            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-            $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
+            $pinnedSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            if ($pinnedSession -is [System.Collections.IDictionary]) {
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $pinnedSession -RequireCredentials
+                $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
+                $pinnedApiKey = $endpoint.ApiKey
+            }
+            else {
+                $baseUri = ([string]$pinnedSession.Url).Trim().TrimEnd('/')
+                $pinnedApiKey = $pinnedSession.ApiKey
+            }
             $fileUri = "$baseUri$script:SnipeitApiPrefix/$EntityType/$id/files/$file_id"
             if ($PSBoundParameters.ContainsKey('inline')) {
                 $fileUri += ConvertTo-GetParameter -InputObject @{ inline = [bool]$inline }
@@ -80,8 +88,8 @@ function Save-SnipeitFile {
                 -Id $id `
                 -FileId $file_id `
                 -Force:$Force `
-                -Session $endpoint.Session `
-                -ApiKey $endpoint.ApiKey
+                -Session $pinnedSession `
+                -ApiKey $pinnedApiKey
         }
     }
 

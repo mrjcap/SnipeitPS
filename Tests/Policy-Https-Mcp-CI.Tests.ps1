@@ -188,4 +188,63 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
         $ci | Should -Not -Match '(?m)^\s*- release\s*$'
         $ci | Should -Not -Match '(?m)^Release:'
     }
+
+    It 'enforces fail-stop error semantics in MCP server so non-terminating API errors return isError true' {
+        $oldUrl = $env:SNIPEIT_MCP_URL
+        $oldKey = $env:SNIPEIT_MCP_API_KEY
+        $oldWrites = $env:SNIPEIT_MCP_ENABLE_WRITES
+        $stubDir = Join-Path $TestDrive 'mcp-stub'
+        New-Item -ItemType Directory -Path $stubDir -Force | Out-Null
+        $stubModule = Join-Path $stubDir 'SnipeitPS.psm1'
+        $stubManifest = Join-Path $stubDir 'SnipeitPS.psd1'
+        Set-Content -LiteralPath $stubModule -Value @'
+function Connect-SnipeitPS {
+    [CmdletBinding()]
+    param([string]$url, [string]$apiKey)
+}
+function Get-SnipeitAsset {
+    [CmdletBinding()]
+    param([int]$id, [string]$asset_tag, [string]$serial, [string]$search, [int]$limit)
+    Write-Error 'Asset does not exist.'
+}
+function New-SnipeitAsset {
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param([int]$status_id, [int]$model_id, [string]$asset_tag, [string]$name, [string]$serial, [string]$notes)
+    Write-Error 'The asset tag has already been taken.'
+}
+Export-ModuleMember -Function Connect-SnipeitPS, Get-SnipeitAsset, New-SnipeitAsset
+'@
+        Set-Content -LiteralPath $stubManifest -Value @'
+@{
+    RootModule        = 'SnipeitPS.psm1'
+    ModuleVersion     = '2.0.3'
+    GUID              = '11111111-1111-1111-1111-111111111111'
+    FunctionsToExport = @('Connect-SnipeitPS', 'Get-SnipeitAsset', 'New-SnipeitAsset')
+}
+'@
+        try {
+            $env:SNIPEIT_MCP_URL = 'https://test.example'
+            $env:SNIPEIT_MCP_API_KEY = 'test-key'
+            $env:SNIPEIT_MCP_ENABLE_WRITES = 'true'
+            $requests = @(
+                '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"snipeit_get_asset","arguments":{"asset_tag":"MISSING-01"}}}'
+                '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"snipeit_create_asset","arguments":{"asset_tag":"DUP-01","status_id":1,"model_id":10}}}'
+            )
+            $responses = @($requests | & $engine -NoProfile -NonInteractive -File $mcpPath -ModulePath $stubManifest | ForEach-Object { $_ | ConvertFrom-Json })
+
+            $responses.Count | Should -Be 2
+            $getErr = $responses | Where-Object id -EQ 1
+            $getErr.result.isError | Should -BeTrue
+            $getErr.result.content[0].text | Should -Match 'Asset does not exist'
+
+            $createErr = $responses | Where-Object id -EQ 2
+            $createErr.result.isError | Should -BeTrue
+            $createErr.result.content[0].text | Should -Match 'asset tag has already been taken'
+        }
+        finally {
+            if ($null -eq $oldUrl) { Remove-Item Env:SNIPEIT_MCP_URL -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_URL = $oldUrl }
+            if ($null -eq $oldKey) { Remove-Item Env:SNIPEIT_MCP_API_KEY -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_API_KEY = $oldKey }
+            if ($null -eq $oldWrites) { Remove-Item Env:SNIPEIT_MCP_ENABLE_WRITES -ErrorAction SilentlyContinue } else { $env:SNIPEIT_MCP_ENABLE_WRITES = $oldWrites }
+        }
+    }
 }
