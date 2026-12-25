@@ -90,6 +90,23 @@ class SnipeitCache {
         }
     }
 
+    static [object] TryGetValue([string]$key) {
+        [System.Threading.Monitor]::Enter([SnipeitCache]::Store.SyncRoot)
+        try {
+            if ([SnipeitCache]::MaxCapacity -le 0) {
+                return $null
+            }
+            $entry = [SnipeitCache]::Store[$key]
+            if ($null -ne $entry -and ([DateTime]::UtcNow -lt $entry.ExpiresAt)) {
+                return $entry.Value
+            }
+            return $null
+        }
+        finally {
+            [System.Threading.Monitor]::Exit([SnipeitCache]::Store.SyncRoot)
+        }
+    }
+
     static [object] GetOrAdd([string]$key, [int]$ttlSeconds, [scriptblock]$factory) {
         $startGeneration = 0L
         $bypassCache = $false
