@@ -167,6 +167,147 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                 $script:selectRequests[1] | Should -BeLike 'https://tenant-a.invalid/*Bearer secret-key-a*'
             }
         }
+
+        It 'Derives Invoke-SnipeitMethod -Paginate URI and pinned session in a single lock across concurrent cross-origin switches' {
+            InModuleScope 'SnipeitPS' {
+                $script:pageRequests = [System.Collections.Generic.List[string]]::new()
+                $script:globalEndpointCalls = 0
+                $origResolveEndpoint = (Get-Command Resolve-SnipeitSessionEndpoint -CommandType Function).ScriptBlock
+                Mock Invoke-RestMethod {
+                    param($Uri, $Headers)
+                    $script:pageRequests.Add("$Uri [$($Headers['Authorization'])]")
+                    if ([string]$Uri -notmatch 'offset=1') {
+                        return [pscustomobject]@{
+                            total = 2
+                            rows  = @([pscustomobject]@{ id = 1; name = 'TenantA-Page1' })
+                        }
+                    }
+                    return [pscustomobject]@{
+                        total = 2
+                        rows  = @([pscustomobject]@{ id = 2; name = 'TenantA-Page2' })
+                    }
+                }
+
+                try {
+                    function script:Resolve-SnipeitSessionEndpoint {
+                        param(
+                            [object]$Session,
+                            [switch]$RequireCredentials
+                        )
+                        $result = & $origResolveEndpoint -Session $Session -RequireCredentials:$RequireCredentials
+                        if ($null -eq $Session -or [object]::ReferenceEquals($Session, $script:SnipeitPSSession)) {
+                            $script:globalEndpointCalls++
+                            if ($script:globalEndpointCalls -eq 1) {
+                                $secB = [System.Security.SecureString]::new()
+                                foreach ($ch in 'secret-key-b'.ToCharArray()) { $secB.AppendChar($ch) }
+                                $secB.MakeReadOnly()
+                                $script:SnipeitPSSession['url'] = 'https://tenant-b.invalid'
+                                $script:SnipeitPSSession['apiKey'] = $secB
+                                $script:SnipeitPSSession['legacyUrl'] = $null
+                                $script:SnipeitPSSession['legacyApiKey'] = $null
+                            }
+                        }
+                        return $result
+                    }
+
+                    $items = @(Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -GetParameters @{ limit = 1 } -Paginate)
+                    $items.Count | Should -Be 2
+                    $script:globalEndpointCalls | Should -Be 1
+                    $script:pageRequests.Count | Should -Be 2
+                    $script:pageRequests[0] | Should -BeLike 'https://tenant-a.invalid/api/v1/hardware*Bearer secret-key-a*'
+                    $script:pageRequests[1] | Should -BeLike 'https://tenant-a.invalid/api/v1/hardware*offset=1*Bearer secret-key-a*'
+                }
+                finally {
+                    Set-Item Function:script:Resolve-SnipeitSessionEndpoint -Value $origResolveEndpoint
+                }
+            }
+        }
+
+        It 'Keeps Invoke-SnipeitMethod -Paginate on the pre-switch token across concurrent same-origin credential rotation' {
+            InModuleScope 'SnipeitPS' {
+                $script:pageRequests = [System.Collections.Generic.List[string]]::new()
+                $script:globalEndpointCalls = 0
+                $origResolveEndpoint = (Get-Command Resolve-SnipeitSessionEndpoint -CommandType Function).ScriptBlock
+                Mock Invoke-RestMethod {
+                    param($Uri, $Headers)
+                    $script:pageRequests.Add("$Uri [$($Headers['Authorization'])]")
+                    if ([string]$Uri -notmatch 'offset=1') {
+                        return [pscustomobject]@{
+                            total = 2
+                            rows  = @([pscustomobject]@{ id = 1; name = 'Rotated-Page1' })
+                        }
+                    }
+                    return [pscustomobject]@{
+                        total = 2
+                        rows  = @([pscustomobject]@{ id = 2; name = 'Rotated-Page2' })
+                    }
+                }
+
+                try {
+                    function script:Resolve-SnipeitSessionEndpoint {
+                        param(
+                            [object]$Session,
+                            [switch]$RequireCredentials
+                        )
+                        $result = & $origResolveEndpoint -Session $Session -RequireCredentials:$RequireCredentials
+                        if ($null -eq $Session -or [object]::ReferenceEquals($Session, $script:SnipeitPSSession)) {
+                            $script:globalEndpointCalls++
+                            if ($script:globalEndpointCalls -eq 1) {
+                                $secRotated = [System.Security.SecureString]::new()
+                                foreach ($ch in 'secret-key-rotated'.ToCharArray()) { $secRotated.AppendChar($ch) }
+                                $secRotated.MakeReadOnly()
+                                $script:SnipeitPSSession['apiKey'] = $secRotated
+                            }
+                        }
+                        return $result
+                    }
+
+                    $items = @(Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -GetParameters @{ limit = 1 } -Paginate)
+                    $items.Count | Should -Be 2
+                    $script:globalEndpointCalls | Should -Be 1
+                    $script:pageRequests.Count | Should -Be 2
+                    $script:pageRequests[0] | Should -BeLike 'https://tenant-a.invalid/api/v1/hardware*Bearer secret-key-a*'
+                    $script:pageRequests[1] | Should -BeLike 'https://tenant-a.invalid/api/v1/hardware*offset=1*Bearer secret-key-a*'
+                }
+                finally {
+                    Set-Item Function:script:Resolve-SnipeitSessionEndpoint -Value $origResolveEndpoint
+                }
+            }
+        }
+
+        It 'Supports Invoke-SnipeitMethod -Paginate with an explicit custom IDictionary session' {
+            InModuleScope 'SnipeitPS' {
+                $script:dictRequests = [System.Collections.Generic.List[string]]::new()
+                Mock Invoke-RestMethod {
+                    param($Uri, $Headers)
+                    $script:dictRequests.Add("$Uri [$($Headers['Authorization'])]")
+                    if ([string]$Uri -notmatch 'offset=1') {
+                        return [pscustomobject]@{
+                            total = 2
+                            rows  = @([pscustomobject]@{ id = 11 })
+                        }
+                    }
+                    return [pscustomobject]@{
+                        total = 2
+                        rows  = @([pscustomobject]@{ id = 12 })
+                    }
+                }
+
+                $secDict = [System.Security.SecureString]::new()
+                foreach ($ch in 'secret-key-dict'.ToCharArray()) { $secDict.AppendChar($ch) }
+                $secDict.MakeReadOnly()
+                $dictSession = [System.Collections.Generic.Dictionary[string, object]]::new()
+                $dictSession['url'] = 'https://tenant-dict.invalid/'
+                $dictSession['apiKey'] = $secDict
+                $dictSession['throttleLimit'] = 0
+
+                $items = @(Invoke-SnipeitMethod -Api '/api/v1/hardware' -Method GET -GetParameters @{ limit = 1 } -Paginate -Session $dictSession)
+                $items.Count | Should -Be 2
+                $script:dictRequests.Count | Should -Be 2
+                $script:dictRequests[0] | Should -BeLike 'https://tenant-dict.invalid/api/v1/hardware*Bearer secret-key-dict*'
+                $script:dictRequests[1] | Should -BeLike 'https://tenant-dict.invalid/api/v1/hardware*offset=1*Bearer secret-key-dict*'
+            }
+        }
     }
 
     Context 'Pre-flight and mutation tenant consistency' {
