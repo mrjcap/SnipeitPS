@@ -1,18 +1,18 @@
 # Tab completion and cache isolation
 
-Pressing Tab on ID parameters (`-model_id`, `-status_id`, `-location_id`, etc.) of completer-equipped cmdlets such as `Get-SnipeitAsset`, `Sync-SnipeitAsset`, and `Update-SnipeitAssetBulk` resolves partial names to numeric IDs with descriptive tooltips, caches lookups per tenant for 5 minutes in `SnipeitCache`, fails closed when disconnected, and invalidates on `Clear-SnipeitCache` or `Connect-SnipeitPS`.
+Pressing Tab on ID parameters (`-model_id`, `-status_id`, `-location_id`, etc.) of completer-equipped cmdlets including `New-SnipeitAsset`, `Set-SnipeitAsset`, `Get-SnipeitAsset`, `Sync-SnipeitAsset`, and `Update-SnipeitAssetBulk` resolves partial names to numeric IDs with descriptive tooltips, caches lookups per tenant for 5 minutes in `SnipeitCache`, fails closed when disconnected, and invalidates on `Clear-SnipeitCache` or `Connect-SnipeitPS`.
 
 ## Sub-features
 
 - `tab-fail-closed` returns zero completions and makes zero HTTP calls when no active or bound session is present.
-- `tab-resolve` completes `-model_id` and `-status_id` via `TabExpansion2`, returning numeric `CompletionText`, `"<id> (<label>)"` `ListItemText`, and `"<label> (ID: <id>)"` `ToolTip`.
+- `tab-resolve` completes `-model_id` and `-status_id` via `TabExpansion2` on `New-SnipeitAsset`, `Set-SnipeitAsset`, and `Get-SnipeitAsset`, returning numeric `CompletionText`, `"<id> (<label>)"` `ListItemText`, and `"<label> (ID: <id>)"` `ToolTip`.
 - `tab-cache-hit` serves repeat completions for the same tenant from in-memory `SnipeitCache` with zero additional HTTP requests.
 - `tab-tenant-scope` isolates concurrent in-process completions for two explicit `[SnipeitSession]` tenants under distinct cache keys (`<urlScope>|<sha256(token)>|<entityKey>`).
 - `tab-clear-cache` invalidates cached lookups on `Clear-SnipeitCache` and on `Connect-SnipeitPS` reconnect so subsequent completions re-query the server.
 
 ## How to get to it (user POV)
 
-- Type `Get-SnipeitAsset -model_id Think<TAB>`, `Get-SnipeitAsset -status_id Ready<TAB>`, or `Sync-SnipeitAsset -location_id Ath<TAB>` in PowerShell (with optional `-Session $sess`).
+- Type `New-SnipeitAsset -name "Workstation-01" -model_id Think<TAB> -status_id Ready<TAB>`, `Set-SnipeitAsset -id 1 -status_id Ready<TAB>`, `Get-SnipeitAsset -model_id Think<TAB>`, or `Sync-SnipeitAsset -location_id Ath<TAB>` in PowerShell (with optional `-Session $sess`).
 - Invoke PowerShell's `TabExpansion2 -inputScript <cmd> -cursorColumn <len>` directly (the entry point PSReadLine calls).
 - Run `Clear-SnipeitCache` to invalidate cached lookups without reconnecting.
 
@@ -23,7 +23,7 @@ Preconditions:
 - `$VERIFY_BIN doctor --run-dir "$RUN_DIR"` reports `"healthy": true`.
 - Primary tenant has model `10` (`ThinkPad X1 Carbon`) and status `1` (`Ready to Deploy` / `deployable`); secondary tenant has model `50` (`Secondary Model`) and status `1` (`Secondary Ready` / `deployable`).
 
-- **Drive fail-closed, concurrent multi-tenant cache isolation, -status_id tooltips, Clear-SnipeitCache, and reconnect flush in one process.** Capture `BEFORE=$("$VERIFY_BIN" requests --run-dir "$RUN_DIR" | jq 'length')`, then run:
+- **Drive fail-closed, New-/Set-SnipeitAsset README completion, concurrent multi-tenant cache isolation, -status_id tooltips, Clear-SnipeitCache, and reconnect flush in one process.** Capture `BEFORE=$("$VERIFY_BIN" requests --run-dir "$RUN_DIR" | jq 'length')`, then run:
   ```bash
   "$VERIFY_BIN" pwsh --run-dir "$RUN_DIR" \
     --feature tab-completion-and-cache \
@@ -31,13 +31,13 @@ Preconditions:
     --command '
       $ErrorActionPreference = "Stop"
       Import-Module $env:SNIPEIT_MODULE_PATH -Force
-      $cmdM = "Get-SnipeitAsset -model_id Think"
+      $cmdM = "New-SnipeitAsset -name Workstation-01 -model_id Think"
       $disc = @((TabExpansion2 -inputScript $cmdM -cursorColumn $cmdM.Length).CompletionMatches).Count
       $s1 = [SnipeitSession]::new($env:SNIPEIT_VERIFY_URL, (ConvertTo-SecureString $env:SNIPEIT_VERIFY_TOKEN -AsPlainText -Force))
       $s2 = [SnipeitSession]::new($env:SNIPEIT_VERIFY_URL, (ConvertTo-SecureString $env:SNIPEIT_VERIFY_TOKEN_SECONDARY -AsPlainText -Force))
-      $c1m = "Get-SnipeitAsset -Session `$s1 -model_id Think"
+      $c1m = "New-SnipeitAsset -Session `$s1 -model_id Think"
       $c2t = "Get-SnipeitAsset -Session `$s2 -model_id Think"
-      $c2s = "Get-SnipeitAsset -Session `$s2 -model_id Sec"
+      $c2s = "Set-SnipeitAsset -Session `$s2 -id 1 -model_id Sec"
       $s1First = @((TabExpansion2 -inputScript $c1m -cursorColumn $c1m.Length).CompletionMatches | Select-Object CompletionText, ListItemText, ToolTip)
       $s2Think = @((TabExpansion2 -inputScript $c2t -cursorColumn $c2t.Length).CompletionMatches | ForEach-Object CompletionText)
       $s2Sec   = @((TabExpansion2 -inputScript $c2s -cursorColumn $c2s.Length).CompletionMatches | ForEach-Object CompletionText)
@@ -45,7 +45,7 @@ Preconditions:
       Clear-SnipeitCache
       $s2AfterClear = @((TabExpansion2 -inputScript $c2s -cursorColumn $c2s.Length).CompletionMatches | ForEach-Object CompletionText)
       Connect-SnipeitPS -url $env:SNIPEIT_VERIFY_URL -apiKey $env:SNIPEIT_VERIFY_TOKEN
-      $cmdS = "Get-SnipeitAsset -status_id Ready"
+      $cmdS = "Set-SnipeitAsset -id 1 -status_id Ready"
       $st1 = @((TabExpansion2 -inputScript $cmdS -cursorColumn $cmdS.Length).CompletionMatches | Select-Object CompletionText, ListItemText, ToolTip)
       $st2 = @((TabExpansion2 -inputScript $cmdS -cursorColumn $cmdS.Length).CompletionMatches | ForEach-Object CompletionText)
       Connect-SnipeitPS -url $env:SNIPEIT_VERIFY_URL -apiKey $env:SNIPEIT_VERIFY_TOKEN_SECONDARY
@@ -62,6 +62,5 @@ Preconditions:
 
 ## Gotchas
 
-- `New-SnipeitAsset` and `Set-SnipeitAsset` do **not** declare `[ArgumentCompleter(...)]` attributes in source (even though the top-level README shows `New-SnipeitAsset -model_id <TAB>`). Drive tab completion against completer-equipped cmdlets (`Get-SnipeitAsset`, `Sync-SnipeitAsset`, `Update-SnipeitAssetBulk`, etc.).
 - Calling `Connect-SnipeitPS` unconditionally clears `[SnipeitCache]::Clear()`; to prove concurrent multi-tenant cache isolation (not just reconnect flushing), bind explicit `-Session $s1` / `-Session $s2` within a single `pwsh` process.
 - `SnipeitCache` lives in-process; cache-hit and invalidation assertions must run inside one `pwsh` invocation and compare `requests --since "$BEFORE"`.

@@ -75,19 +75,28 @@ Describe 'Save-SnipeitApiFile Helper' {
         }
 
         It 'Preserves the original when committing the downloaded file fails' {
+            $commitDir = Join-Path $TestDrive ('commit_fail_' + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path $commitDir -Force | Out-Null
+            $dest = Join-Path $commitDir 'preserve_on_commit_failure.bin'
+            [System.IO.File]::WriteAllText($dest, 'ORIGINAL_DATA')
+            $script:lockedTemp = $null
+            $script:lockedTempPath = $null
+            $script:readOnlyCommitDir = $null
             Mock Invoke-WebRequest -ModuleName SnipeitPS {
                 param($OutFile)
                 [System.IO.File]::WriteAllBytes($OutFile, $script:binaryFixture)
                 $script:lockedTempPath = $OutFile
-                $script:lockedTemp = [System.IO.File]::Open(
-                    $OutFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read,
-                    [System.IO.FileShare]::Read)
+                if ($IsWindows -or $PSVersionTable.PSVersion.Major -lt 6) {
+                    $script:lockedTemp = [System.IO.File]::Open(
+                        $OutFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read,
+                        [System.IO.FileShare]::Read)
+                }
+                else {
+                    $script:readOnlyCommitDir = [System.IO.Path]::GetDirectoryName($OutFile)
+                    & chmod 555 $script:readOnlyCommitDir
+                }
                 return [pscustomobject]@{ StatusCode = 200; Headers = @{} }
             }
-            $dest = Join-Path $TestDrive 'preserve_on_commit_failure.bin'
-            [System.IO.File]::WriteAllText($dest, 'ORIGINAL_DATA')
-            $script:lockedTemp = $null
-            $script:lockedTempPath = $null
             try {
                 { Save-SnipeitApiFile -Uri 'https://contract.invalid/download' -OutFile $dest -Force } |
                 Should -Throw
@@ -96,6 +105,9 @@ Describe 'Save-SnipeitApiFile Helper' {
             }
             finally {
                 if ($null -ne $script:lockedTemp) { $script:lockedTemp.Dispose() }
+                if ($script:readOnlyCommitDir) {
+                    & chmod 755 $script:readOnlyCommitDir
+                }
                 if ($script:lockedTempPath -and (Test-Path -LiteralPath $script:lockedTempPath)) {
                     Remove-Item -LiteralPath $script:lockedTempPath -Force
                 }

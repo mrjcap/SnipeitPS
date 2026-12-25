@@ -191,5 +191,56 @@ Describe "Dynamic Argument Completers & TTL Cache" {
                 { $results = @($completer.CompleteArgument("New-SnipeitAsset", "model_id", "Test", $null, @{})) } | Should -Not -Throw
             }
         }
+
+        It "Binds ArgumentCompleter attributes on New-SnipeitAsset and Set-SnipeitAsset" {
+            $expected = @(
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'status_id'; Completer = 'SnipeitStatusCompleter' },
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'model_id'; Completer = 'SnipeitModelCompleter' },
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'company_id'; Completer = 'SnipeitCompanyCompleter' },
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'supplier_id'; Completer = 'SnipeitSupplierCompleter' },
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'rtd_location_id'; Completer = 'SnipeitLocationCompleter' },
+                @{ Command = 'New-SnipeitAsset'; Parameter = 'location_id'; Completer = 'SnipeitLocationCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'status_id'; Completer = 'SnipeitStatusCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'model_id'; Completer = 'SnipeitModelCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'company_id'; Completer = 'SnipeitCompanyCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'supplier_id'; Completer = 'SnipeitSupplierCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'rtd_location_id'; Completer = 'SnipeitLocationCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'location_id'; Completer = 'SnipeitLocationCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'assigned_user'; Completer = 'SnipeitUserCompleter' },
+                @{ Command = 'Set-SnipeitAsset'; Parameter = 'assigned_location'; Completer = 'SnipeitLocationCompleter' }
+            )
+
+            foreach ($item in $expected) {
+                $cmd = Get-Command -Name $item.Command -Module SnipeitPS
+                $paramMeta = $cmd.Parameters[$item.Parameter]
+                $paramMeta | Should -Not -BeNullOrEmpty
+                $attr = $paramMeta.Attributes | Where-Object { $_ -is [System.Management.Automation.ArgumentCompleterAttribute] } | Select-Object -First 1
+                $attr | Should -Not -BeNullOrEmpty
+                $attr.Type.Name | Should -Be $item.Completer
+            }
+        }
+
+        It "Resolves New-SnipeitAsset and Set-SnipeitAsset IDs through TabExpansion2" {
+            InModuleScope 'SnipeitPS' {
+                Mock Get-SnipeitModel {
+                    return @([PSCustomObject]@{ id = 12; name = "ThinkPad X1 Carbon" })
+                }
+                Mock Get-SnipeitStatus {
+                    return @([PSCustomObject]@{ id = 3; name = "Ready to Deploy"; type = "deployable" })
+                }
+
+                $cmdNew = 'New-SnipeitAsset -name "Workstation-01" -model_id Think'
+                $newMatches = @((TabExpansion2 -inputScript $cmdNew -cursorColumn $cmdNew.Length).CompletionMatches)
+                $newMatches.Count | Should -Be 1
+                $newMatches[0].CompletionText | Should -Be '12'
+                $newMatches[0].ListItemText | Should -Be '12 (ThinkPad X1 Carbon)'
+
+                $cmdSet = 'Set-SnipeitAsset -id 1 -status_id Ready'
+                $setMatches = @((TabExpansion2 -inputScript $cmdSet -cursorColumn $cmdSet.Length).CompletionMatches)
+                $setMatches.Count | Should -Be 1
+                $setMatches[0].CompletionText | Should -Be '3'
+                $setMatches[0].ListItemText | Should -Match 'Ready to Deploy'
+            }
+        }
     }
 }

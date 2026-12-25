@@ -98,7 +98,7 @@ pwsh -NoProfile -NonInteractive -File ./run-tests.ps1 -Path ./Tests/SnipeitPS.Te
 # Compiled MAML XML help and markdown doc coverage
 pwsh -NoProfile -NonInteractive -File ./run-tests.ps1 -Path ./Tests/Documentation.Tests.ps1
 
-# Full offline suite (2,658 tests; note Save-SnipeitApiFile.Tests.ps1:92 expects Windows file locking on Linux)
+# Full offline suite (2,662 tests, cross-platform on Linux and Windows)
 pwsh -NoProfile -NonInteractive -File ./run-tests.ps1
 ```
 

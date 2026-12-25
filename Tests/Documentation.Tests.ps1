@@ -73,5 +73,18 @@ Describe "Documentation & platyPS MAML Coverage" {
             $help = Get-Help about_SnipeitPS
             $help | Should -Not -BeNullOrEmpty
         }
+
+        It "Uses Get-Secret rather than Get-SecretInfo in compiled Connect-SnipeitPS help examples" {
+            $examplesText = (Get-Help Connect-SnipeitPS -Examples | Out-String)
+            $examplesText | Should -Match 'Get-Secret -Name SnipeItApiKey'
+            $examplesText | Should -Not -Match 'Get-SecretInfo'
+        }
+
+        It "Documents all nine cached completer entity families in compiled Clear-SnipeitCache help" {
+            $helpText = (Get-Help Clear-SnipeitCache -Full | Out-String)
+            foreach ($entity in @('Models', 'Categories', 'Statuses', 'Locations', 'Companies', 'Suppliers', 'Departments', 'Manufacturers', 'Users')) {
+                $helpText | Should -Match $entity
+            }
+        }
     }
 }

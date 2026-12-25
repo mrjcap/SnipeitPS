@@ -19,7 +19,7 @@ Clear-SnipeitCache [-ProgressAction <ActionPreference>] [<CommonParameters>]
 
 ## DESCRIPTION
 
-Flushes cached lookups (such as Models, Categories, Statuses, Locations, Companies, Suppliers, and Departments) used by
+Flushes cached lookups (such as Models, Categories, Statuses, Locations, Companies, Suppliers, Departments, Manufacturers, and Users) used by
 dynamic argument completers and internal queries.
 
 ## EXAMPLES

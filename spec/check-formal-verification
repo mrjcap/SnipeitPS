@@ -13,6 +13,8 @@ MODELS=(
   "SnipeitSessionIsolation"
   "SnipeitCacheFencing"
   "SnipeitFileDownload"
+  "SnipeitWebSessionPool"
+  "SnipeitThrottle"
 )
 
 COVERED_FILES=(
@@ -33,17 +35,22 @@ COVERED_FILES=(
   "SnipeitPS/Public/Save-SnipeitFile.ps1"
   "SnipeitPS/Public/Get-SnipeitFile.ps1"
   "SnipeitPS/Public/Save-SnipeitBackup.ps1"
+  "SnipeitPS/Private/Get-SnipeitWebSession.ps1"
+  "SnipeitPS/Private/Clear-SnipeitWebSessionState.ps1"
+  "SnipeitPS/Private/Get-SnipeitFastRuntime.ps1"
+  "SnipeitPS/Private/Wait-SnipeitSessionThrottle.ps1"
 )
 
 usage() {
   cat <<'EOF'
 Usage: check-formal-verification [--drift | --tlc | --verify-code | --replay-bug | --all]
 
-  --drift        Check whether any formally covered file changed since the recorded sync commit.
+  --drift        Check whether any of the 21 formally covered files changed since SYNC_COMMIT.
   --tlc          Run pinned TLC (tla2tools.jar v1.7.4, -workers 1 -fp 0 -lncheck final) on all
-                 3 TLA+ specs in spec/ (SessionIsolation, CacheFencing, FileDownload).
-  --verify-code  Verify in pwsh that real SnipeitPS code enforces all 9 guards assumed by the
-                 three TLA+ models (exits non-zero if any guard regressed).
+                 5 TLA+ specs in spec/ (SessionIsolation, CacheFencing, FileDownload,
+                 WebSessionPool, Throttle).
+  --verify-code  Verify in pwsh that real SnipeitPS code enforces all 11 guards assumed by the
+                 five TLA+ models (exits non-zero if any guard regressed).
   --replay-bug   Deterministically replay the 3 historical counterexamples (split-lock paginate,
                  same-origin single-step token swap, explicit -ApiKey origin bypass) against
                  real SnipeitPS code.
@@ -82,7 +89,7 @@ run_drift() {
 }
 
 run_verify_code() {
-  echo "=== Real-code conformance check (9 guards across SessionIsolation, CacheFencing, FileDownload) ==="
+  echo "=== Real-code conformance check (11 guards across 5 formal models) ==="
   pwsh -NoProfile -NonInteractive -Command '
 $ErrorActionPreference = "Stop"
 Import-Module "'"$REPO_ROOT"'/SnipeitPS/SnipeitPS.psd1" -Force
@@ -323,6 +330,61 @@ InModuleScope SnipeitPS {
         }
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    # Guard 10: SnipeitWebSessionPool scope isolation, capacity bound, and finally cookie/header cleanup
+    if ($null -ne $script:SnipeitWebSessionPool -and $null -ne $script:SnipeitWebSessionPool.Value) {
+        $script:SnipeitWebSessionPool.Value.Clear()
+    }
+    $ws1 = Get-SnipeitWebSession -Origin "https://shared-pool.invalid" -BasePath "/a" -Token "pool-key-1"
+    $ws2 = Get-SnipeitWebSession -Origin "https://shared-pool.invalid" -BasePath "/a" -Token "pool-key-2"
+    $ws3 = Get-SnipeitWebSession -Origin "https://shared-pool.invalid" -BasePath "/b" -Token "pool-key-1"
+    $distinctScopes = (-not [object]::ReferenceEquals($ws1, $ws2)) -and (-not [object]::ReferenceEquals($ws1, $ws3)) -and (-not [object]::ReferenceEquals($ws2, $ws3))
+    $poolUri = [System.Uri]"https://shared-pool.invalid/a/api/v1/hardware"
+    $ws1.Headers["X-Leak-Check"] = "dirty"
+    $cookie = [System.Net.Cookie]::new("snipeit_session", "secret", "/a", "shared-pool.invalid")
+    $ws1.Cookies.Add($poolUri, $cookie)
+    $cookieSeeded = -not [string]::IsNullOrEmpty($ws1.Cookies.GetCookieHeader($poolUri))
+    Clear-SnipeitWebSessionState -WebSession $ws1 -RequestUri $poolUri -Origin "https://shared-pool.invalid"
+    $headersCleared = ($ws1.Headers.Count -eq 0)
+    $cookieExpired = $cookieSeeded -and [string]::IsNullOrEmpty($ws1.Cookies.GetCookieHeader($poolUri)) -and (@($ws1.Cookies.GetCookies($poolUri)).Count -eq 0)
+    $ws1.Headers["X-Checkout-Dirty"] = "dirty2"
+    $ws1Reuse = Get-SnipeitWebSession -Origin "https://shared-pool.invalid" -BasePath "/a" -Token "pool-key-1"
+    $checkoutCleared = ([object]::ReferenceEquals($ws1, $ws1Reuse) -and $ws1Reuse.Headers.Count -eq 0)
+    for ($idx = 0; $idx -lt 20; $idx++) {
+        $null = Get-SnipeitWebSession -Origin "https://shared-pool.invalid" -BasePath "/p$idx" -Token "pool-cap-$idx"
+    }
+    $poolBounded = ($script:SnipeitWebSessionPool.Value.Count -le 16)
+    if (-not ($distinctScopes -and $headersCleared -and $cookieExpired -and $checkoutCleared -and $poolBounded)) {
+        $failures.Add("Guard 10 FAILED (SnipeitWebSessionPool): distinct=$distinctScopes headersCleared=$headersCleared cookieExpired=$cookieExpired checkoutCleared=$checkoutCleared poolBounded=$poolBounded")
+    } else {
+        Write-Output "PASS Guard 10: SnipeitWebSessionPool isolates (Origin, BasePath, Token), bounds capacity <= 16, and expires cookies/headers on cleanup."
+    }
+
+    # Guard 11: Wait-SnipeitSessionThrottle Burst, Constant, and Adaptive slot reservation + shared queue preservation
+    $g11Ok = $true
+    foreach ($tMode in @("Burst", "Constant", "Adaptive")) {
+        $tSess = [SnipeitSession]::new("https://throttle-guard.invalid", (New-CheckSec "t-key"))
+        $tSess.ThrottleLimit = 3
+        $tSess.ThrottlePeriod = 120
+        $tSess.ThrottleThreshold = 34
+        $tSess.ThrottleMode = $tMode
+        $origQueue = $tSess.ThrottledRequests
+        $script:g11Naps = [System.Collections.Generic.List[int]]::new()
+        function Start-Sleep { param([int]$Milliseconds) $script:g11Naps.Add($Milliseconds) }
+        for ($k = 0; $k -lt 4; $k++) {
+            Wait-SnipeitSessionThrottle -Session $tSess
+        }
+        $sameQueue = [object]::ReferenceEquals($origQueue, $tSess.ThrottledRequests)
+        $hasReservations = ($tSess.ThrottledRequests.Count -eq 4)
+        $throttledFourth = ($script:g11Naps.Count -ge 1) -and ($tSess.LastRequestFileTime -gt 0)
+        if (-not ($sameQueue -and $hasReservations -and $throttledFourth)) {
+            $g11Ok = $false
+            $failures.Add("Guard 11 FAILED (SnipeitThrottle $tMode): sameQueue=$sameQueue count=$($tSess.ThrottledRequests.Count) naps=$($script:g11Naps.Count)")
+        }
+    }
+    if ($g11Ok) {
+        Write-Output "PASS Guard 11: Wait-SnipeitSessionThrottle enforces Burst, Constant, and Adaptive reservations while preserving shared Queue[long]."
     }
 
     if ($failures.Count -gt 0) {

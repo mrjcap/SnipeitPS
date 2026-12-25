@@ -115,13 +115,13 @@ BEFORE_TAB="$("$VERIFY_BIN" requests --run-dir "$RUN_DIR" | jq 'length')"
   --command '
     $ErrorActionPreference = "Stop"
     Import-Module $env:SNIPEIT_MODULE_PATH -Force
-    $cmdM = "Get-SnipeitAsset -model_id Think"
+    $cmdM = "New-SnipeitAsset -name Workstation-01 -model_id Think"
     $disc = @((TabExpansion2 -inputScript $cmdM -cursorColumn $cmdM.Length).CompletionMatches).Count
     $s1 = [SnipeitSession]::new($env:SNIPEIT_VERIFY_URL, (ConvertTo-SecureString $env:SNIPEIT_VERIFY_TOKEN -AsPlainText -Force))
     $s2 = [SnipeitSession]::new($env:SNIPEIT_VERIFY_URL, (ConvertTo-SecureString $env:SNIPEIT_VERIFY_TOKEN_SECONDARY -AsPlainText -Force))
-    $c1m = "Get-SnipeitAsset -Session `$s1 -model_id Think"
+    $c1m = "New-SnipeitAsset -Session `$s1 -model_id Think"
     $c2t = "Get-SnipeitAsset -Session `$s2 -model_id Think"
-    $c2s = "Get-SnipeitAsset -Session `$s2 -model_id Sec"
+    $c2s = "Set-SnipeitAsset -Session `$s2 -id 1 -model_id Sec"
     $s1First = @((TabExpansion2 -inputScript $c1m -cursorColumn $c1m.Length).CompletionMatches | Select-Object CompletionText, ListItemText, ToolTip)
     $s2Think = @((TabExpansion2 -inputScript $c2t -cursorColumn $c2t.Length).CompletionMatches | ForEach-Object CompletionText)
     $s2Sec   = @((TabExpansion2 -inputScript $c2s -cursorColumn $c2s.Length).CompletionMatches | ForEach-Object CompletionText)
@@ -129,7 +129,7 @@ BEFORE_TAB="$("$VERIFY_BIN" requests --run-dir "$RUN_DIR" | jq 'length')"
     Clear-SnipeitCache
     $s2AfterClear = @((TabExpansion2 -inputScript $c2s -cursorColumn $c2s.Length).CompletionMatches | ForEach-Object CompletionText)
     Connect-SnipeitPS -url $env:SNIPEIT_VERIFY_URL -apiKey $env:SNIPEIT_VERIFY_TOKEN
-    $cmdS = "Get-SnipeitAsset -status_id Ready"
+    $cmdS = "Set-SnipeitAsset -id 1 -status_id Ready"
     $st1 = @((TabExpansion2 -inputScript $cmdS -cursorColumn $cmdS.Length).CompletionMatches | Select-Object CompletionText, ListItemText, ToolTip)
     $st2 = @((TabExpansion2 -inputScript $cmdS -cursorColumn $cmdS.Length).CompletionMatches | ForEach-Object CompletionText)
     Connect-SnipeitPS -url $env:SNIPEIT_VERIFY_URL -apiKey $env:SNIPEIT_VERIFY_TOKEN_SECONDARY

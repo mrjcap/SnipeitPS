@@ -38,6 +38,8 @@ jobs:
         shell: pwsh
         run: |
           ./run-tests.ps1 -Path @(
+            './Tests/ArgumentCompleters.Tests.ps1',
+            './Tests/Save-SnipeitApiFile.Tests.ps1',
             './Tests/Security-MultistepSessionPinningAndCacheLocking.Tests.ps1',
             './Tests/Security-SessionProbeAndDownloadGuards.Tests.ps1',
             './Tests/Security-BackupThrottling.Tests.ps1',
@@ -48,7 +50,7 @@ jobs:
           )
 
   formal-tla:
-    name: Formal Verification (TLA+ / TLC v1.7.4 + 9 Code Guards)
+    name: Formal Verification (5 TLA+ Models / TLC v1.7.4 + 11 Code Guards)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +62,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run TLA+ models (safety + WF_vars liveness), code guards & counterexample replays
+      - name: Run 5 TLA+ models (safety + WF_vars liveness), 11 code guards & 3 replays
         run: ./spec/check-formal-verification --all
 
   live-harness:
