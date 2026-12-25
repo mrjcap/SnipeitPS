@@ -97,7 +97,7 @@ function Wait-SnipeitSessionThrottle {
                         }
                     }
                     if ($lastTime -gt 0 -and $tLimit -gt 0) {
-                        $intervalTicks = [long][Math]::Round($periodTicks / [double]$tLimit)
+                        $intervalTicks = [long][Math]::Ceiling($periodTicks / [double]$tLimit)
                         $targetTime = $lastTime + $intervalTicks
                         if ($targetTime -gt $nowFileTime) {
                             $naptime = [Math]::Max(1L, [long][Math]::Ceiling(($targetTime - $nowFileTime) / 10000.0))
