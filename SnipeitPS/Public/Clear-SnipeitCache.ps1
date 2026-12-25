@@ -21,5 +21,8 @@ function Clear-SnipeitCache {
     process {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Clearing in-memory Snipe-IT cache"
         [SnipeitCache]::Clear()
+        if ($null -ne ('SnipeitCompleterHelper' -as [type])) {
+            [SnipeitCompleterHelper]::ClearCaches()
+        }
     }
 }
