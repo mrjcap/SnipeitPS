@@ -24,3 +24,4 @@ graphify-out/
 docs/*/*/*.md
 /docs/adr/
 CLAUDE.md
+AGENTS.md
