@@ -105,14 +105,21 @@ function Invoke-SnipeitMethod {
             }
         }
 
-        $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-        $activeSession = if ($Paginate) {
-            Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+        if ($Paginate) {
+            $activeSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            if ($activeSession -is [System.Collections.IDictionary]) {
+                $endpoint = Resolve-SnipeitSessionEndpoint -Session $activeSession -RequireCredentials
+                [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
+            }
+            else {
+                [string]$Url = ([string]$activeSession.Url).Trim().TrimEnd('/')
+            }
         }
         else {
-            $endpoint.Session
+            $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+            $activeSession = $endpoint.Session
+            [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
         }
-        [string]$Url = ([string]$endpoint.Url).Trim().TrimEnd('/')
 
         if ($Route) {
             $normalizedRoute = if ($resolvedRoute.StartsWith('/')) { $resolvedRoute } else { "/$resolvedRoute" }
