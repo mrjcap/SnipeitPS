@@ -93,6 +93,13 @@ foreach ($docFile in Get-ChildItem $docsRoot -Filter '*.md' -File) {
 Write-Host "Compiling external MAML XML help to $enUsRoot/SnipeitPS-help.xml..." -ForegroundColor Cyan
 New-ExternalHelp -Path $docsRoot -OutputPath $enUsRoot -Force | Out-Null
 
+$helpXmlPath = Join-Path $enUsRoot 'SnipeitPS-help.xml'
+if (Test-Path $helpXmlPath) {
+    $xmlText = [System.IO.File]::ReadAllText($helpXmlPath)
+    $normalizedXml = $xmlText.Replace("`r`n", "`n").Replace("`n", "`r`n")
+    [System.IO.File]::WriteAllText($helpXmlPath, $normalizedXml, [System.Text.UTF8Encoding]::new($true))
+}
+
 $aboutSource = Join-Path $docsRoot 'about_SnipeitPS.md'
 $aboutTarget = Join-Path $enUsRoot 'about_SnipeitPS.help.txt'
 if (Test-Path $aboutSource) {

@@ -1,0 +1,988 @@
+#!/usr/bin/env python3
+"""
+Executable verification harness for SnipeitPS.
+
+Drives the real SnipeitPS PowerShell module and stdio MCP server against an
+isolated, per-run local HTTPS Snipe-IT v1 test-double server (real TLS via
+SSL_CERT_FILE, real Bearer auth, stateful persistence, and request logging).
+"""
+
+import argparse
+import base64
+import hashlib
+import http.server
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+MODULE_PSD1 = REPO_ROOT / "SnipeitPS" / "SnipeitPS.psd1"
+MCP_SCRIPT = REPO_ROOT / "mcp" / "SnipeitMcpServer.ps1"
+
+PRIMARY_TOKEN = "verify-token-primary"
+SECONDARY_TOKEN = "verify-token-secondary"
+BINARY_FIXTURE = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\xff\xfe\x00\x01SNIPEIT-VERIFY-BINARY\x00\xff"
+BACKUP_FILENAME = "snipe-it-verify-2026-12-25.zip"
+BACKUP_FIXTURE = b"PK\x05\x06" + (b"\x00" * 18) + b"SNIPEIT-VERIFY-BACKUP"
+
+
+def make_seed_state():
+    return {
+        "next_asset_id": 1002,
+        "tenants": {
+            "primary": {
+                "statuslabels": [
+                    {"id": 1, "name": "Ready to Deploy", "type": "deployable", "status_meta": "deployable"},
+                    {"id": 2, "name": "Archived", "type": "archived", "status_meta": "archived"},
+                ],
+                "models": [
+                    {"id": 10, "name": "ThinkPad X1 Carbon"},
+                    {"id": 11, "name": "PowerEdge R750"},
+                ],
+                "locations": [
+                    {"id": 20, "name": "Athens HQ"},
+                    {"id": 21, "name": "Remote"},
+                ],
+                "companies": [
+                    {"id": 30, "name": "Acme Corp"},
+                ],
+                "users": [
+                    {"id": 100, "name": "Ada Lovelace", "username": "alovelace", "email": "ada@example.com"},
+                ],
+                "backups": [
+                    {"filename": BACKUP_FILENAME, "size": len(BACKUP_FIXTURE)},
+                ],
+                "hardware": [
+                    {
+                        "id": 1001,
+                        "asset_tag": "AST-SEED-001",
+                        "name": "Seed Workstation",
+                        "serial": "SN-SEED-001",
+                        "model": {"id": 10, "name": "ThinkPad X1 Carbon"},
+                        "status_label": {"id": 1, "name": "Ready to Deploy", "status_meta": "deployable"},
+                        "rtd_location": {"id": 20, "name": "Athens HQ"},
+                        "location": {"id": 20, "name": "Athens HQ"},
+                        "company": {"id": 30, "name": "Acme Corp"},
+                        "assigned_to": None,
+                        "notes": "Seeded baseline",
+                        "components": [],
+                        "custom_fields": {},
+                    }
+                ],
+            },
+            "secondary": {
+                "statuslabels": [
+                    {"id": 1, "name": "Secondary Ready", "type": "deployable", "status_meta": "deployable"},
+                ],
+                "models": [
+                    {"id": 50, "name": "Secondary Model"},
+                ],
+                "locations": [
+                    {"id": 60, "name": "Secondary DC"},
+                ],
+                "companies": [
+                    {"id": 70, "name": "Beta Tenant"},
+                ],
+                "users": [
+                    {"id": 200, "name": "Grace Hopper", "username": "ghopper", "email": "grace@beta.example.com"},
+                ],
+                "backups": [],
+                "hardware": [
+                    {
+                        "id": 2001,
+                        "asset_tag": "BETA-001",
+                        "name": "Secondary Server",
+                        "serial": "SN-BETA-001",
+                        "model": {"id": 50, "name": "Secondary Model"},
+                        "status_label": {"id": 1, "name": "Secondary Ready", "status_meta": "deployable"},
+                        "rtd_location": {"id": 60, "name": "Secondary DC"},
+                        "location": {"id": 60, "name": "Secondary DC"},
+                        "company": {"id": 70, "name": "Beta Tenant"},
+                        "assigned_to": None,
+                        "notes": "Tenant B baseline",
+                        "components": [],
+                        "custom_fields": {},
+                    }
+                ],
+            },
+        },
+    }
+
+
+def atomic_write_json(path: Path, data):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def serve_loop(run_dir: Path, port: int):
+    state_path = run_dir / "state.json"
+    requests_path = run_dir / "requests.jsonl"
+    meta_path = run_dir / "meta.json"
+    cert_path = run_dir / "cert.pem"
+    key_path = run_dir / "key.pem"
+
+    state_lock = threading.Lock()
+    state = make_seed_state()
+    atomic_write_json(state_path, state)
+    requests_path.touch()
+
+    token_map = {
+        PRIMARY_TOKEN: "primary",
+        SECONDARY_TOKEN: "secondary",
+    }
+
+    def lookup_ref(tenant_data, bucket, item_id, default_name):
+        for row in tenant_data[bucket]:
+            if row["id"] == item_id:
+                return dict(row)
+        return {"id": item_id, "name": default_name}
+
+    def log_request(method, path, query, tenant, status, body_keys=None):
+        rec = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "method": method,
+            "path": path,
+            "query": query,
+            "tenant": tenant,
+            "status": status,
+            "body_keys": sorted(body_keys) if body_keys else [],
+        }
+        with requests_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec) + "\n")
+
+    class SnipeitHandler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def _send_json(self, status, payload, tenant, path, query, body_keys=None):
+            raw = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(raw)
+            log_request(self.command, path, query, tenant, status, body_keys)
+
+        def _send_bytes(self, status, data, content_type, tenant, path, query):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(data)
+            log_request(self.command, path, query, tenant, status)
+
+        def _auth(self):
+            hdr = self.headers.get("Authorization", "")
+            if hdr.startswith("Bearer "):
+                tok = hdr[7:].strip()
+                return token_map.get(tok)
+            return None
+
+        def _read_json_body(self):
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            if length <= 0:
+                return {}
+            raw = self.rfile.read(length)
+            if not raw:
+                return {}
+            return json.loads(raw.decode("utf-8"))
+
+        def _handle(self):
+            parsed = urllib.parse.urlsplit(self.path)
+            path = parsed.path
+            query = urllib.parse.parse_qs(parsed.query)
+
+            tenant = self._auth()
+            if tenant is None:
+                self._send_json(401, {"error": "Unauthorized."}, "unauthorized", path, parsed.query)
+                return
+
+            with state_lock:
+                tdata = state["tenants"][tenant]
+
+                # Settings backups endpoints
+                if path == "/api/v1/settings/backups" and self.command == "GET":
+                    rows = list(tdata.get("backups", []))
+                    self._send_json(200, {"total": len(rows), "rows": rows}, tenant, path, parsed.query)
+                    return
+
+                m_bk = re.fullmatch(r"/api/v1/settings/backups/download/(.+)", path)
+                if m_bk and self.command == "GET":
+                    req_name = urllib.parse.unquote(m_bk.group(1))
+                    rows = tdata.get("backups", [])
+                    if req_name == "latest" and rows:
+                        self._send_bytes(200, BACKUP_FIXTURE, "application/zip", tenant, path, parsed.query)
+                        return
+                    if any(b["filename"] == req_name for b in rows):
+                        self._send_bytes(200, BACKUP_FIXTURE, "application/zip", tenant, path, parsed.query)
+                        return
+                    self._send_json(404, {"status": "error", "messages": "Backup not found"}, tenant, path, parsed.query)
+                    return
+
+                # File download endpoints (hardware/models + 302 redirect fixture)
+                m = re.fullmatch(r"/api/v1/(hardware|models)/(\d+)/files/(\d+)", path)
+                if m and self.command == "GET":
+                    entity_type = m.group(1)
+                    entity_id = int(m.group(2))
+                    file_id = int(m.group(3))
+                    if tenant == "primary" and ((entity_type == "hardware" and entity_id == 1001) or (entity_type == "models" and entity_id == 10)):
+                        if file_id == 5:
+                            self._send_bytes(200, BINARY_FIXTURE, "image/png", tenant, path, parsed.query)
+                            return
+                        if file_id == 999:
+                            self._send_json(
+                                200,
+                                {"status": "error", "messages": "Attachment not found"},
+                                tenant,
+                                path,
+                                parsed.query,
+                            )
+                            return
+                        if file_id == 302:
+                            self.send_response(302)
+                            self.send_header("Location", "https://redirect-blocked.invalid/leak")
+                            self.send_header("Content-Length", "0")
+                            self.send_header("Connection", "close")
+                            self.end_headers()
+                            log_request(self.command, path, parsed.query, tenant, 302)
+                            return
+                    self._send_json(404, {"status": "error", "messages": "File not found"}, tenant, path, parsed.query)
+                    return
+
+                # Simple list endpoints
+                for bucket in ("statuslabels", "models", "locations", "companies"):
+                    if path == f"/api/v1/{bucket}" and self.command == "GET":
+                        rows = list(tdata[bucket])
+                        limit = int(query.get("limit", [str(len(rows) or 50)])[0])
+                        offset = int(query.get("offset", ["0"])[0])
+                        sliced = rows[offset : offset + limit]
+                        self._send_json(200, {"total": len(rows), "rows": sliced}, tenant, path, parsed.query)
+                        return
+                    m_id = re.fullmatch(rf"/api/v1/{bucket}/(\d+)", path)
+                    if m_id and self.command == "GET":
+                        item_id = int(m_id.group(1))
+                        found = next((r for r in tdata[bucket] if r["id"] == item_id), None)
+                        if found:
+                            self._send_json(200, found, tenant, path, parsed.query)
+                        else:
+                            self._send_json(200, {"status": "error", "messages": "Not found"}, tenant, path, parsed.query)
+                        return
+
+                # Users endpoints
+                if path == "/api/v1/users" and self.command == "GET":
+                    rows = list(tdata["users"])
+                    search = query.get("search", [""])[0].lower()
+                    username = query.get("username", [""])[0].lower()
+                    email = query.get("email", [""])[0].lower()
+                    if search:
+                        rows = [
+                            u for u in rows
+                            if search in u["name"].lower()
+                            or search in u["username"].lower()
+                            or search in u["email"].lower()
+                        ]
+                    if username:
+                        rows = [u for u in rows if u["username"].lower() == username]
+                    if email:
+                        rows = [u for u in rows if u["email"].lower() == email]
+                    self._send_json(200, {"total": len(rows), "rows": rows}, tenant, path, parsed.query)
+                    return
+
+                m_user = re.fullmatch(r"/api/v1/users/(\d+)", path)
+                if m_user and self.command == "GET":
+                    uid = int(m_user.group(1))
+                    found = next((u for u in tdata["users"] if u["id"] == uid), None)
+                    if found:
+                        self._send_json(200, found, tenant, path, parsed.query)
+                    else:
+                        self._send_json(200, {"status": "error", "messages": "User does not exist."}, tenant, path, parsed.query)
+                    return
+
+                m_user_assets = re.fullmatch(r"/api/v1/users/(\d+)/assets", path)
+                if m_user_assets and self.command == "GET":
+                    uid = int(m_user_assets.group(1))
+                    rows = [
+                        a for a in tdata["hardware"]
+                        if isinstance(a.get("assigned_to"), dict) and a["assigned_to"].get("id") == uid
+                    ]
+                    self._send_json(200, {"total": len(rows), "rows": rows}, tenant, path, parsed.query)
+                    return
+
+                # Hardware endpoints
+                if path == "/api/v1/hardware" and self.command == "GET":
+                    rows = list(tdata["hardware"])
+                    search = query.get("search", [""])[0].lower()
+                    if search:
+                        rows = [
+                            a for a in rows
+                            if search in (a.get("name") or "").lower()
+                            or search in (a.get("asset_tag") or "").lower()
+                            or search in (a.get("serial") or "").lower()
+                        ]
+                    limit = int(query.get("limit", ["50"])[0])
+                    offset = int(query.get("offset", ["0"])[0])
+                    sliced = rows[offset : offset + limit]
+                    self._send_json(200, {"total": len(rows), "rows": sliced}, tenant, path, parsed.query)
+                    return
+
+                if path == "/api/v1/hardware" and self.command == "POST":
+                    body = self._read_json_body()
+                    asset_tag = str(body.get("asset_tag") or f"AST-{state['next_asset_id']}")
+                    if any(a["asset_tag"] == asset_tag for a in tdata["hardware"]):
+                        self._send_json(
+                            200,
+                            {"status": "error", "messages": {"asset_tag": ["The asset tag has already been taken."]}},
+                            tenant,
+                            path,
+                            parsed.query,
+                            list(body.keys()),
+                        )
+                        return
+                    new_id = state["next_asset_id"]
+                    state["next_asset_id"] += 1
+                    model_id = int(body.get("model_id") or tdata["models"][0]["id"])
+                    status_id = int(body.get("status_id") or tdata["statuslabels"][0]["id"])
+                    loc_id = body.get("rtd_location_id")
+                    comp_id = body.get("company_id")
+                    asset = {
+                        "id": new_id,
+                        "asset_tag": asset_tag,
+                        "name": body.get("name") or "",
+                        "serial": body.get("serial") or "",
+                        "model": lookup_ref(tdata, "models", model_id, f"Model {model_id}"),
+                        "status_label": lookup_ref(tdata, "statuslabels", status_id, f"Status {status_id}"),
+                        "rtd_location": lookup_ref(tdata, "locations", int(loc_id), f"Location {loc_id}") if loc_id else None,
+                        "location": lookup_ref(tdata, "locations", int(loc_id), f"Location {loc_id}") if loc_id else None,
+                        "company": lookup_ref(tdata, "companies", int(comp_id), f"Company {comp_id}") if comp_id else None,
+                        "assigned_to": None,
+                        "notes": body.get("notes") or "",
+                        "components": [],
+                        "custom_fields": {},
+                    }
+                    tdata["hardware"].append(asset)
+                    atomic_write_json(state_path, state)
+                    self._send_json(
+                        200,
+                        {"status": "success", "messages": "Asset created successfully.", "payload": asset},
+                        tenant,
+                        path,
+                        parsed.query,
+                        list(body.keys()),
+                    )
+                    return
+
+                m_tag = re.fullmatch(r"/api/v1/hardware/bytag/(.+)", path)
+                if m_tag and self.command == "GET":
+                    tag = urllib.parse.unquote(m_tag.group(1))
+                    found = next((a for a in tdata["hardware"] if a["asset_tag"] == tag), None)
+                    if found:
+                        self._send_json(200, found, tenant, path, parsed.query)
+                    else:
+                        self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query)
+                    return
+
+                m_serial = re.fullmatch(r"/api/v1/hardware/byserial/(.+)", path)
+                if m_serial and self.command == "GET":
+                    ser = urllib.parse.unquote(m_serial.group(1))
+                    rows = [a for a in tdata["hardware"] if a.get("serial") == ser]
+                    self._send_json(200, {"total": len(rows), "rows": rows}, tenant, path, parsed.query)
+                    return
+
+                if path == "/api/v1/hardware/bulk" and self.command == "PATCH":
+                    body = self._read_json_body()
+                    ids = [int(x) for x in (body.get("ids") or [])]
+                    updated_ids = []
+                    for aid in ids:
+                        found = next((a for a in tdata["hardware"] if a["id"] == aid), None)
+                        if not found:
+                            continue
+                        for field in ("name", "serial", "notes", "asset_tag"):
+                            if field in body and body[field] is not None:
+                                found[field] = body[field]
+                        if "model_id" in body and body["model_id"] is not None:
+                            mid = int(body["model_id"])
+                            found["model"] = lookup_ref(tdata, "models", mid, f"Model {mid}")
+                        if "status_id" in body and body["status_id"] is not None:
+                            sid = int(body["status_id"])
+                            found["status_label"] = lookup_ref(tdata, "statuslabels", sid, f"Status {sid}")
+                        loc_key = "rtd_location_id" if "rtd_location_id" in body else ("location_id" if "location_id" in body else None)
+                        if loc_key and body[loc_key] is not None:
+                            lid = int(body[loc_key])
+                            loc = lookup_ref(tdata, "locations", lid, f"Location {lid}")
+                            found["rtd_location"] = loc
+                            found["location"] = loc
+                        if "company_id" in body and body["company_id"] is not None:
+                            cid = int(body["company_id"])
+                            found["company"] = lookup_ref(tdata, "companies", cid, f"Company {cid}")
+                        updated_ids.append(aid)
+                    atomic_write_json(state_path, state)
+                    self._send_json(
+                        200,
+                        {"status": "success", "messages": "Bulk update succeeded.", "results": {"updated": updated_ids}},
+                        tenant,
+                        path,
+                        parsed.query,
+                        list(body.keys()),
+                    )
+                    return
+
+                m_checkout = re.fullmatch(r"/api/v1/hardware/(\d+)/checkout", path)
+                if m_checkout and self.command == "POST":
+                    aid = int(m_checkout.group(1))
+                    body = self._read_json_body()
+                    found = next((a for a in tdata["hardware"] if a["id"] == aid), None)
+                    if not found:
+                        self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query, list(body.keys()))
+                        return
+                    ctype = body.get("checkout_to_type") or "user"
+                    if ctype == "user":
+                        uid = int(body.get("assigned_user") or 0)
+                        user = next((u for u in tdata["users"] if u["id"] == uid), None)
+                        found["assigned_to"] = {
+                            "id": uid,
+                            "name": user["name"] if user else f"User {uid}",
+                            "username": user["username"] if user else f"user{uid}",
+                            "type": "user",
+                        }
+                    elif ctype == "location":
+                        lid = int(body.get("assigned_location") or 0)
+                        loc = lookup_ref(tdata, "locations", lid, f"Location {lid}")
+                        found["assigned_to"] = {"id": lid, "name": loc["name"], "type": "location"}
+                    else:
+                        target_id = int(body.get("assigned_asset") or 0)
+                        found["assigned_to"] = {"id": target_id, "name": f"Asset {target_id}", "type": "asset"}
+                    if "note" in body and body["note"] is not None:
+                        found["notes"] = body["note"]
+                    atomic_write_json(state_path, state)
+                    self._send_json(
+                        200,
+                        {"status": "success", "messages": "Asset checked out successfully.", "payload": found},
+                        tenant,
+                        path,
+                        parsed.query,
+                        list(body.keys()),
+                    )
+                    return
+
+                m_checkin = re.fullmatch(r"/api/v1/hardware/(\d+)/checkin", path)
+                if m_checkin and self.command == "POST":
+                    aid = int(m_checkin.group(1))
+                    body = self._read_json_body()
+                    found = next((a for a in tdata["hardware"] if a["id"] == aid), None)
+                    if not found:
+                        self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query, list(body.keys()))
+                        return
+                    found["assigned_to"] = None
+                    atomic_write_json(state_path, state)
+                    self._send_json(
+                        200,
+                        {"status": "success", "messages": "Asset checked in successfully.", "payload": found},
+                        tenant,
+                        path,
+                        parsed.query,
+                        list(body.keys()),
+                    )
+                    return
+
+                m_hw = re.fullmatch(r"/api/v1/hardware/(\d+)", path)
+                if m_hw:
+                    aid = int(m_hw.group(1))
+                    found = next((a for a in tdata["hardware"] if a["id"] == aid), None)
+                    if self.command == "GET":
+                        if found:
+                            self._send_json(200, found, tenant, path, parsed.query)
+                        else:
+                            self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query)
+                        return
+                    if self.command in ("PATCH", "PUT"):
+                        body = self._read_json_body()
+                        if not found:
+                            self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query, list(body.keys()))
+                            return
+                        for field in ("name", "serial", "notes", "asset_tag"):
+                            if field in body:
+                                found[field] = body[field]
+                        if "model_id" in body and body["model_id"] is not None:
+                            mid = int(body["model_id"])
+                            found["model"] = lookup_ref(tdata, "models", mid, f"Model {mid}")
+                        if "status_id" in body and body["status_id"] is not None:
+                            sid = int(body["status_id"])
+                            found["status_label"] = lookup_ref(tdata, "statuslabels", sid, f"Status {sid}")
+                        loc_key = "rtd_location_id" if "rtd_location_id" in body else ("location_id" if "location_id" in body else None)
+                        if loc_key and body[loc_key] is not None:
+                            lid = int(body[loc_key])
+                            loc = lookup_ref(tdata, "locations", lid, f"Location {lid}")
+                            found["rtd_location"] = loc
+                            found["location"] = loc
+                        if "company_id" in body and body["company_id"] is not None:
+                            cid = int(body["company_id"])
+                            found["company"] = lookup_ref(tdata, "companies", cid, f"Company {cid}")
+                        atomic_write_json(state_path, state)
+                        self._send_json(
+                            200,
+                            {"status": "success", "messages": "Asset updated successfully.", "payload": found},
+                            tenant,
+                            path,
+                            parsed.query,
+                            list(body.keys()),
+                        )
+                        return
+                    if self.command == "DELETE":
+                        if not found:
+                            self._send_json(200, {"status": "error", "messages": "Asset does not exist."}, tenant, path, parsed.query)
+                            return
+                        tdata["hardware"] = [a for a in tdata["hardware"] if a["id"] != aid]
+                        atomic_write_json(state_path, state)
+                        self._send_json(
+                            200,
+                            {"status": "success", "messages": "Asset deleted successfully.", "payload": None},
+                            tenant,
+                            path,
+                            parsed.query,
+                        )
+                        return
+
+                self._send_json(404, {"status": "error", "messages": f"Route not mocked: {self.command} {path}"}, tenant, path, parsed.query)
+
+        do_GET = _handle
+        do_POST = _handle
+        do_PATCH = _handle
+        do_PUT = _handle
+        do_DELETE = _handle
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), SnipeitHandler)
+    actual_port = httpd.server_address[1]
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+
+    meta = {
+        "pid": os.getpid(),
+        "port": actual_port,
+        "url": f"https://127.0.0.1:{actual_port}",
+        "cert": str(cert_path),
+        "run_dir": str(run_dir),
+        "primary_token": PRIMARY_TOKEN,
+        "secondary_token": SECONDARY_TOKEN,
+        "binary_fixture_sha256": hashlib.sha256(BINARY_FIXTURE).hexdigest(),
+        "binary_fixture_len": len(BINARY_FIXTURE),
+        "backup_filename": BACKUP_FILENAME,
+        "backup_fixture_sha256": hashlib.sha256(BACKUP_FIXTURE).hexdigest(),
+        "backup_fixture_len": len(BACKUP_FIXTURE),
+    }
+    atomic_write_json(meta_path, meta)
+
+    def handle_term(signum, frame):
+        threading.Thread(target=httpd.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, handle_term)
+    signal.signal(signal.SIGINT, handle_term)
+    try:
+        httpd.serve_forever()
+    finally:
+        httpd.server_close()
+
+
+def cmd_launch(args):
+    run_dir = Path(args.run_dir).resolve()
+    if run_dir.exists() and (run_dir / "meta.json").exists():
+        meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+        pid = meta.get("pid")
+        if pid and is_pid_alive(pid):
+            print(f"ERROR: run-dir {run_dir} already has a live server (pid {pid}). Run cleanup first.", file=sys.stderr)
+            return 1
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    cert_path = run_dir / "cert.pem"
+    key_path = run_dir / "key.pem"
+    subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", str(key_path), "-out", str(cert_path), "-days", "1",
+            "-subj", "/CN=127.0.0.1",
+            "-addext", "subjectAltName=IP:127.0.0.1,DNS:localhost",
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    log_path = run_dir / "server.log"
+    with log_path.open("wb") as log_fh:
+        proc = subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "_serve", "--run-dir", str(run_dir), "--port", str(args.port)],
+            stdout=log_fh,
+            stderr=log_fh,
+            start_new_session=True,
+        )
+
+    meta_path = run_dir / "meta.json"
+    deadline = time.time() + 10.0
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            print(f"ERROR: verification server exited early ({proc.returncode}). Log:\n{log_path.read_text()}", file=sys.stderr)
+            return 1
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if probe_seeded_status(meta):
+                (run_dir / "server.pid").write_text(f"{proc.pid}\n", encoding="utf-8")
+                print(json.dumps({
+                    "status": "ready",
+                    "pid": meta["pid"],
+                    "url": meta["url"],
+                    "cert": meta["cert"],
+                    "run_dir": str(run_dir),
+                }, indent=2))
+                return 0
+        time.sleep(0.1)
+
+    os.kill(proc.pid, signal.SIGTERM)
+    print("ERROR: timed out waiting for verification HTTPS server readiness.", file=sys.stderr)
+    return 1
+
+
+def is_pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def probe_seeded_status(meta: dict) -> bool:
+    try:
+        ctx = ssl.create_default_context(cafile=meta["cert"])
+        req = urllib.request.Request(
+            f"{meta['url']}/api/v1/statuslabels?limit=1",
+            headers={"Authorization": f"Bearer {meta['primary_token']}"},
+        )
+        with urllib.request.urlopen(req, context=ctx, timeout=2.0) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return resp.status == 200 and data.get("total", 0) >= 1 and len(data.get("rows", [])) == 1
+    except Exception:
+        return False
+
+
+def load_meta(run_dir: Path) -> dict:
+    meta_path = run_dir / "meta.json"
+    if not meta_path.exists():
+        raise FileNotFoundError(f"No verification run metadata at {meta_path}. Run launch first.")
+    return json.loads(meta_path.read_text(encoding="utf-8"))
+
+
+def build_verify_env(meta: dict) -> dict:
+    env = os.environ.copy()
+    env["SSL_CERT_FILE"] = meta["cert"]
+    env["SNIPEIT_VERIFY_URL"] = meta["url"]
+    env["SNIPEIT_VERIFY_TOKEN"] = meta["primary_token"]
+    env["SNIPEIT_VERIFY_TOKEN_SECONDARY"] = meta["secondary_token"]
+    env["SNIPEIT_MODULE_PATH"] = str(MODULE_PSD1)
+    return env
+
+
+def cmd_doctor(args):
+    run_dir = Path(args.run_dir).resolve()
+    try:
+        meta = load_meta(run_dir)
+    except FileNotFoundError as exc:
+        print(f"DOCTOR FAIL: {exc}", file=sys.stderr)
+        return 1
+
+    checks = {}
+    pid = meta["pid"]
+    checks["server_pid_alive"] = is_pid_alive(pid)
+    checks["https_seeded_probe"] = probe_seeded_status(meta)
+
+    pwsh_path = shutil.which("pwsh")
+    checks["pwsh_path"] = pwsh_path
+    if not pwsh_path:
+        print(json.dumps({"healthy": False, "checks": checks}, indent=2))
+        return 1
+
+    script = (
+        "$ErrorActionPreference = 'Stop'; "
+        "Import-Module $env:SNIPEIT_MODULE_PATH -Force; "
+        "$m = Get-Module SnipeitPS; "
+        "Connect-SnipeitPS -url $env:SNIPEIT_VERIFY_URL -apiKey $env:SNIPEIT_VERIFY_TOKEN; "
+        "$st = @(Get-SnipeitStatus); "
+        "$seed = Get-SnipeitAsset -asset_tag 'AST-SEED-001'; "
+        "[pscustomobject]@{ "
+        "  pwsh = $PSVersionTable.PSVersion.ToString(); "
+        "  module_version = $m.Version.ToString(); "
+        "  exported_functions = (Get-Command -Module SnipeitPS -CommandType Function).Count; "
+        "  status_count = $st.Count; "
+        "  seed_asset_id = $seed.id; "
+        "  seed_asset_tag = $seed.asset_tag "
+        "} | ConvertTo-Json -Compress"
+    )
+    res = subprocess.run(
+        [pwsh_path, "-NoProfile", "-NonInteractive", "-Command", script],
+        cwd=str(REPO_ROOT),
+        env=build_verify_env(meta),
+        capture_output=True,
+        text=True,
+    )
+    checks["pwsh_exit"] = res.returncode
+    if res.returncode == 0:
+        checks["module_probe"] = json.loads(res.stdout.strip())
+    else:
+        checks["pwsh_stderr"] = res.stderr.strip()
+
+    healthy = (
+        checks["server_pid_alive"]
+        and checks["https_seeded_probe"]
+        and res.returncode == 0
+        and checks.get("module_probe", {}).get("exported_functions", 0) >= 194
+        and checks.get("module_probe", {}).get("seed_asset_tag") == "AST-SEED-001"
+    )
+    print(json.dumps({"healthy": healthy, "url": meta["url"], "pid": pid, "checks": checks}, indent=2))
+    return 0 if healthy else 1
+
+
+def write_evidence(evidence_path: Path, payload: dict):
+    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    evidence_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def cmd_pwsh(args):
+    run_dir = Path(args.run_dir).resolve()
+    meta = load_meta(run_dir)
+    pwsh_path = shutil.which("pwsh")
+    if not pwsh_path:
+        print("ERROR: pwsh not found on PATH.", file=sys.stderr)
+        return 1
+
+    command_text = args.command
+    if args.file:
+        command_text = Path(args.file).read_text(encoding="utf-8")
+
+    res = subprocess.run(
+        [pwsh_path, "-NoProfile", "-NonInteractive", "-Command", command_text],
+        cwd=str(REPO_ROOT),
+        env=build_verify_env(meta),
+        capture_output=True,
+        text=True,
+    )
+
+    if args.evidence:
+        write_evidence(
+            Path(args.evidence),
+            {
+                "kind": "pwsh",
+                "feature": args.feature or "",
+                "url": meta["url"],
+                "command": command_text,
+                "exit_code": res.returncode,
+                "stdout": res.stdout,
+                "stderr": res.stderr,
+            },
+        )
+
+    if res.stdout:
+        sys.stdout.write(res.stdout)
+    if res.stderr:
+        sys.stderr.write(res.stderr)
+    return res.returncode
+
+
+def cmd_mcp(args):
+    run_dir = Path(args.run_dir).resolve()
+    meta = load_meta(run_dir)
+    pwsh_path = shutil.which("pwsh")
+    if not pwsh_path:
+        print("ERROR: pwsh not found on PATH.", file=sys.stderr)
+        return 1
+
+    env = build_verify_env(meta)
+    env["SNIPEIT_MCP_URL"] = meta["url"]
+    env["SNIPEIT_MCP_API_KEY"] = meta["secondary_token"] if args.tenant == "secondary" else meta["primary_token"]
+    if args.enable_writes:
+        env["SNIPEIT_MCP_ENABLE_WRITES"] = "true"
+    else:
+        env.pop("SNIPEIT_MCP_ENABLE_WRITES", None)
+
+    stdin_lines = "\n".join(args.message) + "\n"
+    res = subprocess.run(
+        [pwsh_path, "-NoProfile", "-NonInteractive", "-File", str(MCP_SCRIPT)],
+        cwd=str(REPO_ROOT),
+        env=env,
+        input=stdin_lines,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    parsed_responses = []
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            parsed_responses.append(json.loads(line))
+        except json.JSONDecodeError:
+            parsed_responses.append({"raw": line})
+
+    out = {
+        "kind": "mcp",
+        "feature": args.feature or "",
+        "url": meta["url"],
+        "tenant": args.tenant,
+        "writes_enabled": bool(args.enable_writes),
+        "requests": [json.loads(m) for m in args.message],
+        "responses": parsed_responses,
+        "stderr": res.stderr,
+        "exit_code": res.returncode,
+    }
+    if args.evidence:
+        write_evidence(Path(args.evidence), out)
+
+    print(json.dumps(out, indent=2))
+    return res.returncode
+
+
+def cmd_state(args):
+    run_dir = Path(args.run_dir).resolve()
+    state_path = run_dir / "state.json"
+    data = json.loads(state_path.read_text(encoding="utf-8"))
+    if args.tenant:
+        data = data["tenants"][args.tenant]
+    text = json.dumps(data, indent=2) + "\n"
+    if args.evidence:
+        Path(args.evidence).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.evidence).write_text(text, encoding="utf-8")
+    sys.stdout.write(text)
+    return 0
+
+
+def cmd_requests(args):
+    run_dir = Path(args.run_dir).resolve()
+    req_path = run_dir / "requests.jsonl"
+    lines = [json.loads(l) for l in req_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if args.since is not None:
+        lines = lines[args.since :]
+    text = json.dumps(lines, indent=2) + "\n"
+    if args.evidence:
+        Path(args.evidence).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.evidence).write_text(text, encoding="utf-8")
+    sys.stdout.write(text)
+    return 0
+
+
+def cmd_cleanup(args):
+    run_dir = Path(args.run_dir).resolve()
+    killed_pid = None
+    pid_file = run_dir / "server.pid"
+    meta_file = run_dir / "meta.json"
+    pid = None
+    if pid_file.exists():
+        try:
+            pid = int(pid_file.read_text(encoding="utf-8").strip())
+        except ValueError:
+            pid = None
+    elif meta_file.exists():
+        try:
+            pid = int(json.loads(meta_file.read_text(encoding="utf-8")).get("pid"))
+        except Exception:
+            pid = None
+
+    if pid and is_pid_alive(pid):
+        try:
+            os.kill(pid, signal.SIGTERM)
+            deadline = time.time() + 5.0
+            while time.time() < deadline and is_pid_alive(pid):
+                time.sleep(0.1)
+            if is_pid_alive(pid):
+                os.kill(pid, signal.SIGKILL)
+            killed_pid = pid
+        except OSError:
+            pass
+
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+
+    print(json.dumps({"cleaned_run_dir": str(run_dir), "stopped_pid": killed_pid}, indent=2))
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog="snipeit-verify")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    p_srv = sub.add_parser("_serve")
+    p_srv.add_argument("--run-dir", required=True)
+    p_srv.add_argument("--port", type=int, default=0)
+
+    p_launch = sub.add_parser("launch", help="Start isolated HTTPS Snipe-IT verification server")
+    p_launch.add_argument("--run-dir", required=True)
+    p_launch.add_argument("--port", type=int, default=0)
+
+    p_doc = sub.add_parser("doctor", help="Read-only health check on the running verification instance")
+    p_doc.add_argument("--run-dir", required=True)
+
+    p_pwsh = sub.add_parser("pwsh", help="Run a PowerShell snippet against the verification instance")
+    p_pwsh.add_argument("--run-dir", required=True)
+    p_pwsh.add_argument("--command", default="")
+    p_pwsh.add_argument("--file", default="")
+    p_pwsh.add_argument("--feature", default="")
+    p_pwsh.add_argument("--evidence", default="")
+
+    p_mcp = sub.add_parser("mcp", help="Send JSON-RPC messages to mcp/SnipeitMcpServer.ps1 over stdio")
+    p_mcp.add_argument("--run-dir", required=True)
+    p_mcp.add_argument("--message", action="append", required=True)
+    p_mcp.add_argument("--tenant", choices=["primary", "secondary"], default="primary")
+    p_mcp.add_argument("--enable-writes", action="store_true")
+    p_mcp.add_argument("--feature", default="")
+    p_mcp.add_argument("--evidence", default="")
+
+    p_state = sub.add_parser("state", help="Inspect server-side persisted verification state")
+    p_state.add_argument("--run-dir", required=True)
+    p_state.add_argument("--tenant", choices=["primary", "secondary"], default=None)
+    p_state.add_argument("--evidence", default="")
+
+    p_req = sub.add_parser("requests", help="Inspect recorded HTTPS requests (tokens redacted)")
+    p_req.add_argument("--run-dir", required=True)
+    p_req.add_argument("--since", type=int, default=None)
+    p_req.add_argument("--evidence", default="")
+
+    p_clean = sub.add_parser("cleanup", help="Stop only the server owned by --run-dir and remove scratch dir")
+    p_clean.add_argument("--run-dir", required=True)
+
+    args = p.parse_args()
+    if args.cmd == "_serve":
+        serve_loop(Path(args.run_dir).resolve(), args.port)
+        return 0
+    if args.cmd == "launch":
+        return cmd_launch(args)
+    if args.cmd == "doctor":
+        return cmd_doctor(args)
+    if args.cmd == "pwsh":
+        return cmd_pwsh(args)
+    if args.cmd == "mcp":
+        return cmd_mcp(args)
+    if args.cmd == "state":
+        return cmd_state(args)
+    if args.cmd == "requests":
+        return cmd_requests(args)
+    if args.cmd == "cleanup":
+        return cmd_cleanup(args)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

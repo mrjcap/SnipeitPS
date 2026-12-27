@@ -130,10 +130,12 @@ function New-SnipeitAsset() {
 
         [parameter(ParameterSetName='Create asset',mandatory = $true)]
         [parameter(ParameterSetName='Checkout asset when creating',mandatory = $true)]
+        [ArgumentCompleter([SnipeitStatusCompleter])]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$status_id,
 
         [parameter(mandatory = $true)]
+        [ArgumentCompleter([SnipeitModelCompleter])]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$model_id,
 
@@ -148,6 +150,7 @@ function New-SnipeitAsset() {
         [string]$serial,
 
         [parameter(mandatory = $false)]
+        [ArgumentCompleter([SnipeitCompanyCompleter])]
         [Nullable[int]]$company_id,
 
         [parameter(mandatory = $false)]
@@ -166,9 +169,11 @@ function New-SnipeitAsset() {
         [Nullable[datetime]]$purchase_date,
 
         [parameter(mandatory = $false)]
+        [ArgumentCompleter([SnipeitSupplierCompleter])]
         [Nullable[int]]$supplier_id,
 
         [parameter(mandatory = $false)]
+        [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[int]]$rtd_location_id,
 
         [ValidateScript({ Test-Path $_ })]
@@ -191,6 +196,7 @@ function New-SnipeitAsset() {
         [Alias('CustomValues')]
         [hashtable] $customfields,
 
+        [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[int]]$location_id,
 
         [Nullable[bool]]$byod,

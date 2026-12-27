@@ -144,8 +144,10 @@ function Set-SnipeitAsset() {
 
         [string]$name,
 
+        [ArgumentCompleter([SnipeitStatusCompleter])]
         [object]$status_id,
 
+        [ArgumentCompleter([SnipeitModelCompleter])]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$model_id,
 
@@ -153,6 +155,7 @@ function Set-SnipeitAsset() {
 
         [Nullable[System.Int32]]$assigned_to,
 
+        [ArgumentCompleter([SnipeitCompanyCompleter])]
         [Nullable[System.Int32]]$company_id,
 
         [string]$serial,
@@ -166,12 +169,14 @@ function Set-SnipeitAsset() {
         [Nullable[datetime]]$purchase_date,
 
         [parameter(mandatory = $false)]
+        [ArgumentCompleter([SnipeitSupplierCompleter])]
         [Nullable[int]]$supplier_id,
 
         [Nullable[bool]]$requestable,
 
         [Nullable[bool]]$archived,
 
+        [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[System.Int32]]$rtd_location_id,
 
         [string]$notes,
@@ -196,6 +201,7 @@ function Set-SnipeitAsset() {
         [Parameter(Mandatory = $false)]
         [SnipeitSession]$Session,
 
+        [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[int]]$location_id,
 
         [Nullable[bool]]$byod,
@@ -212,10 +218,12 @@ function Set-SnipeitAsset() {
 
         [Nullable[datetime]]$last_checkin,
 
+        [ArgumentCompleter([SnipeitUserCompleter])]
         [Nullable[int]]$assigned_user,
 
         [Nullable[int]]$assigned_asset,
 
+        [ArgumentCompleter([SnipeitLocationCompleter])]
         [Nullable[int]]$assigned_location
     )
     begin{

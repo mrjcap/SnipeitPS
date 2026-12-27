@@ -71,7 +71,7 @@ To use saved credentials you can use Export-Clixml and Import-Clixml cmdlets.
 ```powershell
 Build credential with apikey value from secret vault (Microsoft.PowerShell.SecretManagement)
 $siteurl = "https://mysnipeitsite.url"
-$apikey = Get-SecretInfo -Name SnipeItApiKey
+$apikey = Get-Secret -Name SnipeItApiKey
 $siteCred = New-Object -Type PSCredential -Argumentlist $siteurl,$apikey
 Connect-SnipeitPS -siteCred $siteCred
 ```

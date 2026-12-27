@@ -110,8 +110,16 @@ function Get-SnipeitFile {
             $query = @{}
             if ($PSBoundParameters.ContainsKey('inline')) { $query['inline'] = [bool]$inline }
             if ($AsByteArray) {
-                $endpoint = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
-                $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
+                $pinnedSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+                if ($pinnedSession -is [System.Collections.IDictionary]) {
+                    $endpoint = Resolve-SnipeitSessionEndpoint -Session $pinnedSession -RequireCredentials
+                    $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')
+                    $pinnedApiKey = $endpoint.ApiKey
+                }
+                else {
+                    $baseUri = ([string]$pinnedSession.Url).Trim().TrimEnd('/')
+                    $pinnedApiKey = $pinnedSession.ApiKey
+                }
                 $fileUri = "$baseUri$script:SnipeitApiPrefix/$EntityType/$id/files/$file_id"
                 $fileUri += ConvertTo-GetParameter -InputObject $query
                 $tempPath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "snipeit_file_$([System.Guid]::NewGuid().ToString('N')).tmp")
@@ -122,8 +130,8 @@ function Get-SnipeitFile {
                         -Id $id `
                         -FileId $file_id `
                         -Force `
-                        -Session $endpoint.Session `
-                        -ApiKey $endpoint.ApiKey
+                        -Session $pinnedSession `
+                        -ApiKey $pinnedApiKey
 
                     $bytes = [System.IO.File]::ReadAllBytes($tempPath)
                     return [pscustomobject]@{

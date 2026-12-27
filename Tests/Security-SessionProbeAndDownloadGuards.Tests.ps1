@@ -309,6 +309,40 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
                 $script:allowedUri | Should -Be 'https://tenant-a.invalid/snipeit/api/v1/hardware/1/files/1'
                 $script:allowedAuth | Should -Be 'Bearer secret-key-subpath'
             }
+
+            It 'Rejects mismatched origin and base-path escape in Save-SnipeitApiFile even when explicit -ApiKey is provided' {
+                $sess = [SnipeitSession]::new('https://tenant-a.invalid/snipeit', (ConvertTo-TestSecureSecret 'secret-key-explicit'))
+                $dest = Join-Path $TestDrive 'blocked-explicit-key.bin'
+
+                { Save-SnipeitApiFile -Uri 'https://tenant-b.invalid/snipeit/api/v1/hardware/1/files/1' -OutFile $dest -Session $sess -ApiKey $sess.ApiKey } |
+                Should -Throw -ExpectedMessage '*origin*'
+
+                { Save-SnipeitApiFile -Uri 'https://tenant-a.invalid/other/api/v1/hardware/1/files/1' -OutFile $dest -Session $sess -ApiKey $sess.ApiKey } |
+                Should -Throw -ExpectedMessage '*base path*'
+
+                Should -Invoke Invoke-WebRequest -Times 0 -Exactly
+                Test-Path -LiteralPath $dest | Should -BeFalse
+            }
+
+            It 'Preserves session base-path WebSession scoping in Save-SnipeitApiFile when explicit -ApiKey is provided' {
+                $sess = [SnipeitSession]::new('https://tenant-a.invalid/snipeit', (ConvertTo-TestSecureSecret 'secret-key-subpath-explicit'))
+                $script:capturedBasePath = $null
+                Mock Get-SnipeitWebSession {
+                    param($Origin, $BasePath, $Token)
+                    $script:capturedBasePath = $BasePath
+                    return [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+                }
+                Mock Invoke-WebRequest {
+                    param($Uri, $Headers, $OutFile)
+                    [System.IO.File]::WriteAllBytes($OutFile, [byte[]]@(7, 8, 9))
+                    return [pscustomobject]@{ Headers = @{ 'Content-Type' = 'application/octet-stream' } }
+                }
+
+                $dest = Join-Path $TestDrive 'subpath-explicit-key.bin'
+                $res = Save-SnipeitApiFile -Uri 'https://tenant-a.invalid/snipeit/api/v1/hardware/1/files/1' -OutFile $dest -Session $sess -ApiKey $sess.ApiKey
+                $res.Length | Should -Be 3
+                $script:capturedBasePath | Should -Be '/snipeit'
+            }
         }
     }
 }

@@ -1,9 +1,9 @@
-﻿<#
+<#
 .SYNOPSIS
 Clears the in-memory cache for SnipeitPS.
 
 .DESCRIPTION
-Flushes cached entity lookups (models, categories, statuses, locations, companies, suppliers, and departments) used by argument completers and queries.
+Flushes cached entity lookups (models, categories, statuses, locations, companies, suppliers, departments, manufacturers, and users) used by argument completers and queries.
 
 .OUTPUTS
 
