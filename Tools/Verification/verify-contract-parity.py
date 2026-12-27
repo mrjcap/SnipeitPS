@@ -14,6 +14,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
@@ -365,111 +366,118 @@ def start_docker_snipeit(image: str, db_image: str):
     app_key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")
 
     cleanup_info = {"net": net, "db": db_name, "app": app_name}
+    run_label = f"snipeit-parity-run={suffix}"
 
     def run_cmd(cmd, **kwargs):
         return subprocess.run(cmd, check=True, capture_output=True, text=True, **kwargs)
 
-    print(f"[docker] Creating network {net} and launching {db_image} + {image}...", flush=True)
-    run_cmd(["docker", "network", "create", net])
-    run_cmd([
-        "docker", "run", "-d", "--name", db_name, "--network", net,
-        "-e", "MARIADB_ROOT_PASSWORD=rootparitypass",
-        "-e", "MARIADB_DATABASE=snipeit",
-        "-e", "MARIADB_USER=snipeit",
-        "-e", "MARIADB_PASSWORD=snipeitpass",
-        db_image,
-    ])
+    try:
+        print(f"[docker] Creating network {net} and launching {db_image} + {image}...", flush=True)
+        run_cmd(["docker", "network", "create", "--label", run_label, net])
+        run_cmd([
+            "docker", "run", "-d", "--name", db_name, "--network", net,
+            "--label", run_label,
+            "-e", "MARIADB_ROOT_PASSWORD=rootparitypass",
+            "-e", "MARIADB_DATABASE=snipeit",
+            "-e", "MARIADB_USER=snipeit",
+            "-e", "MARIADB_PASSWORD=snipeitpass",
+            db_image,
+        ])
 
-    deadline = time.time() + 120
-    while time.time() < deadline:
-        r = subprocess.run(
-            ["docker", "exec", db_name, "mariadb-admin", "ping", "-h", "127.0.0.1", "-usnipeit", "-psnipeitpass"],
-            capture_output=True, text=True,
-        )
-        if r.returncode == 0:
-            break
-        time.sleep(2)
-    else:
-        raise RuntimeError("Timed out waiting for MariaDB container readiness")
-
-    import socket as _sock
-    with _sock.socket(_sock.AF_INET, _sock.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        host_port = s.getsockname()[1]
-    real_url = f"http://127.0.0.1:{host_port}"
-
-    run_cmd([
-        "docker", "run", "-d", "--name", app_name, "--network", net,
-        "-p", f"127.0.0.1:{host_port}:80",
-        "-e", "APP_ENV=production",
-        "-e", "APP_DEBUG=false",
-        "-e", "APP_FORCE_TLS=false",
-        "-e", "SESSION_SECURE_COOKIE=false",
-        "-e", f"APP_KEY={app_key}",
-        "-e", f"APP_URL={real_url}",
-        "-e", "APP_TIMEZONE=UTC",
-        "-e", "APP_LOCALE=en-US",
-        "-e", "DB_CONNECTION=mysql",
-        "-e", f"DB_HOST={db_name}",
-        "-e", "DB_PORT=3306",
-        "-e", "DB_DATABASE=snipeit",
-        "-e", "DB_USERNAME=snipeit",
-        "-e", "DB_PASSWORD=snipeitpass",
-        "-e", "MAIL_MAILER=log",
-        "-e", "SESSION_DRIVER=file",
-        "-e", "CACHE_DRIVER=file",
-        "-e", "PRIVATE_FILESYSTEM_DISK=local",
-        "-e", "PUBLIC_FILESYSTEM_DISK=local_public",
-        image,
-    ])
-
-    no_redir_opener = urllib.request.build_opener(_NoRedirectHandler())
-
-    print(f"[docker] Waiting for Snipe-IT HTTP on {real_url}...", flush=True)
-    deadline = time.time() + 180
-    while time.time() < deadline:
-        try:
-            req = urllib.request.Request(f"{real_url}/api/v1/statuslabels", headers={"Accept": "application/json"})
-            with no_redir_opener.open(req, timeout=3) as resp:
-                if resp.status in (200, 302, 401, 403):
-                    break
-        except urllib.error.HTTPError as exc:
-            if exc.code in (200, 301, 302, 401, 403, 500):
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            r = subprocess.run(
+                ["docker", "exec", db_name, "mariadb-admin", "ping", "-h", "127.0.0.1", "-usnipeit", "-psnipeitpass"],
+                capture_output=True, text=True,
+            )
+            if r.returncode == 0:
                 break
-        except Exception:
-            pass
-        time.sleep(2)
-    else:
-        logs = subprocess.run(["docker", "logs", "--tail", "40", app_name], capture_output=True, text=True).stdout
-        raise RuntimeError(f"Timed out waiting for Snipe-IT container HTTP readiness. Logs:\n{logs}")
+            time.sleep(2)
+        else:
+            raise RuntimeError("Timed out waiting for MariaDB container readiness")
 
-    print("[docker] Ensuring migrations and Passport OAuth keys...", flush=True)
-    run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "migrate", "--force"])
-    run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "passport:keys", "--force"])
-    subprocess.run(
-        ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true; chmod 660 /var/www/html/storage/oauth-public.key /var/www/html/storage/oauth-private.key /var/lib/snipeit/keys/oauth-*.key 2>/dev/null || true"],
-        check=True, capture_output=True, text=True,
-    )
+        import socket as _sock
+        with _sock.socket(_sock.AF_INET, _sock.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            host_port = s.getsockname()[1]
+        real_url = f"http://127.0.0.1:{host_port}"
 
-    print("[docker] Seeding superuser, Passport personal access token, and baseline fixtures...", flush=True)
-    boot = subprocess.run(
-        ["docker", "exec", "-i", app_name, "php"],
-        input=BOOTSTRAP_PHP,
-        capture_output=True,
-        text=True,
-    )
-    json_lines = [ln.strip() for ln in boot.stdout.splitlines() if ln.strip().startswith("{")]
-    if boot.returncode != 0 or not json_lines:
-        raise RuntimeError(
-            f"Snipe-IT PHP bootstrap failed (rc={boot.returncode}).\nSTDOUT:\n{boot.stdout}\nSTDERR:\n{boot.stderr}"
+        run_cmd([
+            "docker", "run", "-d", "--name", app_name, "--network", net,
+            "--label", run_label,
+            "-p", f"127.0.0.1:{host_port}:80",
+            "-e", "APP_ENV=production",
+            "-e", "APP_DEBUG=false",
+            "-e", "APP_FORCE_TLS=false",
+            "-e", "SESSION_SECURE_COOKIE=false",
+            "-e", f"APP_KEY={app_key}",
+            "-e", f"APP_URL={real_url}",
+            "-e", "APP_TIMEZONE=UTC",
+            "-e", "APP_LOCALE=en-US",
+            "-e", "DB_CONNECTION=mysql",
+            "-e", f"DB_HOST={db_name}",
+            "-e", "DB_PORT=3306",
+            "-e", "DB_DATABASE=snipeit",
+            "-e", "DB_USERNAME=snipeit",
+            "-e", "DB_PASSWORD=snipeitpass",
+            "-e", "MAIL_MAILER=log",
+            "-e", "SESSION_DRIVER=file",
+            "-e", "CACHE_DRIVER=file",
+            "-e", "PRIVATE_FILESYSTEM_DISK=local",
+            "-e", "PUBLIC_FILESYSTEM_DISK=local_public",
+            image,
+        ])
+
+        no_redir_opener = urllib.request.build_opener(_NoRedirectHandler())
+
+        print(f"[docker] Waiting for Snipe-IT HTTP on {real_url}...", flush=True)
+        deadline = time.time() + 180
+        while time.time() < deadline:
+            try:
+                req = urllib.request.Request(f"{real_url}/api/v1/statuslabels", headers={"Accept": "application/json"})
+                with no_redir_opener.open(req, timeout=3) as resp:
+                    if resp.status in (200, 302, 401, 403):
+                        break
+            except urllib.error.HTTPError as exc:
+                if exc.code in (200, 301, 302, 401, 403, 500):
+                    break
+            except Exception:
+                pass
+            time.sleep(2)
+        else:
+            logs = subprocess.run(["docker", "logs", "--tail", "40", app_name], capture_output=True, text=True).stdout
+            raise RuntimeError(f"Timed out waiting for Snipe-IT container HTTP readiness. Logs:\n{logs}")
+
+        print("[docker] Ensuring migrations and Passport OAuth keys...", flush=True)
+        run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "migrate", "--force"])
+        run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "passport:keys", "--force"])
+        subprocess.run(
+            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true; chmod 660 /var/www/html/storage/oauth-public.key /var/www/html/storage/oauth-private.key /var/lib/snipeit/keys/oauth-*.key 2>/dev/null || true"],
+            check=True, capture_output=True, text=True,
         )
-    subprocess.run(
-        ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true"],
-        check=True, capture_output=True, text=True,
-    )
-    seeded = json.loads(json_lines[-1])
-    version = seeded.get("snipeit_version") or "unknown"
-    return real_url, seeded, version, cleanup_info
+
+        print("[docker] Seeding superuser, Passport personal access token, and baseline fixtures...", flush=True)
+        boot = subprocess.run(
+            ["docker", "exec", "-i", app_name, "php"],
+            input=BOOTSTRAP_PHP,
+            capture_output=True,
+            text=True,
+        )
+        json_lines = [ln.strip() for ln in boot.stdout.splitlines() if ln.strip().startswith("{")]
+        if boot.returncode != 0 or not json_lines:
+            raise RuntimeError(
+                f"Snipe-IT PHP bootstrap failed (rc={boot.returncode}).\nSTDOUT:\n{boot.stdout}\nSTDERR:\n{boot.stderr}"
+            )
+        subprocess.run(
+            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true"],
+            check=True, capture_output=True, text=True,
+        )
+        seeded = json.loads(json_lines[-1])
+        version = seeded.get("snipeit_version") or "unknown"
+        return real_url, seeded, version, cleanup_info
+    except BaseException:
+        teardown_docker(cleanup_info)
+        raise
 
 
 def teardown_docker(cleanup_info: dict):
@@ -483,6 +491,11 @@ def teardown_docker(cleanup_info: dict):
 
 
 def main():
+    def _handle_sigterm(_signum, _frame):
+        raise SystemExit(143)
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
+
     p = argparse.ArgumentParser(description="Verify Snipe-IT v1 REST contract parity between snipeit-verify and a real Snipe-IT server.")
     p.add_argument("--docker", action="store_true", help="Launch ephemeral MariaDB + snipe/snipe-it Docker containers for parity.")
     p.add_argument("--image", default="snipe/snipe-it:latest", help="Snipe-IT Docker image (default: snipe/snipe-it:latest).")

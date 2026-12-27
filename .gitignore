@@ -16,6 +16,7 @@ Thumbs.db
 graphify-out/
 .agents/agents/*/*.md
 .agents/rules/*.md
+!.agents/rules/snipeitps-invariants.md
 .agents/skills/*/*/*.md
 .agents/skills/*/*.md
 .agents/skills/*/*/*.*
@@ -30,6 +31,8 @@ graphify-out/
 !.agents/skills/verify-session-isolation/*.md
 !.agents/skills/verify-session-isolation/scripts/
 !.agents/skills/verify-session-isolation/scripts/check-session-isolation
+!.agents/skills/triage-contract-parity/
+!.agents/skills/triage-contract-parity/*.md
 .pi/*.*
 docs/*/*/*.md
 /docs/adr/

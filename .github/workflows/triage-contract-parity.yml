@@ -1,0 +1,91 @@
+name: Contract Parity Drift Triage
+
+on:
+  workflow_run:
+    workflows: ["SnipeitPS Verification Gates"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  triage-contract-parity:
+    name: File Diagnostic Issue on Real Snipe-IT Parity Drift
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download contract-parity artifact and check for parity failure
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/parity
+          if ! gh run download "$RUN_ID" -R "$REPO" -n snipeit-contract-parity -D /tmp/parity 2>/dev/null; then
+            echo "No snipeit-contract-parity artifact for run $RUN_ID; exiting cleanly."
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("/tmp/parity/contract-parity.json").read_text(encoding="utf-8"))
+          if report.get("parity_passed"):
+              print("failed=false")
+          else:
+              failed_probes = [
+                  name for name, comp in report.get("comparisons", {}).items()
+                  if not comp.get("parity_ok")
+              ]
+              lines = [
+                  f"Real Snipe-IT contract parity failed against `{report.get('real_image')}` (`{report.get('real_version')}`).",
+                  "",
+                  f"- **Workflow Run**: {report.get('run_url') or ''}",
+                  f"- **Probes Passed**: `{report.get('probes_passed')}/{report.get('probes_total')}`",
+                  f"- **Failing Probes**: {', '.join(f'`{p}`' for p in failed_probes) or '(bootstrap failure)'}",
+                  "",
+                  "### Probe Diffs",
+                  "",
+                  "```json",
+                  json.dumps(
+                      {p: report["comparisons"][p] for p in failed_probes},
+                      indent=2,
+                  ),
+                  "```",
+                  "",
+                  "### Next Step (3-Way Triage)",
+                  "Follow `.agents/skills/triage-contract-parity/SKILL.md` to classify each mismatch as:",
+                  "1. **Upstream Snipe-IT API drift** (keep issue open; review `SnipeitPS/Public/*.ps1` manually)",
+                  "2. **Local test-double drift** (open Draft PR scoped to `.agents/skills/verify-snipeitps/scripts/snipeit-verify`)",
+                  "3. **Docker bootstrap drift** (open Draft PR scoped to `Tools/Verification/verify-contract-parity.py`, max 2 retries)",
+              ]
+              Path("/tmp/parity/issue-body.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+              print("failed=true")
+              print(f"version={report.get('real_version', 'unknown')}")
+          PY
+          if [ -f /tmp/parity/issue-body.md ]; then
+            sed -i "s|- \*\*Workflow Run\*\*: |- **Workflow Run**: $RUN_URL|" /tmp/parity/issue-body.md
+          fi
+
+      - name: Create or update deduplicated contract-parity-drift issue
+        if: steps.inspect.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.inspect.outputs.version }}
+        run: |
+          gh label create "contract-parity-drift" --color "BF616A" --description "Mismatch between snipeit-verify and real Snipe-IT container" -R "$REPO" 2>/dev/null || true
+          EXISTING="$(gh issue list -R "$REPO" --label "contract-parity-drift" --state open --json number -q '.[0].number')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" -R "$REPO" --body-file /tmp/parity/issue-body.md
+          else
+            gh issue create -R "$REPO" \
+              --title "Contract parity drift detected against Snipe-IT ($VERSION)" \
+              --label "contract-parity-drift" \
+              --body-file /tmp/parity/issue-body.md
+          fi

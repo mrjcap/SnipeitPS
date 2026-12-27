@@ -43,20 +43,24 @@ COVERED_FILES=(
 
 usage() {
   cat <<'EOF'
-Usage: check-formal-verification [--drift | --tlc | --verify-code | --replay-bug | --all]
+Usage: check-formal-verification [--drift | --strict-drift | --tlc | --verify-code | --replay-bug | --all] [--strict | --strict-drift]
 
-  --drift        Check whether any of the 21 formally covered files changed since SYNC_COMMIT.
-  --tlc          Run pinned TLC (tla2tools.jar v1.7.4, -workers 1 -fp 0 -lncheck final) on all
-                 5 TLA+ specs in spec/ (SessionIsolation, CacheFencing, FileDownload,
-                 WebSessionPool, Throttle).
-  --verify-code  Verify in pwsh that real SnipeitPS code enforces all 11 guards assumed by the
-                 five TLA+ models (exits non-zero if any guard regressed).
-  --replay-bug   Deterministically replay the 3 historical counterexamples (split-lock paginate,
-                 same-origin single-step token swap, explicit -ApiKey origin bypass) against
-                 real SnipeitPS code.
-  --all          Run --drift, --verify-code, --replay-bug, and --tlc (default).
+  --drift         Check whether any of the 21 formally covered files changed since SYNC_COMMIT
+                  (advisory exit 0 unless --strict / --strict-drift is also passed).
+  --strict-drift  Same as --drift --strict (exits 1 if any covered file drifted).
+  --tlc           Run pinned TLC (tla2tools.jar v1.7.4, -workers 1 -fp 0 -lncheck final) on all
+                  5 TLA+ specs in spec/ (SessionIsolation, CacheFencing, FileDownload,
+                  WebSessionPool, Throttle).
+  --verify-code   Verify in pwsh that real SnipeitPS code enforces all 11 guards assumed by the
+                  five TLA+ models (exits non-zero if any guard regressed).
+  --replay-bug    Deterministically replay the 3 historical counterexamples (split-lock paginate,
+                  same-origin single-step token swap, explicit -ApiKey origin bypass) against
+                  real SnipeitPS code.
+  --all           Run --drift, --verify-code, --replay-bug, and --tlc (default).
 EOF
 }
+
+STRICT_DRIFT=0
 
 ensure_tla2tools() {
   local jar="${TLA2TOOLS:-$HOME/.local/share/tla2tools/tla2tools.jar}"
@@ -77,7 +81,7 @@ run_drift() {
   echo "=== Sync-commit drift check (baseline: $SYNC_COMMIT) ==="
   local changed_committed changed_working
   changed_committed="$(git -C "$REPO_ROOT" diff --name-only "$SYNC_COMMIT"..HEAD -- "${COVERED_FILES[@]}" 2>/dev/null || true)"
-  changed_working="$(git -C "$REPO_ROOT" diff --name-only -- "${COVERED_FILES[@]}" 2>/dev/null || true)"
+  changed_working="$(git -C "$REPO_ROOT" diff --name-only HEAD -- "${COVERED_FILES[@]}" 2>/dev/null || true)"
   if [ -z "$changed_committed" ] && [ -z "$changed_working" ]; then
     echo "IN SYNC: no covered files changed since $SYNC_COMMIT."
     return 0
@@ -85,6 +89,10 @@ run_drift() {
   echo "DRIFT DETECTED in covered files (confirm models match code before advancing SYNC_COMMIT):"
   [ -n "$changed_committed" ] && printf '  [committed] %s\n' $changed_committed
   [ -n "$changed_working" ] && printf '  [working]   %s\n' $changed_working
+  if [ "$STRICT_DRIFT" -eq 1 ]; then
+    echo "ERROR: strict drift check failed (re-verify models and advance SYNC_COMMIT)." >&2
+    return 1
+  fi
   return 0
 }
 
@@ -512,7 +520,33 @@ run_tlc() {
   return 0
 }
 
-mode="${1:---all}"
+mode=""
+for arg in "$@"; do
+  case "$arg" in
+    --drift|--verify-code|--replay-bug|--tlc|--all)
+      mode="$arg"
+      ;;
+    --strict)
+      STRICT_DRIFT=1
+      ;;
+    --strict-drift)
+      STRICT_DRIFT=1
+      if [ -z "$mode" ]; then
+        mode="--drift"
+      fi
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+mode="${mode:---all}"
 case "$mode" in
   --drift)
     run_drift
@@ -531,12 +565,5 @@ case "$mode" in
     run_verify_code
     run_replay_bug
     run_tlc
-    ;;
-  -h|--help)
-    usage
-    ;;
-  *)
-    usage >&2
-    exit 2
     ;;
 esac

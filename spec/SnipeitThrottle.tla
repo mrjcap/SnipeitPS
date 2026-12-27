@@ -2,8 +2,8 @@
 EXTENDS Naturals, Sequences, FiniteSets
 
 \* Formal model of Wait-SnipeitSessionThrottle.ps1 across all three throttle modes
-\* (Burst, Constant, Adaptive) with 3 concurrent callers contending on a single
-\* session lock + Queue[long] (Limit = 2 requests per Period = 2 ticks, Threshold = 50%).
+\* (Burst, Constant, Adaptive) with 4 concurrent callers contending on a single
+\* session lock + Queue[long] (Limit = 3 requests per Period = 4 ticks, Unthrottled = 1).
 \*
 \* Verifies:
 \*   1. RateLimitNeverExceeded: across Burst, Constant, and Adaptive modes, no sliding

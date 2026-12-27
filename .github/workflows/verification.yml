@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -MinimumVersion 5.5.0 -Force -Scope CurrentUser
+          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser
           Install-Module -Name PSScriptAnalyzer -MinimumVersion 1.22.0 -Force -Scope CurrentUser
 
       - name: Run style, PSScriptAnalyzer & zero-comment ratchet
@@ -62,8 +62,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run 5 TLA+ models (safety + WF_vars liveness), 11 code guards & 3 replays
-        run: ./spec/check-formal-verification --all
+      - name: Run 5 TLA+ models (safety + WF_vars liveness), 11 code guards, strict drift & 3 replays
+        run: ./spec/check-formal-verification --all --strict-drift
 
   live-harness:
     name: End-to-End HTTPS & MCP Harness (verify-snipeitps)
