@@ -1,5 +1,7 @@
 BeforeDiscovery {
-    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+    if (-not (Get-Module -Name SnipeitPS)) {
+        Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1"
+    }
     $cases = @(
         @{ Command='Get-SnipeitMaintenanceType'; Inputs=@{}; Method='GET'; Route='maintenance-types'; Fields=@{} },
         @{ Command='Get-SnipeitMaintenanceType'; Inputs=@{id=2 }; Method='GET'; Route='maintenance-types/2'; Fields=@{} },

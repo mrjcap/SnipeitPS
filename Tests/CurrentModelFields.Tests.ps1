@@ -1,4 +1,4 @@
-BeforeDiscovery { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force }
+BeforeDiscovery { if (-not (Get-Module -Name SnipeitPS)) { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" } }
 Describe 'Current model requestability and default purchase costs' {
     InModuleScope SnipeitPS {
         BeforeEach {

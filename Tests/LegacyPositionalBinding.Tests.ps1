@@ -1,5 +1,7 @@
 BeforeDiscovery {
-    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+    if (-not (Get-Module -Name SnipeitPS)) {
+        Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1"
+    }
     $legacyPositions = @'
 Get-SnipeitAccessoryOwner|__AllParameterSets|id,Session
 Get-SnipeitActivity|__AllParameterSets|search,target_type,target_id,item_type,item_id,action_type,limit,offset,Session

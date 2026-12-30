@@ -1,4 +1,4 @@
-BeforeDiscovery { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force }
+BeforeDiscovery { if (-not (Get-Module -Name SnipeitPS)) { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" } }
 Describe 'Parameters found during the current API family re-audit' {
     InModuleScope SnipeitPS {
         BeforeEach {
