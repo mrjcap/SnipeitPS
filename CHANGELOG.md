@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/), and this project
 adheres to [Semantic Versioning](http://semver.org/).
 
+## [v2.0.4] - 2026-12-30
+
+### Added
+
+- Add lazy C# hot-path accelerator (`Get-SnipeitFastRuntime`) with `ThreadLocal<SHA256>`, bounded base-URL
+  caching, and completer acceleration (#57).
+- Add formal verification suite under `spec/` (`check-formal-verification`: 5 TLA+ models with `WF_vars`
+  liveness, 11 real-code guards, 3 historical replays, and strict drift gating), E2E loopback HTTPS/MCP
+  harness (`verify-snipeitps`), and real Snipe-IT Docker contract parity (#60, #71).
+- Add `Windows PowerShell 5.1 (.NET 4.8) Smoke Test` (`windows-latest`) and label-gated `Live Snipe-IT Docker
+  Integration Suite` (`Tools/Verification/run-docker-integration.py` with raw-TCP TLS proxy and temporary CA)
+  to `.github/workflows/verification.yml` (#72).
+- Add shared private helpers `Resolve-SnipeitValidatedRequestUri`, `ConvertFrom-SnipeitApiKey`,
+  `Read-SnipeitHttpErrorBody`, and `Copy-SnipeitSessionThrottle` (#73).
+
+### Changed
+
+- Remove 5 unused private legacy-override wrapper files while keeping `Expand-SnipeitMethodResponse.ps1` and
+  defensive `legacyUrl`/`legacyApiKey` guards (#73).
+- Stream 81 simple buffered public cmdlets directly without `$result` buffering, pin pipeline sessions in
+  `begin {}` across 28 public cmdlets, wire hardened `Test-SnipeitAlias` across all 37 aliased cmdlets, and
+  add `[ValidateRange(1, [int]::MaxValue)]` to `Get-SnipeitFile` and `Save-SnipeitFile` IDs (#74).
+- Pre-load `SnipeitPS` once in `Tests/Support/Invoke-SnipeitOfflineTest.ps1`, guard 122 `BeforeDiscovery`
+  imports, and drop 7 redundant `BeforeAll -Force` reloads, cutting discovery from 37.12s to 9.69s (#75).
+- Upgrade GitHub Actions verification workflows to Node 24 action versions (#61).
+
+### Fixed
+
+- Harden single-lock session pinning across pagination, `Set-SnipeitFieldsetOrder`, `New-SnipeitAssetLabel`,
+  `New-SnipeitAssetMaintenance`, `Reset-SnipeitAssetOwner`, and `Send-SnipeitMultipart` (#59, #65, #68, #69).
+- Harden `mcp/SnipeitMcpServer.ps1` for JSON-RPC `-32700` parse errors, `-32600` non-object rejection, silent
+  notifications, `id = 0` preservation, allowlist-before-connect ordering, and required-arg checks (#62, #67).
+- Harden `Resolve-SnipeitValidatedBaseUrl` percent-sequence validation and idempotence (#63), deep-clone
+  non-hashtable `IDictionary` and non-array `IList` defaults in `Get-ParameterValue` (#64), and add
+  `-ErrorAction Stop` to `Save-SnipeitBackup -Latest` pre-flight lookup (#70).
+- Use `[Math]::Ceiling` for Constant-mode throttle interval rounding and harden Adaptive throttle,
+  cache/completer isolation, and module teardown guards (#56, #66).
+- Fix falsy-`0` `asset_ids` validation guard in `New-SnipeitAssetMaintenance` (#75) and live integration
+  label-settings bootstrap and `AfterAll` teardown order (#72).
+
+### Validation and scope
+
+- Exported functions remain at 194.
+- Source passed 2,678 offline Pester tests (including `Measure-NoCodeComment` ceiling `0` and
+  `Documentation.Tests.ps1`), 5/5 TLA+ models (`TLC v1.7.4`), 11/11 real-code guards, and 3/3 replays.
+- Verified in GitHub Actions on `windows-latest` (Windows PowerShell 5.1 `.NET 4.8` smoke test), real Snipe-IT
+  Docker contract parity, and live HTTPS Docker integration suite (141/141 passing on Snipe-IT `v8.8.7`).
+- PowerShell Gallery has not been updated by this PR.
+
 ## [v2.0.3] - 2026-12-16
 
 ### Added

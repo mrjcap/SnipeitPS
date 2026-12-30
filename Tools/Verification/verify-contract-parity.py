@@ -179,7 +179,7 @@ def http_json(base_url: str, path: str, method: str = "GET", token: str = None, 
     headers = {
         "Accept": "application/json",
         "X-Requested-With": "XMLHttpRequest",
-        "User-Agent": "SnipeitPS/2.0.3",
+        "User-Agent": "SnipeitPS/2.0.4",
     }
     if token is not None:
         headers["Authorization"] = f"Bearer {token}"
