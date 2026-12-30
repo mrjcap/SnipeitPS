@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Run 5 TLA+ models (safety + WF_vars liveness), 11 code guards, strict drift & 3 replays
         run: ./spec/check-formal-verification --all --strict-drift
