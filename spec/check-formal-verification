@@ -19,10 +19,10 @@ MODELS=(
 
 COVERED_FILES=(
   "SnipeitPS/Public/Connect-SnipeitPS.ps1"
-  "SnipeitPS/Private/Enter-SnipeitLegacyOverride.ps1"
-  "SnipeitPS/Private/Exit-SnipeitLegacyOverride.ps1"
-  "SnipeitPS/Private/Set-SnipeitPSLegacyUrl.ps1"
-  "SnipeitPS/Private/Set-SnipeitPSLegacyApiKey.ps1"
+  "SnipeitPS/Private/Resolve-SnipeitValidatedRequestUri.ps1"
+  "SnipeitPS/Private/ConvertFrom-SnipeitApiKey.ps1"
+  "SnipeitPS/Private/Read-SnipeitHttpErrorBody.ps1"
+  "SnipeitPS/Private/Copy-SnipeitSessionThrottle.ps1"
   "SnipeitPS/Private/Resolve-SnipeitSessionEndpoint.ps1"
   "SnipeitPS/Private/Resolve-SnipeitPinnedSession.ps1"
   "SnipeitPS/Private/Invoke-SnipeitMethod.ps1"

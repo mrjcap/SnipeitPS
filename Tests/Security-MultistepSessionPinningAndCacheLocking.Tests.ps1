@@ -121,7 +121,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     param($Uri, $Headers)
                     $script:pageRequests.Add("$Uri [$($Headers['Authorization'])]")
                     if ([string]$Uri -notmatch 'offset=1') {
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                         return [pscustomobject]@{
                             total = 2
                             rows  = @([pscustomobject]@{ id = 1; name = 'TenantA-Page1' })
@@ -148,7 +148,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     param($Uri, $Headers)
                     $script:selectRequests.Add("$Uri [$($Headers['Authorization'])]")
                     if ([string]$Uri -match 'page=1') {
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                         return [pscustomobject]@{
                             results    = @([pscustomobject]@{ id = 10; text = 'A-1' })
                             pagination = [pscustomobject]@{ more = $true }
@@ -361,7 +361,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
             InModuleScope 'SnipeitPS' -Parameters @{ Command = $Command; Arguments = $Arguments; Mutation = $Mutation; Route = $Route } {
                 param($Command, $Arguments, $Mutation, $Route)
                 Mock Invoke-RestMethod {
-                    Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                    $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                     [pscustomobject]@{ total = 1; rows = @([pscustomobject]@{ id = 8; filename = 'example.pdf' }) }
                 } -ParameterFilter { $Method -eq 'GET' }
                 Mock Invoke-RestMethod {
@@ -382,7 +382,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
             InModuleScope 'SnipeitPS' {
                 Mock Invoke-RestMethod {
                     if ([string]$Uri -like '*/components/7/adjust-quantity') {
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                     }
                     if ($Method -eq 'GET') { return [pscustomobject]@{ id = 7; qty = 5 } }
                     [pscustomobject]@{ status = 'success'; payload = $null }
@@ -415,7 +415,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     param($Uri, $Method, $Headers)
                     $script:syncCalls.Add("$Method $Uri [$($Headers['Authorization'])]")
                     if ($Method -eq 'GET' -and [string]$Uri -like '*/hardware/bytag/TAG-001*') {
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                         return [pscustomobject]@{ id = 42; asset_tag = 'TAG-001'; assigned_to = $null; components = @() }
                     }
                     if ($Method -eq 'GET' -and [string]$Uri -like '*/hardware/42*') {
@@ -450,7 +450,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     $res = & $origPin @PSBoundParameters
                     if (-not $script:bkSwitched) {
                         $script:bkSwitched = $true
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                     }
                     return $res
                 }
@@ -486,7 +486,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     param($Uri, $Headers)
                     $script:hopCalls.Add("$Uri [$($Headers['Authorization'])]")
                     if ([string]$Uri -like 'https://tenant-a.invalid/api/v1/hardware/2*') {
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                         return [pscustomobject]@{ id = 2; assigned_to = [pscustomobject]@{ type = 'asset'; id = 3 } }
                     }
                     if ([string]$Uri -like 'https://tenant-a.invalid/api/v1/hardware/3*') {
@@ -545,7 +545,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     $res = & $origPin @PSBoundParameters
                     if (-not $script:compSwitched) {
                         $script:compSwitched = $true
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                     }
                     return $res
                 }
@@ -553,7 +553,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                 try {
                     $completer = ('SnipeitModelCompleter' -as [type])::new()
                     $first = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{}))
-                    Exit-SnipeitLegacyOverride
+                    $script:SnipeitPSSession['legacyUrl'] = $null; $script:SnipeitPSSession['legacyApiKey'] = $null
                     $second = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{}))
                 }
                 finally {
@@ -690,7 +690,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                     $res = & $origPin @PSBoundParameters
                     if (-not $script:boundSwitched) {
                         $script:boundSwitched = $true
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = (ConvertTo-SecureString 'secret-key-c' -AsPlainText -Force)
                     }
                     return $res
                 }
@@ -698,7 +698,7 @@ Describe 'Multi-step session pinning and SnipeitCache lock isolation' {
                 try {
                     $completer = ('SnipeitModelCompleter' -as [type])::new()
                     $res = @($completer.CompleteArgument('Get-SnipeitAsset', 'model_id', '', $null, @{ Session = $script:SnipeitPSSession }))
-                    Exit-SnipeitLegacyOverride
+                    $script:SnipeitPSSession['legacyUrl'] = $null; $script:SnipeitPSSession['legacyApiKey'] = $null
                 }
                 finally {
                     Set-Item Function:script:Resolve-SnipeitPinnedSession -Value $origPin

@@ -20,9 +20,9 @@ EXTENDS Sequences, Naturals
 \*
 \* Code correspondence (target revision on feat/lamport-verification-revisions):
 \*   - ConnectSwitch:            SnipeitPS/Public/Connect-SnipeitPS.ps1:171-189
-\*   - EnterLegacyBoth:          SnipeitPS/Private/Enter-SnipeitLegacyOverride.ps1:53-64
-\*   - EnterLegacyUrlOnly:       SnipeitPS/Private/Set-SnipeitPSLegacyUrl.ps1:25
-\*   - ExitLegacy:               SnipeitPS/Private/Exit-SnipeitLegacyOverride.ps1:17-24
+\*   - EnterLegacyBoth:          Direct legacyUrl/legacyApiKey dict state (wrappers removed; Connect-SnipeitPS clears)
+\*   - EnterLegacyUrlOnly:       Direct legacyUrl-only dict state (wrapper removed)
+\*   - ExitLegacy:               Direct legacyUrl/legacyApiKey clear (Connect-SnipeitPS clears on switch)
 \*   - EndpointAllowed/Eff*:     SnipeitPS/Private/Resolve-SnipeitSessionEndpoint.ps1:66-155
 \*   - PinSession:               SnipeitPS/Private/Resolve-SnipeitPinnedSession.ps1:45-145
 \*   - SingleStart/PaginateStart: SnipeitPS/Private/Invoke-SnipeitMethod.ps1:108-120
@@ -98,7 +98,7 @@ ConnectSwitch(t) ==
     /\ legKey' = "NONE"
     /\ UNCHANGED <<opKind, opPhase, opOrigin, opIntentKey, pinOrigin, pinKey, sent>>
 
-\* Enter-SnipeitLegacyOverride.ps1:53-64 — atomic -Url and -ApiKey for tenant t.
+\* Legacy override state transition (direct dict state; wrappers removed).
 EnterLegacyBoth(t) ==
     /\ t \in Tenants
     /\ (legOrigin # t.origin \/ legKey # t.key)
@@ -106,7 +106,7 @@ EnterLegacyBoth(t) ==
     /\ legKey' = t.key
     /\ UNCHANGED <<sessOrigin, sessKey, opKind, opPhase, opOrigin, opIntentKey, pinOrigin, pinKey, sent>>
 
-\* Set-SnipeitPSLegacyUrl.ps1:25 -> Enter-SnipeitLegacyOverride -Url o (without -ApiKey).
+\* Legacy URL-only override state transition (direct dict state; wrapper removed).
 EnterLegacyUrlOnly(o) ==
     /\ o \in Origins
     /\ legKey = "NONE"
@@ -114,7 +114,7 @@ EnterLegacyUrlOnly(o) ==
     /\ legOrigin' = o
     /\ UNCHANGED <<sessOrigin, sessKey, legKey, opKind, opPhase, opOrigin, opIntentKey, pinOrigin, pinKey, sent>>
 
-\* Exit-SnipeitLegacyOverride.ps1:17-24 — unconditionally clears legacyUrl and legacyApiKey.
+\* Legacy override clear transition (direct dict state / Connect-SnipeitPS switch).
 ExitLegacy ==
     /\ (legOrigin # "NONE" \/ legKey # "NONE")
     /\ legOrigin' = "NONE"
