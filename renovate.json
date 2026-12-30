@@ -1,0 +1,108 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests",
+    "schedule:earlyMondays"
+  ],
+  "labels": [
+    "dependencies"
+  ],
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "minimumReleaseAgePackageManagerSync": true,
+  "ignorePaths": [
+    "**/Tests/**",
+    "**/docs/**"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track PowerShell Gallery modules pinned in GitHub Actions workflows",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "Install-Module\\s+-Name\\s+(?<depName>[A-Za-z0-9._-]+)\\s+-(?:RequiredVersion|MinimumVersion)\\s+(?<currentValue>[0-9]+(?:\\.[0-9]+){1,3})"
+      ],
+      "datasourceTemplate": "nuget",
+      "registryUrlTemplate": "https://www.powershellgallery.com/api/v2",
+      "versioningTemplate": "nuget"
+    },
+    {
+      "customType": "regex",
+      "description": "Track ephemeral MariaDB test image in Tools/Verification Python harnesses",
+      "managerFilePatterns": [
+        "/^Tools/Verification/.+\\.py$/"
+      ],
+      "matchStrings": [
+        "--db-image\",\\s*default=\"(?<depName>mariadb):(?<currentValue>[0-9]+(?:\\.[0-9]+)*)\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions digest, patch, and minor updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "patch",
+        "minor"
+      ],
+      "groupName": "GitHub Actions (non-major)",
+      "groupSlug": "github-actions-non-major",
+      "addLabels": [
+        "github-actions"
+      ]
+    },
+    {
+      "description": "Group PowerShell Gallery CI tool non-major updates",
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Pester",
+        "PSScriptAnalyzer"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "groupName": "PowerShell CI tooling (non-major)",
+      "groupSlug": "powershell-ci-non-major",
+      "addLabels": [
+        "powershell-ci"
+      ]
+    },
+    {
+      "description": "Keep ephemeral MariaDB test container on major/minor tags without digest churn",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "mariadb"
+      ],
+      "pinDigests": false,
+      "addLabels": [
+        "docker"
+      ]
+    },
+    {
+      "description": "Require Dependency Dashboard approval for major updates",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "addLabels": [
+        "major-update"
+      ]
+    }
+  ]
+}
