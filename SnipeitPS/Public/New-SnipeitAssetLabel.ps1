@@ -48,6 +48,7 @@ function New-SnipeitAssetLabel {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
@@ -71,7 +72,7 @@ function New-SnipeitAssetLabel {
             if ($PSBoundParameters.ContainsKey('asset_ids') -and -not $PSBoundParameters.ContainsKey('asset_tags')) {
                 foreach ($aid in $asset_ids) {
                     try {
-                        $foundAsset = Get-SnipeitAsset -id $aid -Session $Session -ErrorAction Stop
+                        $foundAsset = Get-SnipeitAsset -id $aid -Session $effectiveSession -ErrorAction Stop
                         if ($foundAsset -and $foundAsset.asset_tag) {
                             $resolvedTags.Add($foundAsset.asset_tag)
                         }
@@ -96,7 +97,7 @@ function New-SnipeitAssetLabel {
             $Parameters = @{
                 Api     = "$script:SnipeitApiPrefix/hardware/labels"
                 Method  = 'Post'
-                Session = $Session
+                Session = $effectiveSession
                 Body    = $body
             }
 

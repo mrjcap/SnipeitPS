@@ -104,6 +104,7 @@ function Reset-SnipeitAssetOwner {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
@@ -140,7 +141,7 @@ function Reset-SnipeitAssetOwner {
                         Route       = "$script:SnipeitApiPrefix/hardware/{id}/checkin"
                         RouteTokens = @{ id = $asset_id }
                         Method      = 'Post'
-                        Session     = $Session
+                        Session     = $effectiveSession
                         Body        = $body
                     }
 
@@ -157,7 +158,7 @@ function Reset-SnipeitAssetOwner {
                         Route       = "$script:SnipeitApiPrefix/hardware/bytag/{tag}/checkin"
                         RouteTokens = @{ tag = $asset_tag }
                         Method      = 'Post'
-                        Session     = $Session
+                        Session     = $effectiveSession
                         Body        = $body
                     }
 
@@ -175,7 +176,7 @@ function Reset-SnipeitAssetOwner {
                     Api     = "$script:SnipeitApiPrefix/hardware/checkinbytag"
                     Route   = "$script:SnipeitApiPrefix/hardware/checkinbytag"
                     Method  = 'Post'
-                    Session = $Session
+                    Session = $effectiveSession
                     Body    = $body
                 }
 
