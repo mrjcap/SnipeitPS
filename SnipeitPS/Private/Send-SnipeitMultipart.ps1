@@ -42,7 +42,7 @@ function Send-SnipeitMultipart {
         }
     }
 
-    $null = Resolve-SnipeitSessionEndpoint -Session $Session -RequireCredentials
+    $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
 
     $boundary = "---------------------------$([System.Guid]::NewGuid().ToString('N'))"
     $crlf = "`r`n"
@@ -107,7 +107,7 @@ function Send-SnipeitMultipart {
             Body    = $bodyStream
         }
 
-        $response = Invoke-SnipeitHttpRequest -Request $req -Session $Session -LegacyErrors:$LegacyErrors
+        $response = Invoke-SnipeitHttpRequest -Request $req -Session $effectiveSession -LegacyErrors:$LegacyErrors
         if ($PreserveResponse) {
             return $response
         }
