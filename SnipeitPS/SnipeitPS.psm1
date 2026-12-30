@@ -86,7 +86,19 @@ $script:SnipeitFastRuntimeSyncRoot = [object]::new()
 
 $ExecutionContext.SessionState.Module.OnRemove = {
     if ($script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-        $script:SnipeitPSSession.Clear()
+        $removeLock = if ($null -ne $script:SnipeitPSSession.PSObject.Properties['SyncRoot'] -and $null -ne $script:SnipeitPSSession.SyncRoot) {
+            $script:SnipeitPSSession.SyncRoot
+        }
+        else {
+            $script:SnipeitPSSession
+        }
+        [System.Threading.Monitor]::Enter($removeLock)
+        try {
+            $script:SnipeitPSSession.Clear()
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($removeLock)
+        }
     }
     if ($null -ne $script:SnipeitWebSessionPool) {
         try {

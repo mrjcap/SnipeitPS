@@ -145,7 +145,7 @@ class SnipeitCache {
             if ($null -eq $val) {
                 if ([SnipeitCache]::Generation -eq $startGeneration -and [SnipeitCache]::Store.ContainsKey($key)) {
                     $existingEntry = [SnipeitCache]::Store[$key]
-                    if ($null -eq $existingEntry -or $existingEntry.IsExpired()) {
+                    if ($null -eq $existingEntry -or ([DateTime]::UtcNow -ge $existingEntry.ExpiresAt)) {
                         [SnipeitCache]::RemoveKeyUnsafe($key)
                     }
                 }
@@ -163,7 +163,7 @@ class SnipeitCache {
             }
             if ([SnipeitCache]::Store.ContainsKey($key)) {
                 $existingEntry = [SnipeitCache]::Store[$key]
-                if ($null -ne $existingEntry -and (-not $existingEntry.IsExpired())) {
+                if ($null -ne $existingEntry -and ([DateTime]::UtcNow -lt $existingEntry.ExpiresAt)) {
                     return $existingEntry.Value
                 }
                 [SnipeitCache]::RemoveKeyUnsafe($key)
