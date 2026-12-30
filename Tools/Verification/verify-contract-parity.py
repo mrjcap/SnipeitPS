@@ -527,15 +527,23 @@ def main():
             real_token = args.real_token
             real_version = "external"
             real_ctx = ssl._create_unverified_context() if args.insecure else ssl.create_default_context()
-            _, st_rows = http_json(real_url, "/api/v1/statuslabels?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
-            _, md_rows = http_json(real_url, "/api/v1/models?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
-            _, lc_rows = http_json(real_url, "/api/v1/locations?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
-            _, us_rows = http_json(real_url, "/api/v1/users?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
+            def _require_first_row_id(endpoint: str, status: int, body) -> int:
+                if status != 200:
+                    raise RuntimeError(f"External fixture lookup {endpoint} returned HTTP {status}: {body!r}")
+                rows = body.get("rows") if isinstance(body, dict) else None
+                if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict) or "id" not in rows[0]:
+                    raise RuntimeError(f"External fixture lookup {endpoint} returned empty or malformed rows: {body!r}")
+                return rows[0]["id"]
+
+            st_code, st_rows = http_json(real_url, "/api/v1/statuslabels?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
+            md_code, md_rows = http_json(real_url, "/api/v1/models?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
+            lc_code, lc_rows = http_json(real_url, "/api/v1/locations?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
+            us_code, us_rows = http_json(real_url, "/api/v1/users?limit=1", "GET", token=real_token, ssl_ctx=real_ctx)
             real_fixtures = {
-                "status_id": st_rows["rows"][0]["id"],
-                "model_id": md_rows["rows"][0]["id"],
-                "location_id": lc_rows["rows"][0]["id"],
-                "user_id": us_rows["rows"][0]["id"],
+                "status_id": _require_first_row_id("/api/v1/statuslabels?limit=1", st_code, st_rows),
+                "model_id": _require_first_row_id("/api/v1/models?limit=1", md_code, md_rows),
+                "location_id": _require_first_row_id("/api/v1/locations?limit=1", lc_code, lc_rows),
+                "user_id": _require_first_row_id("/api/v1/users?limit=1", us_code, us_rows),
             }
 
         print("[parity] Running 13 Snipe-IT v1 REST contract probes against snipeit-verify...", flush=True)
