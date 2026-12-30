@@ -44,6 +44,7 @@ function Set-SnipeitFieldsetOrder {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
@@ -53,7 +54,7 @@ function Set-SnipeitFieldsetOrder {
         }
 
         if ($PSCmdlet.ShouldProcess("Fieldset ID $id", $MyInvocation.MyCommand.Name)) {
-            $currentFields = @(Get-SnipeitFieldsetField -id $id -Session $Session -ErrorAction Stop)
+            $currentFields = @(Get-SnipeitFieldsetField -id $id -Session $effectiveSession -ErrorAction Stop)
             $currentFieldIds = [System.Collections.Generic.HashSet[int]]::new([int[]]($currentFields | ForEach-Object { $_.id }))
             $passedFieldIds = [System.Collections.Generic.HashSet[int]]::new([int[]]$item)
 
@@ -82,7 +83,7 @@ function Set-SnipeitFieldsetOrder {
                 Route            = "$script:SnipeitApiPrefix/fields/fieldsets/{id}/order"
                 RouteTokens      = @{ id = $id }
                 Method           = 'Post'
-                Session          = $Session
+                Session          = $effectiveSession
                 Body             = @{ item = $item }
                 PreserveResponse = $true
             }
