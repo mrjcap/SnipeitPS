@@ -24,8 +24,8 @@ jobs:
         shell: pwsh
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser
-          Install-Module -Name PSScriptAnalyzer -MinimumVersion 1.22.0 -Force -Scope CurrentUser
+          Install-Module -Name Pester -RequiredVersion 5.9.2 -Force -Scope CurrentUser
+          Install-Module -Name PSScriptAnalyzer -MinimumVersion 1.25.0 -Force -Scope CurrentUser
 
       - name: Run style, PSScriptAnalyzer & zero-comment ratchet
         shell: pwsh
@@ -111,7 +111,7 @@ jobs:
           [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
           Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser -SkipPublisherCheck
+          Install-Module -Name Pester -RequiredVersion 5.9.2 -Force -Scope CurrentUser -SkipPublisherCheck
 
       - name: Run accelerator and Windows runtime compatibility tests
         shell: powershell
@@ -128,7 +128,7 @@ jobs:
         shell: pwsh
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser
+          Install-Module -Name Pester -RequiredVersion 5.9.2 -Force -Scope CurrentUser
 
       - name: Run live integration tests against ephemeral Snipe-IT Docker container
         run: python3 ./Tools/Verification/run-docker-integration.py --install-ca --evidence-out "${{ runner.temp }}/docker-integration.json"
