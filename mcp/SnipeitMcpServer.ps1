@@ -120,12 +120,21 @@ while ($true) {
         $req = $line | ConvertFrom-Json
     }
     catch {
+        Send-McpMessage @{
+            jsonrpc = "2.0"
+            id      = $null
+            error   = @{
+                code    = -32700
+                message = "Parse error: $($_.Exception.Message)"
+            }
+        }
         continue
     }
 
-    $id = $req.id
-    $method = $req.method
-    $params = $req.params
+    $hasId = ($null -ne $req -and $null -ne $req.PSObject.Properties['id'])
+    $id = if ($hasId) { $req.id } else { $null }
+    $method = if ($null -ne $req -and $null -ne $req.PSObject.Properties['method']) { $req.method } else { $null }
+    $params = if ($null -ne $req -and $null -ne $req.PSObject.Properties['params']) { $req.params } else { $null }
 
     switch ($method) {
         'initialize' {
@@ -175,21 +184,21 @@ while ($true) {
                     switch ($toolName) {
                         'snipeit_get_asset' {
                             $p = @{}
-                            if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
-                            if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
-                            if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
-                            if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
-                            if ($toolArgs.limit) { $p['limit'] = [int]$toolArgs.limit }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['id'] -and $null -ne $toolArgs.id) { $p['id'] = [int]$toolArgs.id }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['asset_tag'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.asset_tag)) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['serial'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.serial)) { $p['serial'] = [string]$toolArgs.serial }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['search'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.search)) { $p['search'] = [string]$toolArgs.search }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['limit'] -and $null -ne $toolArgs.limit) { $p['limit'] = [int]$toolArgs.limit }
                             $res = Get-SnipeitAsset @p -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
 
                         'snipeit_get_user' {
                             $p = @{}
-                            if ($toolArgs.id) { $p['id'] = [int]$toolArgs.id }
-                            if ($toolArgs.username) { $p['username'] = [string]$toolArgs.username }
-                            if ($toolArgs.email) { $p['email'] = [string]$toolArgs.email }
-                            if ($toolArgs.search) { $p['search'] = [string]$toolArgs.search }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['id'] -and $null -ne $toolArgs.id) { $p['id'] = [int]$toolArgs.id }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['username'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.username)) { $p['username'] = [string]$toolArgs.username }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['email'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.email)) { $p['email'] = [string]$toolArgs.email }
+                            if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['search'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.search)) { $p['search'] = [string]$toolArgs.search }
                             $res = Get-SnipeitUser @p -ErrorAction Stop
                             $content = ($res | ConvertTo-Json -Depth 6)
                         }
@@ -242,12 +251,14 @@ while ($true) {
         }
 
         default {
-            Send-McpMessage @{
-                jsonrpc = "2.0"
-                id = $id
-                error = @{
-                    code = -32601
-                    message = "Method not found: $method"
+            if ($hasId -and -not ($method -like 'notifications/*')) {
+                Send-McpMessage @{
+                    jsonrpc = "2.0"
+                    id      = $id
+                    error   = @{
+                        code    = -32601
+                        message = "Method not found: $method"
+                    }
                 }
             }
         }
