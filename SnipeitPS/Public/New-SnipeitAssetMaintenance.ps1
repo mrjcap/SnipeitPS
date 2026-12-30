@@ -171,6 +171,7 @@ function New-SnipeitAssetMaintenance {
             }
         }
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
@@ -214,12 +215,12 @@ function New-SnipeitAssetMaintenance {
             $Values.Remove('Confirm')
             $Values.Remove('WhatIf')
 
-            $Values['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $Session
+            $Values['maintenance_type_id'] = Resolve-SnipeitMaintenanceTypeId -Name $asset_maintenance_type -Session $effectiveSession
 
             $Parameters = @{
                 Api              = "$script:SnipeitApiPrefix/maintenances"
                 Method           = 'Post'
-                Session          = $Session
+                Session          = $effectiveSession
                 Body             = $Values
                 PreserveResponse = [bool]$preserveResponse
             }
