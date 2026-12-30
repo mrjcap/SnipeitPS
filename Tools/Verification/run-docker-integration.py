@@ -116,21 +116,22 @@ def pick_free_port() -> int:
         return s.getsockname()[1]
 
 
+def _run_openssl(args: list[str]):
+    proc = subprocess.run(["openssl", *args], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"openssl {' '.join(args)} failed (rc={proc.returncode}).\nSTDERR:\n{proc.stderr}"
+        )
+
+
 def generate_temp_ca_and_cert(cert_dir: Path) -> tuple[Path, Path, Path]:
     ca_key = cert_dir / "ca.key"
     ca_crt = cert_dir / "ca.crt"
-    ca_ext = cert_dir / "ca.ext"
     leaf_key = cert_dir / "server.key"
     leaf_csr = cert_dir / "server.csr"
     leaf_crt = cert_dir / "server.crt"
     leaf_ext = cert_dir / "server.ext"
 
-    ca_ext.write_text(
-        "basicConstraints=critical,CA:TRUE\n"
-        "keyUsage=critical,keyCertSign,cRLSign\n"
-        "subjectKeyIdentifier=hash\n",
-        encoding="utf-8",
-    )
     leaf_ext.write_text(
         "basicConstraints=CA:FALSE\n"
         "keyUsage=digitalSignature,keyEncipherment\n"
@@ -139,53 +140,30 @@ def generate_temp_ca_and_cert(cert_dir: Path) -> tuple[Path, Path, Path]:
         encoding="utf-8",
     )
 
-    subprocess.run(
-        ["openssl", "genrsa", "-out", str(ca_key), "2048"],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    subprocess.run(
-        [
-            "openssl", "req", "-x509", "-new", "-nodes",
-            "-key", str(ca_key), "-sha256", "-days", "2",
-            "-subj", "/CN=SnipeitPS-CI-Temp-CA",
-            "-extfile", str(ca_ext),
-            "-out", str(ca_crt),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    subprocess.run(
-        ["openssl", "genrsa", "-out", str(leaf_key), "2048"],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    subprocess.run(
-        [
-            "openssl", "req", "-new",
-            "-key", str(leaf_key),
-            "-subj", "/CN=127.0.0.1",
-            "-out", str(leaf_csr),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    subprocess.run(
-        [
-            "openssl", "x509", "-req",
-            "-in", str(leaf_csr),
-            "-CA", str(ca_crt), "-CAkey", str(ca_key), "-CAcreateserial",
-            "-out", str(leaf_crt), "-days", "2", "-sha256",
-            "-extfile", str(leaf_ext),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    _run_openssl(["genrsa", "-out", str(ca_key), "2048"])
+    _run_openssl([
+        "req", "-x509", "-new", "-nodes",
+        "-key", str(ca_key), "-sha256", "-days", "2",
+        "-subj", "/CN=SnipeitPS-CI-Temp-CA",
+        "-addext", "basicConstraints=critical,CA:TRUE",
+        "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+        "-addext", "subjectKeyIdentifier=hash",
+        "-out", str(ca_crt),
+    ])
+    _run_openssl(["genrsa", "-out", str(leaf_key), "2048"])
+    _run_openssl([
+        "req", "-new",
+        "-key", str(leaf_key),
+        "-subj", "/CN=127.0.0.1",
+        "-out", str(leaf_csr),
+    ])
+    _run_openssl([
+        "x509", "-req",
+        "-in", str(leaf_csr),
+        "-CA", str(ca_crt), "-CAkey", str(ca_key), "-CAcreateserial",
+        "-out", str(leaf_crt), "-days", "2", "-sha256",
+        "-extfile", str(leaf_ext),
+    ])
     return ca_crt, leaf_crt, leaf_key
 
 
