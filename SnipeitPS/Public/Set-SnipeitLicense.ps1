@@ -157,6 +157,7 @@ function Set-SnipeitLicense() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         if ($null -ne $manufacturer_id -and $manufacturer_id -lt 1) {
             throw [System.ArgumentOutOfRangeException]::new('manufacturer_id', 'Use a positive ID or null to clear the manufacturer.')
         }

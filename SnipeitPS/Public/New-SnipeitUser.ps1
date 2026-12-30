@@ -218,6 +218,7 @@ function New-SnipeitUser() {
         [Nullable[bool]]$send_welcome
     )
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         foreach ($field in @('manager_id', 'location_id')) {
             if ($null -ne $PSBoundParameters[$field] -and $PSBoundParameters[$field] -lt 1) {
                 throw [System.ArgumentOutOfRangeException]::new($field, 'Use a positive ID or null.')
@@ -262,8 +263,7 @@ function New-SnipeitUser() {
 
     process {
         if ($PSCmdlet.ShouldProcess("User '$username'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

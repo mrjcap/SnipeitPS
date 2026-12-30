@@ -37,8 +37,7 @@ function Get-SnipeitSetting() {
     }
 
     process {
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

@@ -337,6 +337,7 @@ function Get-SnipeitUser() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         foreach ($field in @('activated', 'vip', 'autoassign_licenses', 'two_factor_enrolled', 'two_factor_optin', 'ldap_import', 'remote')) {

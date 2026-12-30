@@ -33,12 +33,13 @@ function Remove-SnipeitAsset () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($asset_id in $id) {
             $Parameters = @{
                 Api     = "$script:SnipeitApiPrefix/hardware/$asset_id"
@@ -59,8 +60,7 @@ function Remove-SnipeitAsset () {
                         throw [System.InvalidOperationException]::new("Asset $asset_id has $(@($existing.components).Count) installed component assignment(s); deleting the host hides component stock on upstream Snipe-IT. Check in components via Reset-SnipeitComponentOwner first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

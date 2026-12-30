@@ -122,6 +122,7 @@ function New-SnipeitLocation() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         foreach ($field in @('manager_id', 'parent_id')) {
             if ($null -ne $PSBoundParameters[$field] -and $PSBoundParameters[$field] -lt 1) {
                 throw [System.ArgumentOutOfRangeException]::new($field, 'Use a positive ID or null.')
@@ -140,8 +141,7 @@ function New-SnipeitLocation() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Location '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

@@ -34,12 +34,12 @@ function Remove-SnipeitDepreciation {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($dep_id in $id) {
             if ($PSCmdlet.ShouldProcess("Depreciation ID $dep_id", "Remove depreciation")) {
                 if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {

@@ -100,6 +100,7 @@ function New-SnipeitModel() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         if ($null -ne $manufacturer_id -and $manufacturer_id -lt 1) {
             throw [System.ArgumentOutOfRangeException]::new('manufacturer_id', 'Use a positive ID or null to omit the manufacturer.')
         }
@@ -129,8 +130,7 @@ function New-SnipeitModel() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Model '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

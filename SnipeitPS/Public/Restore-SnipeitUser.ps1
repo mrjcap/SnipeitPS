@@ -48,8 +48,7 @@ function Restore-SnipeitUser() {
             }
 
             if ($PSCmdlet.ShouldProcess("User ID $user_id", $MyInvocation.MyCommand.Name)) {
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

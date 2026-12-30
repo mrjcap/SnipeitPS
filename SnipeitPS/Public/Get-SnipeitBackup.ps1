@@ -33,8 +33,7 @@ function Get-SnipeitBackup() {
     }
 
     process {
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

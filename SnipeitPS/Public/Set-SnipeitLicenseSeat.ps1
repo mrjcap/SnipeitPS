@@ -76,6 +76,7 @@ function Set-SnipeitLicenseSeat() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         $Values.Remove('seat_id')
@@ -90,7 +91,6 @@ function Set-SnipeitLicenseSeat() {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($license_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/licenses/$license_id/seats/$seat_id"
@@ -126,8 +126,7 @@ function Set-SnipeitLicenseSeat() {
                         throw [System.InvalidOperationException]::new("Cannot switch license $license_id seat $seat_id directly from asset $existingAssetId to user $assigned_to via PATCH (upstream Snipe-IT either leaves both targets populated or aborts with 'Target not found'). Use Set-SnipeitLicenseOwner -id $license_id -seat_id $seat_id -assigned_to $assigned_to -reassign or call Reset-SnipeitLicenseOwner first.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

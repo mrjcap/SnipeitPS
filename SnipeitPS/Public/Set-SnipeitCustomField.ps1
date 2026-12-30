@@ -151,8 +151,7 @@ function Set-SnipeitCustomField() {
                 if ($auto_add_to_fieldsets -eq $true) {
                     Write-Warning 'Enabling auto_add_to_fieldsets causes POST /api/v1/fieldsets (New-SnipeitFieldset) to fail with HTTP 500 on unpatched Snipe-IT servers.'
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

@@ -69,8 +69,7 @@ function Reset-SnipeitComponentOwner() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Component checkout ID $id", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

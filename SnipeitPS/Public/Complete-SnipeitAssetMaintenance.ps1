@@ -12,10 +12,10 @@ function Complete-SnipeitAssetMaintenance {
         [SnipeitSession]$Session
     )
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $seenIds = [System.Collections.Generic.HashSet[int]]::new()
     }
     process {
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $body = @{}
         if ($PSBoundParameters.ContainsKey('note')) { $body.note = $PSBoundParameters['note'] }
         foreach ($itemId in $id) {

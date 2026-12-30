@@ -45,9 +45,11 @@ function Save-SnipeitFile {
         [string]$EntityType,
 
         [Parameter(Mandatory = $true, Position = 1, ValueFromPipelineByPropertyName = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$id,
 
         [Parameter(Mandatory = $true, Position = 2, ValueFromPipelineByPropertyName = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$file_id,
 
         [Parameter(Mandatory = $true, Position = 3)]
@@ -63,11 +65,12 @@ function Save-SnipeitFile {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
         if ($PSCmdlet.ShouldProcess("Save file $file_id from $EntityType $id to $OutFile", "Save file")) {
-            $pinnedSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            $pinnedSession = Resolve-SnipeitPinnedSession -Session $effectiveSession -RequireCredentials
             if ($pinnedSession -is [System.Collections.IDictionary]) {
                 $endpoint = Resolve-SnipeitSessionEndpoint -Session $pinnedSession -RequireCredentials
                 $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')

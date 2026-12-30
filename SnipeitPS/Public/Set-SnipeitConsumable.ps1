@@ -186,6 +186,7 @@ function Set-SnipeitConsumable() {
         [Nullable[bool]]$archived
     )
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         if ($null -ne $default_purchase_cost -and ($default_purchase_cost -lt 0 -or $default_purchase_cost -gt 99999999999999999.99d)) {
             throw [ArgumentOutOfRangeException]::new('default_purchase_cost', 'Use a default cost from 0 to 99999999999999999.99, or null.')
         }
@@ -205,7 +206,6 @@ function Set-SnipeitConsumable() {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($consumable_id in $id ) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id"
@@ -240,8 +240,7 @@ function Set-SnipeitConsumable() {
                         }
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

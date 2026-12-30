@@ -36,12 +36,12 @@ function Remove-SnipeitComponent () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($component_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/components/$component_id"
@@ -57,8 +57,7 @@ function Remove-SnipeitComponent () {
                         throw [System.InvalidOperationException]::new("Component $component_id has qty $($current.qty); deleting a component at stock 0 permanently blocks REST restore on Snipe-IT. Increase stock to at least 1 via Invoke-SnipeitQuantityAdjustment first, or set SNIPEITPS_SKIP_PREFLIGHT=1.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

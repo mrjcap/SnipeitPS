@@ -227,6 +227,7 @@ function Set-SnipeitUser() {
         [hashtable]$permissions
     )
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         foreach ($field in @('location_id', 'department_id', 'manager_id')) {
             if ($PSBoundParameters.ContainsKey($field) -and $null -ne $PSBoundParameters[$field] -and [int]$PSBoundParameters[$field] -lt 1) {

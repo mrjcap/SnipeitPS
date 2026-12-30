@@ -183,8 +183,7 @@ function New-SnipeitConsumable() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Consumable '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

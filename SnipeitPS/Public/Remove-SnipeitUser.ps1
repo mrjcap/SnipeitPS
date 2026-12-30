@@ -35,12 +35,13 @@ function Remove-SnipeitUser () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($user_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/users/$user_id"
@@ -71,8 +72,7 @@ function Remove-SnipeitUser () {
                         throw [System.InvalidOperationException]::new("User ID $user_id still has $consumablesCount assigned consumable(s) and should not be deleted. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

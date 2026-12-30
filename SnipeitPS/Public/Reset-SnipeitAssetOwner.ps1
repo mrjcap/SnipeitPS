@@ -145,8 +145,7 @@ function Reset-SnipeitAssetOwner {
                         Body        = $body
                     }
 
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }
@@ -162,8 +161,7 @@ function Reset-SnipeitAssetOwner {
                         Body        = $body
                     }
 
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }
@@ -180,8 +178,7 @@ function Reset-SnipeitAssetOwner {
                     Body    = $body
                 }
 
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

@@ -152,6 +152,7 @@ function New-SnipeitLicense() {
         [Nullable[bool]]$requestable
     )
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         if ($null -ne $company_id -and $company_id -lt 1) {
             throw [System.ArgumentOutOfRangeException]::new('company_id', 'Use a positive ID or null.')
         }
@@ -180,8 +181,7 @@ function New-SnipeitLicense() {
 
     process {
         if ($PSCmdlet.ShouldProcess("License '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
     end {

@@ -112,8 +112,7 @@ function Set-SnipeitManufacturer() {
             }
 
             if ($PSCmdlet.ShouldProcess("Manufacturer ID $manufacturer_id", $MyInvocation.MyCommand.Name)) {
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

@@ -76,8 +76,7 @@ function New-SnipeitStatus() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Status '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

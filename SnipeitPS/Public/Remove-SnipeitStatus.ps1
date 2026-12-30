@@ -46,8 +46,7 @@ function Remove-SnipeitStatus () {
             }
 
             if ($PSCmdlet.ShouldProcess("Status ID $status_id", $MyInvocation.MyCommand.Name)) {
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

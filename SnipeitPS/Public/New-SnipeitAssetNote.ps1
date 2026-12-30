@@ -54,8 +54,7 @@ function New-SnipeitAssetNote {
                 Body        = @{ note = $note }
             }
 
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

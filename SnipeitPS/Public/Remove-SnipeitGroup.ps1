@@ -34,12 +34,12 @@ function Remove-SnipeitGroup () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($group_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/groups/$group_id"
@@ -58,8 +58,7 @@ function Remove-SnipeitGroup () {
                         throw [System.InvalidOperationException]::new("Group $group_id still has $trashedTotal soft-deleted member(s); deleting the group detaches trashed users permanently on Snipe-IT. Set SNIPEITPS_SKIP_PREFLIGHT=1 to override.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

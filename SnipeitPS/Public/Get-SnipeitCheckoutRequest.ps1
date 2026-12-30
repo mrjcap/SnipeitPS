@@ -56,9 +56,13 @@ function Get-SnipeitCheckoutRequest {
         [SnipeitSession]$Session
     )
 
+    begin {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+    }
+
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $effectiveLimit = if ($all -and -not $PSBoundParameters.ContainsKey('limit')) { 500 } else { $limit }
         $query = @{ limit = $effectiveLimit; offset = $offset }
         if ($PSBoundParameters.ContainsKey('requestable_type')) { $query['requestable_type'] = "App\Models\$requestable_type" }

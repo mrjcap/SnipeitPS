@@ -40,6 +40,7 @@ function Remove-SnipeitModelFile () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/models/$id/files/$file_id/delete"
@@ -49,7 +50,6 @@ function Remove-SnipeitModelFile () {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Model ID $id file ID $file_id", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -59,8 +59,7 @@ function Remove-SnipeitModelFile () {
                     throw [System.InvalidOperationException]::new("File ID $file_id is not an active attachment on models $id; aborting delete to prevent duplicate upload-deleted logs. Set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                 }
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

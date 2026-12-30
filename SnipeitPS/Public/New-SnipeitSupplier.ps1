@@ -125,8 +125,7 @@ function New-SnipeitSupplier() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Supplier '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

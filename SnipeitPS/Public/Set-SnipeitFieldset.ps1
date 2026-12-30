@@ -58,8 +58,7 @@ function Set-SnipeitFieldset() {
             }
 
             if ($PSCmdlet.ShouldProcess("Fieldset ID $fieldset_id", $MyInvocation.MyCommand.Name)) {
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

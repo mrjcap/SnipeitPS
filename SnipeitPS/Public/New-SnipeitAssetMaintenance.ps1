@@ -148,6 +148,7 @@ function New-SnipeitAssetMaintenance {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         foreach ($field in @('supplier_id', 'completed_by')) {
             if ($null -ne $PSBoundParameters[$field] -and $PSBoundParameters[$field] -lt 1) {
                 throw "$field must be positive or null."

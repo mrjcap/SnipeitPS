@@ -50,13 +50,13 @@ function Set-SnipeitComponentOwner() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($component_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/components/$component_id/checkout"
@@ -84,8 +84,7 @@ function Set-SnipeitComponentOwner() {
                         throw [System.InvalidOperationException]::new("Component ID $component_id is archived and cannot be checked out. Unarchive it first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }
