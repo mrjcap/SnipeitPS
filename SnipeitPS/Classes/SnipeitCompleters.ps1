@@ -198,12 +198,19 @@ class SnipeitCompleterHelper {
             elseif ($hasLegUrl) {
                 $matchesBase = $false
                 if ($null -ne $baseUrl -and -not [string]::IsNullOrWhiteSpace([string]$baseUrl)) {
+                    $legTrimmed = ([string]$legUrl).Trim()
+                    $baseTrimmed = ([string]$baseUrl).Trim()
                     $parsedLeg = $null
                     $parsedBase = $null
-                    if ([System.Uri]::TryCreate(([string]$legUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedLeg) -and
-                        [System.Uri]::TryCreate(([string]$baseUrl).Trim(), [System.UriKind]::Absolute, [ref]$parsedBase)) {
-                        $legOrigin = "$($parsedLeg.Scheme.ToLowerInvariant())://$($parsedLeg.Authority.ToLowerInvariant())"
-                        $baseOrigin = "$($parsedBase.Scheme.ToLowerInvariant())://$($parsedBase.Authority.ToLowerInvariant())"
+                    $legSafe = ($legTrimmed -notmatch '@|\?|#|\\|%(?![0-9A-Fa-f]{2})|(?i)%(2e|2f|5c)') -and ($legTrimmed -notmatch '(^|/)\.\.?(/|$)')
+                    $baseSafe = ($baseTrimmed -notmatch '@|\?|#|\\|%(?![0-9A-Fa-f]{2})|(?i)%(2e|2f|5c)') -and ($baseTrimmed -notmatch '(^|/)\.\.?(/|$)')
+                    if ($legSafe -and $baseSafe -and
+                        [System.Uri]::TryCreate($legTrimmed, [System.UriKind]::Absolute, [ref]$parsedLeg) -and
+                        [System.Uri]::TryCreate($baseTrimmed, [System.UriKind]::Absolute, [ref]$parsedBase) -and
+                        [string]::Equals($parsedLeg.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase) -and
+                        [string]::Equals($parsedBase.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
+                        $legOrigin = $parsedLeg.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+                        $baseOrigin = $parsedBase.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
                         $legPath = $parsedLeg.AbsolutePath.TrimEnd('/')
                         $basePath = $parsedBase.AbsolutePath.TrimEnd('/')
                         $matchesBase = $legOrigin.Equals($baseOrigin, [System.StringComparison]::OrdinalIgnoreCase) -and

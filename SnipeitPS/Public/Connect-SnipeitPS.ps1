@@ -189,6 +189,9 @@ function Connect-SnipeitPS {
         }
 
         [SnipeitCache]::Clear()
+        if ($null -ne ('SnipeitCompleterHelper' -as [type])) {
+            [SnipeitCompleterHelper]::ClearCaches()
+        }
     }
 
     end {

@@ -13,47 +13,58 @@ function Get-SnipeitWebSession {
         [string]$Token
     )
 
-    if ($null -eq $script:SnipeitWebSessionPool) {
-        $script:SnipeitWebSessionPool = [System.Threading.ThreadLocal[System.Collections.Generic.Dictionary[string, object]]]::new()
+    $pool = $script:SnipeitWebSessionPool
+    if ($null -eq $pool) {
+        $pool = [System.Threading.ThreadLocal[System.Collections.Generic.Dictionary[string, object]]]::new()
+        $script:SnipeitWebSessionPool = $pool
     }
 
     $fastRuntime = if ($script:SnipeitAcceleratorEnabled) { $script:SnipeitFastRuntimeType } else { $null }
-    if ($null -ne $fastRuntime) {
-        $webSession = $fastRuntime::TryGetPooledWebSession($Origin, $BasePath, $Token, $script:SnipeitWebSessionPool)
-        if ($null -ne $webSession) {
-            $webSession.Headers.Clear()
-            return $webSession
-        }
-        $credentialFingerprint = $fastRuntime::Sha256HexUpper($Token)
-    }
-    else {
-        if ($null -eq $script:SnipeitSha256Pool) {
-            $script:SnipeitSha256Pool = [System.Threading.ThreadLocal[System.Security.Cryptography.SHA256]]::new($true)
-        }
-        $sha256 = $script:SnipeitSha256Pool.Value
-        if ($null -eq $sha256) {
-            $sha256 = [System.Security.Cryptography.SHA256]::Create()
-            $script:SnipeitSha256Pool.Value = $sha256
-        }
-        $tokenBytes = [System.Text.Encoding]::UTF8.GetBytes($Token)
-        try {
-            $tokenHashBytes = $sha256.ComputeHash($tokenBytes)
-            $credentialFingerprint = if ($script:IsPowerShell7) {
-                [System.Convert]::ToHexString($tokenHashBytes)
+    $threadWebSessions = $null
+    try {
+        if ($null -ne $fastRuntime) {
+            $webSession = $fastRuntime::TryGetPooledWebSession($Origin, $BasePath, $Token, $pool)
+            if ($null -ne $webSession) {
+                $webSession.Headers.Clear()
+                return $webSession
             }
-            else {
-                [System.BitConverter]::ToString($tokenHashBytes).Replace('-', '')
+            $credentialFingerprint = $fastRuntime::Sha256HexUpper($Token)
+        }
+        else {
+            $shaPool = $script:SnipeitSha256Pool
+            if ($null -eq $shaPool) {
+                $shaPool = [System.Threading.ThreadLocal[System.Security.Cryptography.SHA256]]::new($true)
+                $script:SnipeitSha256Pool = $shaPool
+            }
+            $sha256 = $shaPool.Value
+            if ($null -eq $sha256) {
+                $sha256 = [System.Security.Cryptography.SHA256]::Create()
+                $shaPool.Value = $sha256
+            }
+            $tokenBytes = [System.Text.Encoding]::UTF8.GetBytes($Token)
+            try {
+                $tokenHashBytes = $sha256.ComputeHash($tokenBytes)
+                $credentialFingerprint = if ($script:IsPowerShell7) {
+                    [System.Convert]::ToHexString($tokenHashBytes)
+                }
+                else {
+                    [System.BitConverter]::ToString($tokenHashBytes).Replace('-', '')
+                }
+            }
+            finally {
+                [System.Array]::Clear($tokenBytes, 0, $tokenBytes.Length)
             }
         }
-        finally {
-            [System.Array]::Clear($tokenBytes, 0, $tokenBytes.Length)
+        $threadWebSessions = $pool.Value
+        if ($null -eq $threadWebSessions) {
+            $threadWebSessions = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+            $pool.Value = $threadWebSessions
         }
     }
-
-    $threadWebSessions = $script:SnipeitWebSessionPool.Value
-    if ($null -eq $threadWebSessions) {
-        $threadWebSessions = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-        $script:SnipeitWebSessionPool.Value = $threadWebSessions
+    catch [System.ObjectDisposedException] {
+        $freshSession = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+        $freshSession.Headers.Clear()
+        return $freshSession
     }
 
     $normalizedBasePath = if ($null -ne $BasePath) { $BasePath } else { '' }

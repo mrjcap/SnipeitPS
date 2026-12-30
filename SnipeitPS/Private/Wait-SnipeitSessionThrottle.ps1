@@ -118,8 +118,13 @@ function Wait-SnipeitSessionThrottle {
                         }
                     }
                     elseif ($reqCount -ge $unThrottledRequests -and $reqCount -gt 0) {
-                        $oldest = $queue.Peek()
-                        $elapsedMs = [Math]::Round(($nowFileTime - $oldest) / 10000.0)
+                        $oldest = [long]::MaxValue
+                        foreach ($ts in $queue) {
+                            if ($ts -lt $oldest) {
+                                $oldest = $ts
+                            }
+                        }
+                        $elapsedMs = [Math]::Max(0.0, [Math]::Round(($nowFileTime - $oldest) / 10000.0))
                         $remainingPeriodMs = [Math]::Max(0.0, ($tPeriod - $elapsedMs))
                         $remaining = $tLimit - $reqCount
                         if ($remaining -lt 1) { $remaining = 1 }
