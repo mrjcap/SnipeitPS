@@ -54,6 +54,7 @@ function New-SnipeitFile {
     )
 
     begin {
+        $beginSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
     }
 
@@ -68,7 +69,7 @@ function New-SnipeitFile {
         }
 
         if ($PSCmdlet.ShouldProcess("Upload file(s) to $EntityType $id", "Upload file")) {
-            $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+            $effectiveSession = Resolve-SnipeitPinnedSession -Session $beginSession -RequireCredentials
             $sessUrl = $effectiveSession.Url
             $canonicalEntityType = $EntityType.ToLowerInvariant()
             if ($canonicalEntityType -eq 'users' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {

@@ -90,8 +90,7 @@ function New-SnipeitCompany() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Company '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

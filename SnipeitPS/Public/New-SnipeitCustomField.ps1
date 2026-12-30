@@ -116,6 +116,7 @@ function New-SnipeitCustomField() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         if ($format -eq 'CUSTOM REGEX' -and [string]::IsNullOrWhiteSpace($custom_format)) {
             throw "Please specify regex validation with -custom_format when using -format 'CUSTOM REGEX'"
@@ -145,8 +146,7 @@ function New-SnipeitCustomField() {
             if ($auto_add_to_fieldsets -eq $true) {
                 Write-Warning 'Enabling auto_add_to_fieldsets causes POST /api/v1/fieldsets (New-SnipeitFieldset) to fail with HTTP 500 on unpatched Snipe-IT servers.'
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

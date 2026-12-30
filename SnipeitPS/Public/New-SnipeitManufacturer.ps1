@@ -77,6 +77,7 @@ function New-SnipeitManufacturer() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
@@ -94,8 +95,7 @@ function New-SnipeitManufacturer() {
     }
     process {
         if ($PSCmdlet.ShouldProcess("Manufacturer '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
     end {

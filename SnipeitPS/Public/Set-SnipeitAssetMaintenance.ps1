@@ -130,6 +130,7 @@ function Set-SnipeitAssetMaintenance() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($field in @('supplier_id', 'completed_by')) {
             if ($null -ne $PSBoundParameters[$field] -and $PSBoundParameters[$field] -lt 1) {
                 throw "$field must be positive or null."
@@ -193,7 +194,6 @@ function Set-SnipeitAssetMaintenance() {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach($maintenance_id in $id) {
             $Parameters = @{
                 Api           = "$script:SnipeitApiPrefix/maintenances/$maintenance_id"
@@ -222,8 +222,7 @@ function Set-SnipeitAssetMaintenance() {
                         throw [System.InvalidOperationException]::new("Maintenance $maintenance_id belongs to a soft-deleted asset and cannot be updated.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

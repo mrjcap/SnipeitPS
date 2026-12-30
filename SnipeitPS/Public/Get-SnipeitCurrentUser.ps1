@@ -33,8 +33,7 @@ function Get-SnipeitCurrentUser() {
     }
 
     process {
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {

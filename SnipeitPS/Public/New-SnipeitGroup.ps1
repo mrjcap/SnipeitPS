@@ -59,8 +59,7 @@ function New-SnipeitGroup() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Group '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

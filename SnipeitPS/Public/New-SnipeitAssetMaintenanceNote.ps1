@@ -13,8 +13,12 @@ function New-SnipeitAssetMaintenanceNote {
 
         [SnipeitSession]$Session
     )
-    process {
+    begin {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+    }
+
+    process {
         $body = @{ note = $note }
         foreach ($itemId in $id) {
             if ($PSCmdlet.ShouldProcess("maintenances/$itemId/notes", $MyInvocation.MyCommand.Name)) {

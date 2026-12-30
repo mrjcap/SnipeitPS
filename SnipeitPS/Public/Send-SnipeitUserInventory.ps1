@@ -51,8 +51,7 @@ function Send-SnipeitUserInventory {
                     Body        = @{}
                 }
 
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

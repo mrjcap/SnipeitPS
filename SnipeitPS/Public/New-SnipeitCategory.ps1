@@ -80,6 +80,7 @@ function New-SnipeitCategory() {
         [string]$notes
     )
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         if ($eula_text -and $use_default_eula) {
             throw "Don't use -use_default_eula if -eula_text is set"
@@ -98,8 +99,7 @@ function New-SnipeitCategory() {
         }
 
         if ($PSCmdlet.ShouldProcess("Category '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

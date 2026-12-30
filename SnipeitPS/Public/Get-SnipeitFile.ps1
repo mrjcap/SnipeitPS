@@ -63,9 +63,11 @@ function Get-SnipeitFile {
         [string]$EntityType,
 
         [Parameter(Mandatory = $true, Position = 1, ValueFromPipelineByPropertyName = $true)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$id,
 
         [Parameter(Position = 2, ParameterSetName = 'SingleFile')]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]$file_id,
 
         [Parameter(ParameterSetName = 'List')]
@@ -100,6 +102,7 @@ function Get-SnipeitFile {
 
     begin {
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
     }
 
     process {
@@ -110,7 +113,7 @@ function Get-SnipeitFile {
             $query = @{}
             if ($PSBoundParameters.ContainsKey('inline')) { $query['inline'] = [bool]$inline }
             if ($AsByteArray) {
-                $pinnedSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+                $pinnedSession = Resolve-SnipeitPinnedSession -Session $effectiveSession -RequireCredentials
                 if ($pinnedSession -is [System.Collections.IDictionary]) {
                     $endpoint = Resolve-SnipeitSessionEndpoint -Session $pinnedSession -RequireCredentials
                     $baseUri = ([string]$endpoint.Url).Trim().TrimEnd('/')

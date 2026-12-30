@@ -164,6 +164,8 @@ function Set-SnipeitAccessory() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         if ($null -ne $default_purchase_cost -and ($default_purchase_cost -lt 0 -or $default_purchase_cost -gt 99999999999999999.99d)) {
             throw [ArgumentOutOfRangeException]::new('default_purchase_cost', 'Use a default cost from 0 to 99999999999999999.99, or null.')
         }
@@ -183,7 +185,6 @@ function Set-SnipeitAccessory() {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($accessory_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/accessories/$accessory_id"
@@ -212,8 +213,7 @@ function Set-SnipeitAccessory() {
                         }
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

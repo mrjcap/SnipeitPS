@@ -78,6 +78,7 @@ function New-SnipeitDepartment() {
         [string]$fax
     )
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         foreach ($field in @('company_id', 'location_id', 'manager_id')) {
             if ($null -ne $PSBoundParameters[$field] -and $PSBoundParameters[$field] -lt 1) {
                 throw [System.ArgumentOutOfRangeException]::new($field, 'Use a positive ID or null.')
@@ -96,8 +97,7 @@ function New-SnipeitDepartment() {
 
     process {
         if ($PSCmdlet.ShouldProcess("Department '$name'", $MyInvocation.MyCommand.Name)) {
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

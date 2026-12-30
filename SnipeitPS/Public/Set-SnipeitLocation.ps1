@@ -138,13 +138,13 @@ function Set-SnipeitLocation() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($location_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/locations/$location_id"
@@ -203,8 +203,7 @@ function Set-SnipeitLocation() {
                         }
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

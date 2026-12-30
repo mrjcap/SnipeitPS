@@ -123,8 +123,7 @@ function Set-SnipeitAssetCheckoutBulk {
                     Body    = $body
                     Session = $effectiveSession
                 }
-                $result = Invoke-SnipeitMethod @params
-                $result
+                Invoke-SnipeitMethod @params
             }
         }
     }

@@ -131,6 +131,7 @@ function Get-SnipeitCategory() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $SearchParameter = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
         foreach ($field in @('use_default_eula', 'require_acceptance', 'checkin_email')) {

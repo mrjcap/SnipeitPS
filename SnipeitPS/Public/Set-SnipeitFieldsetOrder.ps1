@@ -88,8 +88,7 @@ function Set-SnipeitFieldsetOrder {
                 PreserveResponse = $true
             }
 
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

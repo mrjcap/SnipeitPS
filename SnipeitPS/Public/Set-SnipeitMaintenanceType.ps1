@@ -44,8 +44,12 @@ function Set-SnipeitMaintenanceType {
         [AllowEmptyString()]
         [object]$tag_color
     )
-    process {
+    begin {
+        Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
+    }
+
+    process {
         if ($null -ne $tag_color -and $tag_color -isnot [string]) {
             throw [ArgumentException]::new('tag_color must be a string or null.', 'tag_color')
         }

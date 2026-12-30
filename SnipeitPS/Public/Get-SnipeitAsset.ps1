@@ -320,6 +320,7 @@ function Get-SnipeitAsset() {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
         if ($VerbosePreference -ne 'SilentlyContinue') {
             Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         }

@@ -49,13 +49,13 @@ function Set-SnipeitConsumableOwner() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
     }
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         foreach ($consumable_id in $id) {
             $Parameters = @{
                 Api    = "$script:SnipeitApiPrefix/consumables/$consumable_id/checkout"
@@ -83,8 +83,7 @@ function Set-SnipeitConsumableOwner() {
                         throw [System.InvalidOperationException]::new("Consumable ID $consumable_id is archived and cannot be checked out. Unarchive it first or set SNIPEITPS_SKIP_PREFLIGHT=1 to bypass.")
                     }
                 }
-                $result = Invoke-SnipeitMethod @Parameters
-                $result
+                Invoke-SnipeitMethod @Parameters
             }
         }
     }

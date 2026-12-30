@@ -38,8 +38,7 @@ function Test-SnipeitLdap {
                 Session = $Session
             }
 
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

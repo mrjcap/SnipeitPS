@@ -36,6 +36,7 @@ function New-SnipeitFieldset() {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Values = Get-ParameterValue -Command $MyInvocation.MyCommand -BoundParameters $PSBoundParameters
 
@@ -48,7 +49,6 @@ function New-SnipeitFieldset() {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Fieldset '$name'", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -59,8 +59,7 @@ function New-SnipeitFieldset() {
                     throw [System.InvalidOperationException]::new("Cannot create fieldset '$name' while custom field(s) have auto_add_to_fieldsets enabled ($labels); upstream Snipe-IT commits the fieldset and crashes HTTP 500 on NOT NULL pivot columns. Disable auto_add_to_fieldsets first or set SNIPEITPS_SKIP_PREFLIGHT=1.")
                 }
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

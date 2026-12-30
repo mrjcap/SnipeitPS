@@ -95,6 +95,7 @@ function Invoke-SnipeitQuantityAdjustment {
     )
 
     begin {
+        $beginSession = Resolve-SnipeitPinnedSession -Session $Session
         $effectiveSession = $null
     }
 
@@ -121,7 +122,7 @@ function Invoke-SnipeitQuantityAdjustment {
         foreach ($resourceId in $resource_id) {
             if (-not $PSCmdlet.ShouldProcess("$EntityType $resourceId", "Adjust stock by $amount")) { continue }
             if ($null -eq $effectiveSession) {
-                $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session -RequireCredentials
+                $effectiveSession = Resolve-SnipeitPinnedSession -Session $beginSession -RequireCredentials
             }
             $skipPreflight = ($env:SNIPEITPS_SKIP_PREFLIGHT -eq '1')
             if (-not $skipPreflight -and (($EntityType -eq 'Component' -and $amount -lt 0) -or ($EntityType -eq 'Consumable' -and $amount -gt 0))) {

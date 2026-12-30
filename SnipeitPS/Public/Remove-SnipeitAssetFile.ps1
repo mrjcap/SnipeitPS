@@ -40,6 +40,7 @@ function Remove-SnipeitAssetFile () {
     )
 
     begin {
+        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
         $Parameters = @{
             Api    = "$script:SnipeitApiPrefix/hardware/$id/files/$file_id/delete"
@@ -49,7 +50,6 @@ function Remove-SnipeitAssetFile () {
 
     process {
 
-        $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         $Parameters.Session = $effectiveSession
         if ($PSCmdlet.ShouldProcess("Asset ID $id file ID $file_id", $MyInvocation.MyCommand.Name)) {
             if ($env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
@@ -62,8 +62,7 @@ function Remove-SnipeitAssetFile () {
                     throw [System.InvalidOperationException]::new("File ID $file_id ('$($matchedRow.filename)') is an audit upload; deleting it via hardware leaves bytes orphaned under private_uploads/audits on Snipe-IT.")
                 }
             }
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

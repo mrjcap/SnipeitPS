@@ -95,6 +95,7 @@ function Set-SnipeitAssetOwner {
     )
 
     begin {
+        Test-SnipeitAlias -invocationName $MyInvocation.InvocationName -commandName $MyInvocation.MyCommand.Name
 
         $effectiveSession = Resolve-SnipeitPinnedSession -Session $Session
         Write-Verbose "[$($MyInvocation.MyCommand.Name)] Starting"
@@ -142,8 +143,7 @@ function Set-SnipeitAssetOwner {
                         Body        = $body
                     }
 
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }
@@ -185,8 +185,7 @@ function Set-SnipeitAssetOwner {
                         Body        = $body
                     }
 
-                    $result = Invoke-SnipeitMethod @Parameters
-                    $result
+                    Invoke-SnipeitMethod @Parameters
                 }
             }
         }

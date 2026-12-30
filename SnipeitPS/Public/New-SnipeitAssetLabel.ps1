@@ -101,8 +101,7 @@ function New-SnipeitAssetLabel {
                 Body    = $body
             }
 
-            $result = Invoke-SnipeitMethod @Parameters
-            $result
+            Invoke-SnipeitMethod @Parameters
         }
     }
 

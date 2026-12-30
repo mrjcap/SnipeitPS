@@ -183,8 +183,7 @@ function Update-SnipeitAssetBulk {
                     Body    = $requestBody
                     Session = $effectiveSession
                 }
-                $result = Invoke-SnipeitMethod @params
-                $result
+                Invoke-SnipeitMethod @params
             }
         }
     }

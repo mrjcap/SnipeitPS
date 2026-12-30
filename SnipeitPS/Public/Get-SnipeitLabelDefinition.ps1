@@ -84,8 +84,7 @@ function Get-SnipeitLabelDefinition {
             }
         }
 
-        $result = Invoke-SnipeitMethod @Parameters
-        $result
+        Invoke-SnipeitMethod @Parameters
     }
 
     end {
