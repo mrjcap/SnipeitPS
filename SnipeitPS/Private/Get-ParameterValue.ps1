@@ -29,11 +29,32 @@ function Copy-DefaultValue {
         return $copy
     }
 
+    if ($Value -is [System.Collections.IDictionary]) {
+        $copy = if ($Value -is [System.Collections.Specialized.OrderedDictionary]) {
+            [ordered]@{}
+        }
+        else {
+            @{}
+        }
+        foreach ($entry in $Value.GetEnumerator()) {
+            $copy[$entry.Key] = Copy-DefaultValue -Value $entry.Value
+        }
+        return $copy
+    }
+
     if ($Value -is [array] -and $Value.Rank -eq 1) {
         $elementType = $Value.GetType().GetElementType()
         $copy = [array]::CreateInstance($elementType, $Value.Length)
         for ($i = 0; $i -lt $Value.Length; $i++) {
             $copy.SetValue((Copy-DefaultValue -Value $Value.GetValue($i)), $i)
+        }
+        return ,$copy
+    }
+
+    if ($Value -is [System.Collections.IList]) {
+        $copy = [System.Collections.Generic.List[object]]::new($Value.Count)
+        for ($i = 0; $i -lt $Value.Count; $i++) {
+            $copy.Add((Copy-DefaultValue -Value $Value[$i]))
         }
         return ,$copy
     }
