@@ -82,5 +82,17 @@ Describe 'Save-SnipeitBackup' {
             $tempDir = [System.IO.Path]::GetTempPath()
             { Save-SnipeitBackup -Latest -path $tempDir -Session $script:testSession -WhatIf } | Should -Not -Throw
         }
+
+        It 'Surfaces non-terminating API errors from -Latest pre-flight GET instead of reporting no backups' {
+            Mock Invoke-SnipeitMethod {
+                Write-Error 'HTTP 403 Forbidden'
+            }
+            Mock Invoke-WebRequest {
+                throw 'Download should not start when pre-flight lookup errors'
+            }
+
+            { Save-SnipeitBackup -Latest -path $TestDrive -Session $script:testSession -Confirm:$false -ErrorAction Stop } |
+            Should -Throw '*403*'
+        }
     }
 }

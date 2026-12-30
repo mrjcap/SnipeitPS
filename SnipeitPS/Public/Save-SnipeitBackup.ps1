@@ -83,7 +83,7 @@ function Save-SnipeitBackup {
         if ($PSCmdlet.ShouldProcess($targetName, "Download backup")) {
             try {
                 if ($PSCmdlet.ParameterSetName -eq 'Latest' -and $env:SNIPEITPS_SKIP_PREFLIGHT -ne '1') {
-                    $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $pinnedSession)
+                    $backups = @(Invoke-SnipeitMethod -Api "$script:SnipeitApiPrefix/settings/backups" -Method GET -Session $pinnedSession -ErrorAction Stop)
                     $zipBackups = @($backups | Where-Object {
                             $null -ne $_ -and (
                                 ($_.PSObject.Properties['filename'] -and [string]$_.filename -match '\.zip$') -or
