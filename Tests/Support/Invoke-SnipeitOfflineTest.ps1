@@ -63,7 +63,7 @@ $paramBlock
 
 Install-SnipeitOfflineGuard
 
-Import-Module Pester -RequiredVersion 5.8.0 -Force
+Import-Module Pester -MinimumVersion 5.8.0 -MaximumVersion 5.99.99 -Force
 
 $rootDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $Path -or $Path.Count -eq 0) {

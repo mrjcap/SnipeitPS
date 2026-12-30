@@ -55,7 +55,7 @@ exit `$LASTEXITCODE
 }
 $ErrorActionPreference = 'Stop'
 $ConfirmPreference = 'None'
-Import-Module Pester -RequiredVersion 5.8.0 -Force
+Import-Module Pester -MinimumVersion 5.8.0 -MaximumVersion 5.99.99 -Force
 
 $safeURL = ConvertTo-SafeIntegrationUrl -InputUrl $URL
 Write-Output "Targeting live Snipe-IT instance at $safeURL..."
