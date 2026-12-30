@@ -2,7 +2,7 @@
 
 RootModule = 'SnipeitPS'
 
-ModuleVersion = '2.0.3'
+ModuleVersion = '2.0.4'
 
 CompatiblePSEditions = @('Desktop', 'Core')
 
@@ -280,6 +280,17 @@ PrivateData = @{
         ProjectUri = 'https://github.com/mrjcap/SnipeitPS'
 
         ReleaseNotes = @'
+Version 2.0.4 (2026-12-30):
+- Add lazy C# hot-path accelerator (Get-SnipeitFastRuntime) plus SHA-256, base-URL, and completer caching (#57).
+- Add formal verification suite under spec/ (5 TLA+ models with WF_vars liveness, 11 guards, 3 replays, strict drift gate), E2E HTTPS/MCP harness, and Docker contract parity (#60, #71).
+- Add Windows PowerShell 5.1 (.NET 4.8) CI smoke test and live HTTPS Snipe-IT Docker integration suite (141/141 passing on v8.8.7) (#72).
+- Harden single-lock session pinning across pagination, fieldsets, multi-step cmdlets, and multipart uploads (#59, #65, #68, #69).
+- Harden MCP JSON-RPC protocol (-32700/-32600, silent notifications, allowlist-first, required args, id=0), base-URL percent idempotence, parameter default cloning, and Save-SnipeitBackup -Latest fail-stop (#62, #63, #64, #67, #70).
+- Harden Constant-mode ceiling rounding, Adaptive throttle, cache/completer isolation, and teardown guards (#56, #66).
+- Remove 5 unused legacy-override wrappers, extract shared HTTP/URI/error/throttle helpers, stream 81 public cmdlets, wire hardened Test-SnipeitAlias across all 37 aliased cmdlets, validate file ID ranges, pin pipeline sessions in begin, and fix falsy-0 asset_ids guard (#73, #74, #75).
+- Eliminate redundant Pester BeforeDiscovery Import-Module -Force reloads across 122 test files (#75).
+- Validate source with 2678 offline tests on PowerShell 7 for Windows, Windows PowerShell 5.1 CI smoke test, and 141/141 live HTTPS Docker integration tests against Snipe-IT v8.8.7; PowerShell Gallery is unchanged.
+
 Version 2.0.3 (2026-12-16):
 - Add per-thread tenant-isolated WebSession keep-alive pooling with in-place cookie expiry.
 - Add pre-flight API guards (gated on SNIPEITPS_SKIP_PREFLIGHT) for inventory, company_id, assets, licenses, and maintenance.

@@ -38,7 +38,7 @@ BeforeAll {
 Describe 'HTTPS, module metadata, MCP, and CI policy' {
     It 'uses manifest version for the module and HTTP User-Agent' {
         $manifest = Test-ModuleManifest -Path (Join-Path $repositoryRoot 'SnipeitPS/SnipeitPS.psd1')
-        $manifest.Version.ToString() | Should -Be '2.0.3'
+        $manifest.Version.ToString() | Should -Be '2.0.4'
 
         InModuleScope 'SnipeitPS' {
             $script:SnipeitPSSession.url = 'https://test.example'
@@ -46,7 +46,7 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
             Mock Invoke-RestMethod { [PSCustomObject]@{ status = 'success' } }
             Invoke-SnipeitMethod -Api '/api/v1/status' -Method Get | Out-Null
             Should -Invoke Invoke-RestMethod -Times 1 -ParameterFilter {
-                $Headers['User-Agent'] -eq 'SnipeitPS/2.0.3'
+                $Headers['User-Agent'] -eq 'SnipeitPS/2.0.4'
             }
         }
     }
@@ -158,7 +158,7 @@ Describe 'HTTPS, module metadata, MCP, and CI policy' {
             $responses.Count | Should -Be 3
             @($responses.id) | Should -Be @(1, 2, 3)
             $initialize = $responses | Where-Object id -EQ 1
-            $initialize.result.serverInfo.version | Should -Be '2.0.3'
+            $initialize.result.serverInfo.version | Should -Be '2.0.4'
             $list = $responses | Where-Object id -EQ 2
             @($list.result.tools.name) | Should -Not -Contain 'snipeit_create_asset'
             @($list.result.tools.name) | Should -Not -Contain 'snipeit_sync_asset'
@@ -217,7 +217,7 @@ Export-ModuleMember -Function Connect-SnipeitPS, Get-SnipeitAsset, New-SnipeitAs
         Set-Content -LiteralPath $stubManifest -Value @'
 @{
     RootModule        = 'SnipeitPS.psm1'
-    ModuleVersion     = '2.0.3'
+    ModuleVersion     = '2.0.4'
     GUID              = '11111111-1111-1111-1111-111111111111'
     FunctionsToExport = @('Connect-SnipeitPS', 'Get-SnipeitAsset', 'New-SnipeitAsset')
 }
