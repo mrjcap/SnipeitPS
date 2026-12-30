@@ -436,7 +436,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description="Run SnipeitPS live integration tests against ephemeral Docker Snipe-IT over HTTPS.")
     parser.add_argument("--image", default="snipe/snipe-it:latest", help="Snipe-IT Docker image (default: snipe/snipe-it:latest).")
-    parser.add_argument("--db-image", default="mariadb:11", help="MariaDB Docker image (default: mariadb:11).")
+    parser.add_argument("--db-image", default="mariadb:13", help="MariaDB Docker image (default: mariadb:11).")
     parser.add_argument("--path", default="./Tests/Integration/", help="Pester integration test path (default: ./Tests/Integration/).")
     parser.add_argument("--install-ca", action="store_true", help="Temporarily trust the generated CA in the Linux system store.")
     parser.add_argument("--evidence-out", default="", help="Optional path to write non-secret JSON summary.")

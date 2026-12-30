@@ -499,7 +499,7 @@ def main():
     p = argparse.ArgumentParser(description="Verify Snipe-IT v1 REST contract parity between snipeit-verify and a real Snipe-IT server.")
     p.add_argument("--docker", action="store_true", help="Launch ephemeral MariaDB + snipe/snipe-it Docker containers for parity.")
     p.add_argument("--image", default="snipe/snipe-it:latest", help="Snipe-IT Docker image (default: snipe/snipe-it:latest).")
-    p.add_argument("--db-image", default="mariadb:11", help="MariaDB Docker image (default: mariadb:11).")
+    p.add_argument("--db-image", default="mariadb:13", help="MariaDB Docker image (default: mariadb:11).")
     p.add_argument("--real-url", default="", help="Base URL of an existing real Snipe-IT test instance.")
     p.add_argument("--real-token", default="", help="Bearer API token for --real-url.")
     p.add_argument("--insecure", action="store_true", help="Skip TLS verification for --real-url (self-signed test instances only).")
