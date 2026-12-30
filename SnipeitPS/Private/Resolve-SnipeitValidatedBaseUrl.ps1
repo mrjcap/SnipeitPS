@@ -76,6 +76,10 @@ function Resolve-SnipeitValidatedBaseUrl {
         throw [System.ArgumentException]::new('Snipe-IT base URL must not contain backslashes.', $ParameterName)
     }
 
+    if ($rawRemainder -match '%(?![0-9A-Fa-f]{2})') {
+        throw [System.ArgumentException]::new('Snipe-IT base URL must not contain malformed percent-encoding.', $ParameterName)
+    }
+
     if ($rawRemainder -match '(?i)%(2e|2f|5c)') {
         throw [System.ArgumentException]::new('Snipe-IT base URL must not contain encoded path separators or dot segments.', $ParameterName)
     }
@@ -91,10 +95,19 @@ function Resolve-SnipeitValidatedBaseUrl {
     $origin = $parsedUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
     $basePath = $parsedUri.AbsolutePath.TrimEnd('/')
     $canonicalUrl = "$origin$basePath"
+    $canonicalUri = [System.Uri]::new($canonicalUrl)
+    $reOrigin = $canonicalUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
+    $reBasePath = $canonicalUri.AbsolutePath.TrimEnd('/')
+    if ($reOrigin -cne $origin -or $reBasePath -cne $basePath) {
+        $origin = $reOrigin
+        $basePath = $reBasePath
+        $canonicalUrl = "$origin$basePath"
+        $canonicalUri = [System.Uri]::new($canonicalUrl)
+    }
 
     $validated = [pscustomobject]@{
         Url      = $canonicalUrl
-        Uri      = $parsedUri
+        Uri      = $canonicalUri
         Origin   = $origin
         BasePath = $basePath
     }
