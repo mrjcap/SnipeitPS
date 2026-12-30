@@ -1,5 +1,7 @@
 BeforeDiscovery {
-    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+    if (-not (Get-Module -Name SnipeitPS)) {
+        Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1"
+    }
 }
 
 Describe 'HTTP error classification, StatusCount PSTypeName, and pagination fixes' {

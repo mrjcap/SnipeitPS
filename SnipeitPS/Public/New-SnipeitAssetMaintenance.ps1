@@ -167,7 +167,7 @@ function New-SnipeitAssetMaintenance {
             if ($PSBoundParameters.ContainsKey('image')) {
                 throw 'Bulk maintenance images are unsupported: use single-asset creation to preserve image and asset ID transport.'
             }
-            if ($null -eq $asset_ids -or $asset_ids.Length -eq 0 -or ($asset_ids | Where-Object { $_ -lt 1 })) {
+            if ($null -eq $asset_ids -or $asset_ids.Length -eq 0 -or @($asset_ids | Where-Object { $_ -lt 1 }).Count -gt 0) {
                 throw 'asset_ids must contain only positive integers.'
             }
         }

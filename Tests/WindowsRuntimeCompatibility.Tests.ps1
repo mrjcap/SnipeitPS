@@ -1,4 +1,4 @@
-BeforeDiscovery { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force }
+BeforeDiscovery { if (-not (Get-Module -Name SnipeitPS)) { Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" } }
 Describe 'Offline fixture compatibility with Windows PowerShell' {
     BeforeAll {
         Add-Type 'public class DisplayDecodedSnipeitUri : System.Uri { public DisplayDecodedSnipeitUri(string value) : base(value) {} public override string ToString() { return System.Uri.UnescapeDataString(AbsoluteUri); } }'

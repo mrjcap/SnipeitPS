@@ -1,5 +1,7 @@
 BeforeDiscovery {
-    Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1" -Force
+    if (-not (Get-Module -Name SnipeitPS)) {
+        Import-Module "$PSScriptRoot/../SnipeitPS/SnipeitPS.psd1"
+    }
 }
 
 Describe 'Formal Verification - Adaptive Throttle Ordering and WebSession Pool Safety' {

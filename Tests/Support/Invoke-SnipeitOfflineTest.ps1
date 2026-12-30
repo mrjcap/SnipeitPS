@@ -92,6 +92,9 @@ if ($ResultFile) {
     $config.TestResult.OutputFormat = 'NUnitXml'
 }
 
+$moduleManifest = Join-Path (Split-Path -Parent $rootDir) 'SnipeitPS/SnipeitPS.psd1'
+Import-Module -Name $moduleManifest -Force
+
 $result = Invoke-Pester -Configuration $config
 
 $totalCount = if ($result.PSObject.Properties['TotalCount']) { $result.TotalCount } else { 0 }
