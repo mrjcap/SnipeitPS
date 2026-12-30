@@ -98,3 +98,44 @@ jobs:
         with:
           name: snipeit-contract-parity
           path: ${{ runner.temp }}/contract-parity.json
+
+  ps51-windows-smoke:
+    name: Windows PowerShell 5.1 (.NET 4.8) Smoke Test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Pester 5.8.0 for Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser -SkipPublisherCheck
+
+      - name: Run accelerator and Windows runtime compatibility tests
+        shell: powershell
+        run: "& ./run-tests.ps1 -Path @('./Tests/HotPathAcceleration.Tests.ps1', './Tests/WindowsRuntimeCompatibility.Tests.ps1')"
+
+  docker-integration:
+    name: Live Snipe-IT Docker Integration Suite
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'integration-tests')
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Pester 5.8.0
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -RequiredVersion 5.8.0 -Force -Scope CurrentUser
+
+      - name: Run live integration tests against ephemeral Snipe-IT Docker container
+        run: python3 ./Tools/Verification/run-docker-integration.py --install-ca --evidence-out "${{ runner.temp }}/docker-integration.json"
+
+      - name: Upload docker integration report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: snipeit-docker-integration
+          path: ${{ runner.temp }}/docker-integration.json
