@@ -58,8 +58,25 @@ if (!$setting) {
     $setting->default_currency = 'USD';
     $setting->locale = 'en-US';
     $setting->full_multiple_companies_support = 0;
-    must_save($setting, 'Setting');
 }
+$setting->label2_enable = 1;
+$setting->label2_template = 'DefaultLabel';
+$setting->labels_per_page = 30;
+$setting->labels_width = 2.625;
+$setting->labels_height = 1;
+$setting->labels_pmargin_left = 0.21975;
+$setting->labels_pmargin_right = 0.21975;
+$setting->labels_pmargin_top = 0.5;
+$setting->labels_pmargin_bottom = 0.5;
+$setting->labels_display_bgutter = 0.07;
+$setting->labels_display_sgutter = 0.05;
+$setting->labels_fontsize = 9;
+$setting->labels_pagewidth = 8.5;
+$setting->labels_pageheight = 11;
+$setting->labels_display_name = 1;
+$setting->labels_display_serial = 1;
+$setting->labels_display_tag = 1;
+must_save($setting, 'Setting');
 Setting::$_cache = $setting;
 \Illuminate\Support\Facades\Cache::flush();
 
@@ -366,7 +383,7 @@ def start_docker_snipeit(image: str, db_image: str, http_port: int, public_url: 
         run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "migrate", "--force"])
         run_cmd(["docker", "exec", app_name, "php", "/var/www/html/artisan", "passport:keys", "--force"])
         subprocess.run(
-            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true; chmod 660 /var/www/html/storage/oauth-public.key /var/www/html/storage/oauth-private.key /var/lib/snipeit/keys/oauth-*.key 2>/dev/null || true"],
+            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/www/html/public/uploads /var/lib/snipeit/keys 2>/dev/null || true; chmod -R ug+rwX /var/www/html/storage /var/www/html/public/uploads 2>/dev/null || true; chmod 660 /var/www/html/storage/oauth-public.key /var/www/html/storage/oauth-private.key /var/lib/snipeit/keys/oauth-*.key 2>/dev/null || true"],
             check=True,
             capture_output=True,
             text=True,
@@ -385,7 +402,7 @@ def start_docker_snipeit(image: str, db_image: str, http_port: int, public_url: 
                 f"Snipe-IT PHP bootstrap failed (rc={boot.returncode}).\nSTDERR:\n{boot.stderr}"
             )
         subprocess.run(
-            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/lib/snipeit/keys 2>/dev/null || true"],
+            ["docker", "exec", app_name, "sh", "-c", "chown -R docker:root /var/www/html/storage /var/www/html/public/uploads /var/lib/snipeit/keys 2>/dev/null || true; chmod -R ug+rwX /var/www/html/storage /var/www/html/public/uploads 2>/dev/null || true"],
             check=True,
             capture_output=True,
             text=True,
@@ -469,6 +486,15 @@ def main() -> int:
         print(f"[tests] Running {args.path} against {public_url}...", flush=True)
         proc = subprocess.run(cmd, cwd=str(REPO_ROOT), env=child_env)
         exit_code = proc.returncode
+        if exit_code != 0 and docker_info and docker_info.get("app"):
+            log_tail = subprocess.run(
+                ["docker", "exec", docker_info["app"], "sh", "-c", "tail -n 60 /var/www/html/storage/logs/laravel.log 2>/dev/null || true"],
+                capture_output=True,
+                text=True,
+            )
+            if log_tail.stdout.strip():
+                print("[docker] Tail of laravel.log on failure:", flush=True)
+                print(log_tail.stdout, flush=True)
         return exit_code
     finally:
         if proxy is not None:

@@ -29,7 +29,14 @@ BeforeAll {
 
 AfterAll {
     if ($script:user -and $script:user.id) {
-        Remove-SnipeitUser -id $script:user.id -Confirm:$false
+        $prevSkipPreflight = $env:SNIPEITPS_SKIP_PREFLIGHT
+        try {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = '1'
+            Remove-SnipeitUser -id $script:user.id -Confirm:$false
+        }
+        finally {
+            $env:SNIPEITPS_SKIP_PREFLIGHT = $prevSkipPreflight
+        }
     }
     if ($script:mfg -and $script:mfg.id) {
         Remove-SnipeitManufacturer -id $script:mfg.id -Confirm:$false

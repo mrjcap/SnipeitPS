@@ -39,6 +39,7 @@ AfterAll {
         }
     }
     if ($script:cfModel -and $script:cfModel.id) {
+        $null = Set-SnipeitModel -id $script:cfModel.id -custom_fieldset_id $null -Confirm:$false
         Remove-SnipeitModel -id $script:cfModel.id -Confirm:$false
     }
     if ($script:cfStatus -and $script:cfStatus.id) {
