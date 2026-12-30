@@ -18,7 +18,7 @@ jobs:
     name: Pester, PSScriptAnalyzer & MAML Docs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install PowerShell test dependencies
         shell: pwsh
@@ -54,11 +54,11 @@ jobs:
     name: Formal Verification (5 TLA+ Models / TLC v1.7.4 + 11 Code Guards)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -70,14 +70,14 @@ jobs:
     name: End-to-End HTTPS & MCP Harness (verify-snipeitps)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run all 5 features over loopback HTTPS
         run: ./Tools/Verification/run-verify-snipeitps.sh --evidence-dir "${{ runner.temp }}/verify-evidence"
 
       - name: Upload live verification evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verify-snipeitps-evidence
           path: ${{ runner.temp }}/verify-evidence/*.json
@@ -87,14 +87,14 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'contract-parity')
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run contract parity against ephemeral Snipe-IT Docker container
         run: ./Tools/Verification/verify-contract-parity.py --docker --evidence-out "${{ runner.temp }}/contract-parity.json"
 
       - name: Upload contract parity report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: snipeit-contract-parity
           path: ${{ runner.temp }}/contract-parity.json
@@ -103,7 +103,7 @@ jobs:
     name: Windows PowerShell 5.1 (.NET 4.8) Smoke Test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Pester 5.8.0 for Windows PowerShell 5.1
         shell: powershell
@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'integration-tests')
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install Pester 5.8.0
         shell: pwsh
@@ -135,7 +135,7 @@ jobs:
 
       - name: Upload docker integration report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: snipeit-docker-integration
           path: ${{ runner.temp }}/docker-integration.json
