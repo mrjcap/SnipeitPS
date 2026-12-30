@@ -338,6 +338,7 @@ def start_docker_snipeit(image: str, db_image: str, http_port: int, public_url: 
             "-e", "CACHE_DRIVER=file",
             "-e", "PRIVATE_FILESYSTEM_DISK=local",
             "-e", "PUBLIC_FILESYSTEM_DISK=local_public",
+            "-e", "API_THROTTLE_PER_MINUTE=10000",
             image,
         ], env=docker_env)
 
