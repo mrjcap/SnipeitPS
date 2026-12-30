@@ -94,46 +94,7 @@ function Resolve-SnipeitPinnedSession {
         $pinned = [SnipeitSession]::new($trimmedUrl, $secureKey)
         $sourceSession = $endpoint.Session
         if ($endpoint.ShareThrottle -and $sourceSession -is [System.Collections.IDictionary]) {
-            $hasContainsKey = $null -ne $sourceSession.PSObject.Methods['ContainsKey']
-            $hasKey = {
-                param([string]$k)
-                if ($hasContainsKey) { $sourceSession.ContainsKey($k) } else { $sourceSession.Contains($k) }
-            }
-            if ((& $hasKey 'throttleLimit') -and $null -ne $sourceSession['throttleLimit']) {
-                $pinned.ThrottleLimit = [int]$sourceSession['throttleLimit']
-            }
-            if ((& $hasKey 'throttleThreshold') -and $null -ne $sourceSession['throttleThreshold'] -and [int]$sourceSession['throttleThreshold'] -ge 1) {
-                $pinned.ThrottleThreshold = [int]$sourceSession['throttleThreshold']
-            }
-            if ((& $hasKey 'throttleMode') -and -not [string]::IsNullOrWhiteSpace([string]$sourceSession['throttleMode'])) {
-                $pinned.ThrottleMode = [string]$sourceSession['throttleMode']
-            }
-            if ((& $hasKey 'throttlePeriod') -and $null -ne $sourceSession['throttlePeriod'] -and [int]$sourceSession['throttlePeriod'] -ge 0) {
-                $pinned.ThrottlePeriod = [int]$sourceSession['throttlePeriod']
-            }
-            if ((& $hasKey 'throttledRequests') -and $sourceSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
-                $sharedQueue = $sourceSession['throttledRequests']
-            }
-            else {
-                $sharedQueue = [System.Collections.Generic.Queue[long]]::new()
-                if ((& $hasKey 'throttledRequests') -and $null -ne $sourceSession['throttledRequests']) {
-                    $existing = [long[]]@($sourceSession['throttledRequests'])
-                    if ($existing.Length -gt 1) {
-                        [System.Array]::Sort($existing)
-                    }
-                    $cutoff = (Get-Date).ToFileTime() - ([long]$pinned.ThrottlePeriod * 10000L)
-                    foreach ($ts in $existing) {
-                        if ($ts -gt $cutoff) {
-                            $sharedQueue.Enqueue($ts)
-                        }
-                    }
-                }
-                $sourceSession['throttledRequests'] = $sharedQueue
-            }
-            if ((& $hasKey 'lastRequestFileTime') -and $null -ne $sourceSession['lastRequestFileTime']) {
-                $pinned.LastRequestFileTime = [long]$sourceSession['lastRequestFileTime']
-            }
-            $pinned.ThrottledRequests = $sharedQueue
+            Copy-SnipeitSessionThrottle -SourceSession $sourceSession -TargetSession $pinned
         }
 
         return $pinned

@@ -8,7 +8,7 @@ description: >-
   SnipeitPS using 5 tracked TLA+ models under spec/ (checked with pinned TLC
   v1.7.4 including WF_vars liveness and rendered with /pstack:statechart)
   paired with 11 real-code guard conformance checks. Use whenever editing
-  Connect-SnipeitPS, Enter/Exit-SnipeitLegacyOverride,
+  Connect-SnipeitPS, defensive legacy override routing,
   Resolve-SnipeitSessionEndpoint, Resolve-SnipeitPinnedSession,
   Invoke-SnipeitMethod, Invoke-SnipeitHttpRequest, SnipeitCache,
   SnipeitCompleters, Save-SnipeitApiFile, Save-SnipeitFile, Get-SnipeitFile,

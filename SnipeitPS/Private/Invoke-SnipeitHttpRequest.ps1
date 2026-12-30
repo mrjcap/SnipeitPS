@@ -19,57 +19,9 @@ function Invoke-SnipeitHttpRequest {
 
     if ($null -ne $sessUrl -and -not [string]::IsNullOrWhiteSpace([string]$sessUrl) -and $null -ne $sessApiKey) {
         $validatedSession = Resolve-SnipeitValidatedBaseUrl -Url $sessUrl -ParameterName 'Session.Url'
-
-        $parsedReqUri = $null
-        if ([string]::IsNullOrWhiteSpace($reqUri) -or
-            -not [System.Uri]::TryCreate($reqUri, [System.UriKind]::Absolute, [ref]$parsedReqUri) -or
-            -not [string]::Equals($parsedReqUri.Scheme, 'https', [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
-        }
-        $reqSchemeSep = $reqUri.IndexOf('://', [System.StringComparison]::Ordinal)
-        if ($reqSchemeSep -lt 0) {
-            throw [System.ArgumentException]::new('Request URI must be an absolute HTTPS URL.', 'Request.Uri')
-        }
-        $reqAfterScheme = $reqUri.Substring($reqSchemeSep + 3)
-        $reqDelim = $reqAfterScheme.IndexOfAny([char[]]@('/', '\', '?', '#'))
-        $reqAuthority = if ($reqDelim -ge 0) { $reqAfterScheme.Substring(0, $reqDelim) } else { $reqAfterScheme }
-        $reqRest = if ($reqDelim -ge 0) { $reqAfterScheme.Substring($reqDelim) } else { '' }
-        $reqQueryOrFrag = $reqRest.IndexOfAny([char[]]@('?', '#'))
-        $rawReqPath = if ($reqQueryOrFrag -ge 0) { $reqRest.Substring(0, $reqQueryOrFrag) } else { $reqRest }
-
-        if (-not [string]::IsNullOrEmpty($parsedReqUri.UserInfo) -or $reqAuthority.Contains('@')) {
-            throw [System.ArgumentException]::new('Request URI must not include embedded credentials.', 'Request.Uri')
-        }
-        if (-not [string]::IsNullOrEmpty($rawReqPath) -and $rawReqPath.IndexOfAny($script:SnipeitSuspiciousPathChars) -ge 0) {
-            $decodedReqPath = $rawReqPath
-            for ($decodePass = 0; $decodePass -lt 4; $decodePass++) {
-                if ($decodedReqPath.Contains('\')) {
-                    throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
-                }
-                if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
-                    foreach ($segment in ($decodedReqPath -split '/')) {
-                        if ($segment -eq '.' -or $segment -eq '..') {
-                            throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
-                        }
-                    }
-                }
-                $nextDecoded = [System.Uri]::UnescapeDataString($decodedReqPath)
-                if ($nextDecoded.Equals($decodedReqPath, [System.StringComparison]::Ordinal)) {
-                    break
-                }
-                $decodedReqPath = $nextDecoded
-            }
-            if ($decodedReqPath.Contains('\')) {
-                throw [System.ArgumentException]::new('Request URI path must not contain backslashes.', 'Request.Uri')
-            }
-            if (-not [string]::IsNullOrEmpty($decodedReqPath)) {
-                foreach ($segment in ($decodedReqPath -split '/')) {
-                    if ($segment -eq '.' -or $segment -eq '..') {
-                        throw [System.ArgumentException]::new('Request URI path must not contain dot-segment traversal.', 'Request.Uri')
-                    }
-                }
-            }
-        }
+        $uriInfo = Resolve-SnipeitValidatedRequestUri -Uri $reqUri -UriLabel 'Request URI' -ParameterName 'Request.Uri'
+        $reqUri = $uriInfo.Uri
+        $parsedReqUri = $uriInfo.ParsedUri
 
         $sessionOrigin = $validatedSession.Origin
         $requestOrigin = $parsedReqUri.GetComponents([System.UriComponents]::SchemeAndServer, [System.UriFormat]::Unescaped)
@@ -84,21 +36,7 @@ function Invoke-SnipeitHttpRequest {
             throw [System.InvalidOperationException]::new("Request URI path '$requestPath' does not fall under active session base path '$sessionBasePath'; aborting to avoid sending bearer credentials to another application on the same host.")
         }
 
-        if ($sessApiKey -is [System.Security.SecureString]) {
-            $bstr = [System.IntPtr]::Zero
-            try {
-                $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sessApiKey)
-                $Token = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-            }
-            finally {
-                if ($bstr -ne [System.IntPtr]::Zero) {
-                    [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-                }
-            }
-        }
-        else {
-            $Token = [string]$sessApiKey
-        }
+        $Token = ConvertFrom-SnipeitApiKey -ApiKey $sessApiKey
     }
     else {
         throw "Please use Connect-SnipeitPS to set up a connection before any other commands."
@@ -186,51 +124,9 @@ function Invoke-SnipeitHttpRequest {
     }
     catch {
         $httpError = $_
-        $responseBody = $null
-
-        try {
-            if ($null -ne $httpError.Exception.Response) {
-                $statusCode = [int]$httpError.Exception.Response.StatusCode
-            }
-        }
-        catch {
-            Write-Debug "Failed to extract HTTP status code: $_"
-        }
-
-        if ($script:IsPowerShell7) {
-            if ($httpError.ErrorDetails -and $httpError.ErrorDetails.Message) {
-                $responseBody = $httpError.ErrorDetails.Message
-            }
-        }
-        else {
-            $stream = $null
-            $reader = $null
-            try {
-                $errResponse = $httpError.Exception.Response
-                if ($null -ne $errResponse) {
-                    $stream = $errResponse.GetResponseStream()
-                    if ($null -ne $stream) {
-                        $reader = [System.IO.StreamReader]::new($stream)
-                        $responseBody = $reader.ReadToEnd()
-                    }
-                }
-            }
-            catch {
-                Write-Debug "Could not read error response stream: $_"
-            }
-            finally {
-                if ($null -ne $reader) { $reader.Dispose() }
-                if ($null -ne $stream) { $stream.Dispose() }
-            }
-        }
-
-        if ($responseBody -match '(?si)<html.*?>.*?<title>(.*?)</title>') {
-            $htmlTitle = $matches[1].Trim()
-            $responseBody = "Server returned HTML error ($htmlTitle). Please check reverse proxy / server logs."
-        }
-        elseif ($responseBody -match '(?si)<html') {
-            $responseBody = "Server returned HTML error response instead of JSON. Please check server availability."
-        }
+        $errInfo = Read-SnipeitHttpErrorBody -ErrorRecord $httpError -HtmlFallbackNoun 'JSON'
+        $statusCode = $errInfo.StatusCode
+        $responseBody = $errInfo.ResponseBody
 
         $codeDisplay = if ($statusCode) { "HTTP $statusCode " } else { "" }
         $category = [System.Management.Automation.ErrorCategory]::ConnectionError

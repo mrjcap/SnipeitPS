@@ -133,7 +133,7 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
             }
 
             It 'Does not falsely succeed when a legacy override targeting a valid tenant is active before probing' {
-                Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'valid-key-c'
+                $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'valid-key-c'
                 $script:probedUris = [System.Collections.Generic.List[string]]::new()
 
                 Mock Invoke-RestMethod {
@@ -207,7 +207,7 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
                     param([hashtable]$InputObject)
                     if (-not $script:injected) {
                         $script:injected = $true
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'secret-key-c'
                     }
                     & $origConvert -InputObject $InputObject
                 }
@@ -244,7 +244,7 @@ Describe 'Isolated Connect-SnipeitPS probing and file-download origin guards' {
                     param([hashtable]$InputObject)
                     if (-not $script:injected) {
                         $script:injected = $true
-                        Enter-SnipeitLegacyOverride -Url 'https://tenant-c.invalid' -ApiKey 'secret-key-c'
+                        $script:SnipeitPSSession['legacyUrl'] = 'https://tenant-c.invalid'; $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'secret-key-c'
                     }
                     & $origConvert -InputObject $InputObject
                 }

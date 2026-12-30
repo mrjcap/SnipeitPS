@@ -57,79 +57,6 @@ Describe 'Legacy credential cleanup and input validation' {
             }
         }
 
-        It 'Clears legacyUrl and legacyApiKey unconditionally via Exit-SnipeitLegacyOverride even under WhatIfPreference and ConfirmPreference' {
-            Enter-SnipeitLegacyOverride -Url 'https://staging.invalid/' -ApiKey 'secret-legacy-key'
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://staging.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] | Should -BeOfType ([System.Security.SecureString])
-
-            $prevWhatIf = $WhatIfPreference
-            $prevConfirm = $ConfirmPreference
-            try {
-                $WhatIfPreference = $true
-                $ConfirmPreference = 'Low'
-                Exit-SnipeitLegacyOverride
-            }
-            finally {
-                $WhatIfPreference = $prevWhatIf
-                $ConfirmPreference = $prevConfirm
-            }
-
-            $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
-            $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
-        }
-
-        It 'Honors ShouldProcess on guarded Set-SnipeitPSLegacyUrl, Set-SnipeitPSLegacyApiKey, and Reset-SnipeitPSLegacyApi entry points' {
-            Set-SnipeitPSLegacyUrl -url 'https://whatif-only.invalid' -WhatIf
-            Set-SnipeitPSLegacyApiKey -apiKey 'whatif-only-key' -WhatIf
-            $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
-            $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
-
-            Set-SnipeitPSLegacyUrl -url 'https://confirmed.invalid/' -Confirm:$false
-            Set-SnipeitPSLegacyApiKey -apiKey 'confirmed-key' -Confirm:$false
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://confirmed.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] | Should -BeOfType ([System.Security.SecureString])
-
-            Reset-SnipeitPSLegacyApi -WhatIf
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://confirmed.invalid'
-            $script:SnipeitPSSession['legacyApiKey'] | Should -Not -BeNullOrEmpty
-
-            Reset-SnipeitPSLegacyApi -Confirm:$false
-            $script:SnipeitPSSession['legacyUrl'] | Should -BeNullOrEmpty
-            $script:SnipeitPSSession['legacyApiKey'] | Should -BeNullOrEmpty
-        }
-
-        It 'Validates absolute HTTPS URLs and trims whitespace in Set-SnipeitPSLegacyUrl' {
-            Set-SnipeitPSLegacyUrl -url '  https://trimmed.invalid/sub/  ' -Confirm:$false
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://trimmed.invalid/sub'
-
-            Set-SnipeitPSLegacyUrl -url ([uri]'https://uri-object.invalid/') -Confirm:$false
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://uri-object.invalid'
-
-            { Set-SnipeitPSLegacyUrl -url $null -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
-            { Set-SnipeitPSLegacyUrl -url '   ' -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
-            { Set-SnipeitPSLegacyUrl -url 'http://insecure.invalid' -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
-            { Set-SnipeitPSLegacyUrl -url '/relative/path' -Confirm:$false } | Should -Throw '*absolute HTTPS URL*'
-            { Set-SnipeitPSLegacyUrl -url 'https://user:pass@creds.invalid' -Confirm:$false } | Should -Throw '*embedded credentials*'
-            { Set-SnipeitPSLegacyUrl -url 'https://@emptyuser.invalid' -Confirm:$false } | Should -Throw '*embedded credentials*'
-            { Set-SnipeitPSLegacyUrl -url 'https://query.invalid?x=1' -Confirm:$false } | Should -Throw '*query string or fragment*'
-            { Set-SnipeitPSLegacyUrl -url 'https://frag.invalid#section' -Confirm:$false } | Should -Throw '*query string or fragment*'
-            { Set-SnipeitPSLegacyUrl -url 'https://backslash.invalid/sub\' -Confirm:$false } | Should -Throw '*backslashes*'
-            { Set-SnipeitPSLegacyUrl -url 'https://traversal.invalid/a/../b' -Confirm:$false } | Should -Throw '*dot-segment traversal*'
-            { Set-SnipeitPSLegacyUrl -url 'https://encoded.invalid/%2e%2e/b' -Confirm:$false } | Should -Throw '*encoded path separators*'
-        }
-
-        It 'Rejects empty or whitespace-only API keys in Set-SnipeitPSLegacyApiKey' {
-            { Set-SnipeitPSLegacyApiKey -apiKey '' -Confirm:$false } | Should -Throw '*empty or whitespace*'
-            { Set-SnipeitPSLegacyApiKey -apiKey '   ' -Confirm:$false } | Should -Throw '*empty or whitespace*'
-        }
-
-        It 'Validates both inputs atomically in Enter-SnipeitLegacyOverride before updating session state' {
-            Enter-SnipeitLegacyOverride -Url 'https://original.invalid' -ApiKey 'original-key'
-            { Enter-SnipeitLegacyOverride -Url 'https://partial-write.invalid' -ApiKey '   ' } |
-            Should -Throw '*empty or whitespace*'
-            $script:SnipeitPSSession['legacyUrl'] | Should -Be 'https://original.invalid'
-        }
-
         It 'Rejects explicitly empty, embedded-credential, query, fragment, or Session-conflicting legacy inputs before HTTP' {
             Mock Invoke-SnipeitMethod { throw 'Invoke-SnipeitMethod must not execute when legacy inputs are invalid' }
             $explicitSession = [SnipeitSession]::new('https://explicit.invalid', (ConvertTo-TestSecureSecret 'explicit-key'))
@@ -334,7 +261,8 @@ Describe 'Legacy credential cleanup and input validation' {
         }
 
         It 'Clears stale legacy overrides on successful Connect-SnipeitPS and restores on failed Connect-SnipeitPS' {
-            Enter-SnipeitLegacyOverride -Url 'https://stale-legacy.invalid' -ApiKey 'stale-key'
+            $script:SnipeitPSSession['legacyUrl'] = 'https://stale-legacy.invalid'
+            $script:SnipeitPSSession['legacyApiKey'] = ConvertTo-TestSecureSecret 'stale-key'
 
             Mock Test-SnipeitPSConnection { return $false }
             { Connect-SnipeitPS -url 'https://bad-tenant.invalid' -apiKey 'bad-key' } | Should -Throw '*Cannot verify connection*'

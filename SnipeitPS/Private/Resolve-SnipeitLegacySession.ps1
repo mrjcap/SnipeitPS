@@ -149,49 +149,14 @@ function Resolve-SnipeitLegacySession {
 
         $resolvedSession = [SnipeitSession]::new($effectiveUrl, $effectiveKey)
         if ($shareBaseThrottle -and $script:SnipeitPSSession -is [System.Collections.IDictionary]) {
-            $sharedQueue = $null
             $sessionLock = if ($null -ne $script:SnipeitPSSession.SyncRoot) { $script:SnipeitPSSession.SyncRoot } else { $script:SnipeitPSSession }
             [System.Threading.Monitor]::Enter($sessionLock)
             try {
-                if ($script:SnipeitPSSession.Contains('throttleLimit') -and $null -ne $script:SnipeitPSSession['throttleLimit']) {
-                    $resolvedSession.ThrottleLimit = [int]$script:SnipeitPSSession['throttleLimit']
-                }
-                if ($script:SnipeitPSSession.Contains('throttleThreshold') -and $null -ne $script:SnipeitPSSession['throttleThreshold'] -and [int]$script:SnipeitPSSession['throttleThreshold'] -ge 1) {
-                    $resolvedSession.ThrottleThreshold = [int]$script:SnipeitPSSession['throttleThreshold']
-                }
-                if ($script:SnipeitPSSession.Contains('throttleMode') -and -not [string]::IsNullOrWhiteSpace([string]$script:SnipeitPSSession['throttleMode'])) {
-                    $resolvedSession.ThrottleMode = [string]$script:SnipeitPSSession['throttleMode']
-                }
-                if ($script:SnipeitPSSession.Contains('throttlePeriod') -and $null -ne $script:SnipeitPSSession['throttlePeriod'] -and [int]$script:SnipeitPSSession['throttlePeriod'] -ge 0) {
-                    $resolvedSession.ThrottlePeriod = [int]$script:SnipeitPSSession['throttlePeriod']
-                }
-                if ($script:SnipeitPSSession.Contains('throttledRequests') -and $script:SnipeitPSSession['throttledRequests'] -is [System.Collections.Generic.Queue[long]]) {
-                    $sharedQueue = $script:SnipeitPSSession['throttledRequests']
-                }
-                else {
-                    $sharedQueue = [System.Collections.Generic.Queue[long]]::new()
-                    if ($script:SnipeitPSSession.Contains('throttledRequests') -and $null -ne $script:SnipeitPSSession['throttledRequests']) {
-                        $existing = [long[]]@($script:SnipeitPSSession['throttledRequests'])
-                        if ($existing.Length -gt 1) {
-                            [System.Array]::Sort($existing)
-                        }
-                        $cutoff = (Get-Date).ToFileTime() - ([long]$resolvedSession.ThrottlePeriod * 10000L)
-                        foreach ($ts in $existing) {
-                            if ($ts -gt $cutoff) {
-                                $sharedQueue.Enqueue($ts)
-                            }
-                        }
-                    }
-                    $script:SnipeitPSSession['throttledRequests'] = $sharedQueue
-                }
-                if ($script:SnipeitPSSession.Contains('lastRequestFileTime') -and $null -ne $script:SnipeitPSSession['lastRequestFileTime']) {
-                    $resolvedSession.LastRequestFileTime = [long]$script:SnipeitPSSession['lastRequestFileTime']
-                }
+                Copy-SnipeitSessionThrottle -SourceSession $script:SnipeitPSSession -TargetSession $resolvedSession
             }
             finally {
                 [System.Threading.Monitor]::Exit($sessionLock)
             }
-            $resolvedSession.ThrottledRequests = $sharedQueue
         }
 
         return $resolvedSession
