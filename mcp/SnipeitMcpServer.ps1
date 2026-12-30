@@ -131,24 +131,38 @@ while ($true) {
         continue
     }
 
-    $hasId = ($null -ne $req -and $null -ne $req.PSObject.Properties['id'])
+    if ($null -eq $req -or -not ($req.PSObject.BaseObject -is [System.Management.Automation.PSCustomObject])) {
+        Send-McpMessage @{
+            jsonrpc = "2.0"
+            id      = $null
+            error   = @{
+                code    = -32600
+                message = "Invalid Request: expected JSON object."
+            }
+        }
+        continue
+    }
+
+    $hasId = ($null -ne $req.PSObject.Properties['id'])
     $id = if ($hasId) { $req.id } else { $null }
-    $method = if ($null -ne $req -and $null -ne $req.PSObject.Properties['method']) { $req.method } else { $null }
-    $params = if ($null -ne $req -and $null -ne $req.PSObject.Properties['params']) { $req.params } else { $null }
+    $method = if ($null -ne $req.PSObject.Properties['method']) { $req.method } else { $null }
+    $params = if ($null -ne $req.PSObject.Properties['params']) { $req.params } else { $null }
 
     switch ($method) {
         'initialize' {
-            Send-McpMessage @{
-                jsonrpc = "2.0"
-                id = $id
-                result = @{
-                    protocolVersion = "2024-11-05"
-                    capabilities = @{
-                        tools = @{ listChanged = $false }
-                    }
-                    serverInfo = @{
-                        name = "SnipeitPS-MCP-Server"
-                        version = $moduleVersion
+            if ($hasId) {
+                Send-McpMessage @{
+                    jsonrpc = "2.0"
+                    id = $id
+                    result = @{
+                        protocolVersion = "2024-11-05"
+                        capabilities = @{
+                            tools = @{ listChanged = $false }
+                        }
+                        serverInfo = @{
+                            name = "SnipeitPS-MCP-Server"
+                            version = $moduleVersion
+                        }
                     }
                 }
             }
@@ -158,18 +172,21 @@ while ($true) {
         }
 
         'tools/list' {
-            Send-McpMessage @{
-                jsonrpc = "2.0"
-                id = $id
-                result = @{
-                    tools = $tools
+            if ($hasId) {
+                Send-McpMessage @{
+                    jsonrpc = "2.0"
+                    id = $id
+                    result = @{
+                        tools = $tools
+                    }
                 }
             }
         }
 
         'tools/call' {
-            $toolName = $params.name
-            $toolArgs = $params.arguments
+            $toolName = if ($null -ne $params -and $null -ne $params.PSObject.Properties['name']) { [string]$params.name } else { $null }
+            $toolArgs = if ($null -ne $params -and $null -ne $params.PSObject.Properties['arguments']) { $params.arguments } else { $null }
+            $knownTools = @('snipeit_get_asset', 'snipeit_get_user', 'snipeit_create_asset', 'snipeit_sync_asset')
             $content = $null
             $isError = $false
 
@@ -177,12 +194,15 @@ while ($true) {
                 $isError = $true
                 $content = "Mutation tool '$toolName' is disabled. Set SNIPEIT_MCP_ENABLE_WRITES=true to enable it."
             }
+            elseif ([string]::IsNullOrWhiteSpace($toolName) -or $knownTools -notcontains $toolName) {
+                $isError = $true
+                $content = "Unknown tool '$toolName'"
+            }
             else {
                 try {
-                    Initialize-McpConnection
-
                     switch ($toolName) {
                         'snipeit_get_asset' {
+                            Initialize-McpConnection
                             $p = @{}
                             if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['id'] -and $null -ne $toolArgs.id) { $p['id'] = [int]$toolArgs.id }
                             if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['asset_tag'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.asset_tag)) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
@@ -194,6 +214,7 @@ while ($true) {
                         }
 
                         'snipeit_get_user' {
+                            Initialize-McpConnection
                             $p = @{}
                             if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['id'] -and $null -ne $toolArgs.id) { $p['id'] = [int]$toolArgs.id }
                             if ($null -ne $toolArgs -and $null -ne $toolArgs.PSObject.Properties['username'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.username)) { $p['username'] = [string]$toolArgs.username }
@@ -204,33 +225,46 @@ while ($true) {
                         }
 
                         'snipeit_create_asset' {
-                            $p = @{
-                                status_id = [int]$toolArgs.status_id
-                                model_id = [int]$toolArgs.model_id
+                            if ($null -eq $toolArgs -or
+                                $null -eq $toolArgs.PSObject.Properties['status_id'] -or $null -eq $toolArgs.status_id -or
+                                $null -eq $toolArgs.PSObject.Properties['model_id'] -or $null -eq $toolArgs.model_id) {
+                                $isError = $true
+                                $content = "Missing required argument(s): 'status_id' and 'model_id' are required."
                             }
-                            if ($toolArgs.asset_tag) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
-                            if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
-                            if ($toolArgs.serial) { $p['serial'] = [string]$toolArgs.serial }
-                            if ($toolArgs.notes) { $p['notes'] = [string]$toolArgs.notes }
-                            $res = New-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
-                            $content = ($res | ConvertTo-Json -Depth 6)
+                            else {
+                                Initialize-McpConnection
+                                $p = @{
+                                    status_id = [int]$toolArgs.status_id
+                                    model_id  = [int]$toolArgs.model_id
+                                }
+                                if ($null -ne $toolArgs.PSObject.Properties['asset_tag'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.asset_tag)) { $p['asset_tag'] = [string]$toolArgs.asset_tag }
+                                if ($null -ne $toolArgs.PSObject.Properties['name'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.name)) { $p['name'] = [string]$toolArgs.name }
+                                if ($null -ne $toolArgs.PSObject.Properties['serial'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.serial)) { $p['serial'] = [string]$toolArgs.serial }
+                                if ($null -ne $toolArgs.PSObject.Properties['notes'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.notes)) { $p['notes'] = [string]$toolArgs.notes }
+                                $res = New-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
+                                $content = ($res | ConvertTo-Json -Depth 6)
+                            }
                         }
 
                         'snipeit_sync_asset' {
-                            $p = @{
-                                asset_tag = [string]$toolArgs.asset_tag
+                            if ($null -eq $toolArgs -or
+                                $null -eq $toolArgs.PSObject.Properties['asset_tag'] -or
+                                [string]::IsNullOrWhiteSpace([string]$toolArgs.asset_tag)) {
+                                $isError = $true
+                                $content = "Missing required argument: 'asset_tag' is required."
                             }
-                            if ($toolArgs.name) { $p['name'] = [string]$toolArgs.name }
-                            if ($toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
-                            if ($toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
-                            if ($toolArgs.Ensure) { $p['Ensure'] = [string]$toolArgs.Ensure }
-                            $res = Sync-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
-                            $content = ($res | ConvertTo-Json -Depth 6)
-                        }
-
-                        default {
-                            $isError = $true
-                            $content = "Unknown tool '$toolName'"
+                            else {
+                                Initialize-McpConnection
+                                $p = @{
+                                    asset_tag = [string]$toolArgs.asset_tag
+                                }
+                                if ($null -ne $toolArgs.PSObject.Properties['name'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.name)) { $p['name'] = [string]$toolArgs.name }
+                                if ($null -ne $toolArgs.PSObject.Properties['model_id'] -and $null -ne $toolArgs.model_id) { $p['model_id'] = [int]$toolArgs.model_id }
+                                if ($null -ne $toolArgs.PSObject.Properties['status_id'] -and $null -ne $toolArgs.status_id) { $p['status_id'] = [int]$toolArgs.status_id }
+                                if ($null -ne $toolArgs.PSObject.Properties['Ensure'] -and -not [string]::IsNullOrEmpty([string]$toolArgs.Ensure)) { $p['Ensure'] = [string]$toolArgs.Ensure }
+                                $res = Sync-SnipeitAsset @p -Confirm:$false -ErrorAction Stop
+                                $content = ($res | ConvertTo-Json -Depth 6)
+                            }
                         }
                     }
                 }
@@ -240,12 +274,14 @@ while ($true) {
                 }
             }
 
-            Send-McpMessage @{
-                jsonrpc = "2.0"
-                id = $id
-                result = @{
-                    content = @(@{ type = "text"; text = if ($null -ne $content) { $content } else { "null" } })
-                    isError = $isError
+            if ($hasId) {
+                Send-McpMessage @{
+                    jsonrpc = "2.0"
+                    id = $id
+                    result = @{
+                        content = @(@{ type = "text"; text = if ($null -ne $content) { $content } else { "null" } })
+                        isError = $isError
+                    }
                 }
             }
         }
